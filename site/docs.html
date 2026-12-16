@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALICE User Guide — Documentation &amp; Configuration</title>
+  <meta name="description" content="Complete bilingual user guide for ALICE: Quick Start, Windows &amp; Linux Installation, AI Models Setup, Configuration &amp; Backup, Hardware Acceleration, Controlled CLI, and Troubleshooting.">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var qLang = params.get('lang');
+        var savedLang = localStorage.getItem('alice-docs-lang');
+        var navLang = (navigator.language || 'en').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+        var lang = (qLang === 'en' || qLang === 'zh') ? qLang : ((savedLang === 'en' || savedLang === 'zh') ? savedLang : navLang);
+        document.documentElement.setAttribute('data-lang', lang);
+        document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
+        var savedTheme = localStorage.getItem('alice-docs-theme');
+        var dark = savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body
+  class="docs-page"
+  data-title-en="ALICE User Guide — Documentation & Configuration"
+  data-title-zh="ALICE 使用指南 — 文档与配置中心"
+  data-desc-en="Complete bilingual user guide for ALICE: Quick Start, Installation, AI Models Setup, Configuration & Backup, Hardware Acceleration, Controlled CLI, and Troubleshooting."
+  data-desc-zh="ALICE 完整双语使用指南：快速上手、安装与环境要求、AI 模型配置、设置与备份、硬件推理加速、本地受控 CLI 与故障排查。">
+
+  <!-- Sticky Top Navigation -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button
+          type="button"
+          class="icon-btn mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          data-en-aria="Toggle navigation sidebar"
+          data-zh-aria="展开或收起目录侧边栏"
+          aria-label="Toggle navigation sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+
+        <a class="brand-link" href="./index.html">
+          <img class="brand-logo" src="./assets/alice-logo.svg" alt="ALICE Logo" width="34" height="34">
+          <span>ALICE</span>
+          <span class="brand-badge">
+            <span class="lang-en">Docs</span>
+            <span class="lang-zh">文档</span>
+          </span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary">
+          <a class="nav-link nav-link-hide-sm" href="./index.html">
+            <span class="lang-en">Home</span>
+            <span class="lang-zh">首页</span>
+          </a>
+          <a class="nav-link active" href="./docs.html">
+            <span class="lang-en">User Guide</span>
+            <span class="lang-zh">使用指南</span>
+          </a>
+          <a class="nav-link nav-link-hide-sm" href="https://github.com/holybadge/ALICE" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </nav>
+      </div>
+
+      <div class="header-actions">
+        <div class="docs-search-wrap">
+          <svg class="docs-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="search"
+            id="docs-search-input"
+            class="docs-search-input"
+            autocomplete="off"
+            data-en-placeholder="Filter guide sections..."
+            data-zh-placeholder="筛选文档章节..."
+            data-en-aria="Filter guide sections"
+            data-zh-aria="筛选文档章节"
+            placeholder="Filter guide sections..."
+            aria-label="Filter guide sections">
+          <button
+            type="button"
+            id="docs-search-clear"
+            class="docs-search-clear"
+            data-en-aria="Clear filter"
+            data-zh-aria="清除筛选"
+            aria-label="Clear filter">&times;</button>
+        </div>
+
+        <div class="lang-toggle" role="group" data-en-aria="Language switcher" data-zh-aria="语言切换" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="zh" aria-pressed="false">中文</button>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="theme-toggle"
+          data-en-aria="Toggle color theme"
+          data-zh-aria="切换明暗主题"
+          data-en-title="Toggle Light / Dark theme"
+          data-zh-title="切换浅色 / 深色主题"
+          aria-label="Toggle color theme">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="docs-layout">
+    <!-- Left Sidebar -->
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Guide sections">
+      <p class="sidebar-heading">
+        <span class="lang-en">User Guide</span>
+        <span class="lang-zh">用户指南</span>
+      </p>
+      <ul class="sidebar-nav">
+        <li>
+          <a class="sidebar-link" href="#quick-start">
+            <span class="lang-en">Quick Start</span>
+            <span class="lang-zh">快速上手</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link" href="#installation">
+            <span class="lang-en">Installation &amp; Requirements</span>
+            <span class="lang-zh">安装与环境要求</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link" href="#models">
+            <span class="lang-en">AI Models Setup</span>
+            <span class="lang-zh">AI 模型配置</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link" href="#configuration">
+            <span class="lang-en">Configuration &amp; Backup</span>
+            <span class="lang-zh">设置与备份</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link" href="#hardware-acceleration">
+            <span class="lang-en">Hardware Acceleration</span>
+            <span class="lang-zh">硬件推理加速</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link" href="#cli">
+            <span class="lang-en">Controlled CLI</span>
+            <span class="lang-zh">本地受控 CLI</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link" href="#troubleshooting">
+            <span class="lang-en">Troubleshooting</span>
+            <span class="lang-zh">故障排查</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-meta">
+        <a href="./index.html">
+          <span class="lang-en">&larr; Back to Product Overview</span>
+          <span class="lang-zh">&larr; 返回产品首页</span>
+        </a>
+        <a href="https://github.com/holybadge/ALICE/releases" target="_blank" rel="noopener noreferrer">
+          <span class="lang-en">GitHub Releases &nearr;</span>
+          <span class="lang-zh">GitHub Releases 发布页 &nearr;</span>
+        </a>
+        <a href="https://github.com/holybadge/ALICE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+          GPL-3.0-only &nearr;
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Documentation Content -->
+    <main class="docs-main">
+      <div class="docs-intro">
+        <h1>
+          <span class="lang-en">ALICE User Guide</span>
+          <span class="lang-zh">ALICE 用户指南</span>
+        </h1>
+        <p>
+          <span class="lang-en">Everything you need to install ALICE, build local collections, search by tags, colors, or natural language, configure GPU acceleration, and keep your catalog backed up.</span>
+          <span class="lang-zh">涵盖 ALICE 桌面端的安装部署、图库建库与浏览、多维与语义检索、可选 AI 模型与 GPU 加速、分享备份以及本地受控 CLI 的完整说明。</span>
+        </p>
+      </div>
+
+      <div class="search-status" id="search-status" role="status" aria-live="polite">
+        <span id="search-status-text"></span>
+        <button type="button" class="btn btn-secondary" id="search-status-reset" style="padding: 5px 12px; font-size: 0.82rem;">
+          <span class="lang-en">Show All</span>
+          <span class="lang-zh">显示全部</span>
+        </button>
+      </div>
+
+      <!-- =================================================================
+           1. QUICK START
+           ================================================================= -->
+      <section class="doc-section" id="quick-start">
+        <h2>
+          <span class="lang-en">Quick Start</span>
+          <span class="lang-zh">快速上手</span>
+          <a class="section-anchor" href="#quick-start" aria-label="Link to Quick Start">#</a>
+        </h2>
+        <p>
+          <span class="lang-en">ALICE runs completely offline on your computer. Browsing, favorites, multi-dimensional filtering, duplicate fingerprinting, and sharing work immediately after installation without signing in or installing AI models.</span>
+          <span class="lang-zh">ALICE 全部核心能力均在本机离线运行。安装完成后，无需登录或部署 AI 模型，即可立即开始建库、浏览、收藏、多维筛选、指纹查重与分享备份。</span>
+        </p>
+
+        <h3>
+          <span class="lang-en">1. First Launch &amp; Creating Collections</span>
+          <span class="lang-zh">1. 首次启动与建立图库</span>
+        </h3>
+        <ol>
+          <li>
+            <span class="lang-en">Launch ALICE and open <strong>Settings &rarr; Local Service</strong> to confirm the local backend status shows <strong>Ready</strong>.</span>
+            <span class="lang-zh">启动 ALICE，打开 <strong>设置 &rarr; 本地服务</strong>，确认显示 <strong>本地后端已就绪</strong>。</span>
+          </li>
+          <li>
+            <span class="lang-en">Click <strong>Collections</strong> in the left sidebar, then click <strong>New Collection</strong>.</span>
+            <span class="lang-zh">点击左侧 <strong>图库</strong>，在“所有图库”页点击 <strong>新建图库</strong>。</span>
+          </li>
+          <li>
+            <span class="lang-en">Enter a name, choose <strong>Import Images</strong> or <strong>Import Folder</strong> under Initial Content, and click <strong>Create Collection</strong>.</span>
+            <span class="lang-zh">输入图库名称，在“初始内容”中选择 <strong>导入图片</strong> 或 <strong>导入目录</strong>，点击 <strong>创建图库</strong> 并等待底部导入与缩略图任务完成。</span>
+          </li>
+        </ol>
+        <p>
+          <span class="lang-en">To add more images later, open a collection and click <strong>Edit &rarr; Add Images / Add Folder</strong>. Standard imports index original file paths without duplicating your files, and a single image can belong to multiple collections. When <strong>Auto-watch newly imported folders</strong> is enabled, newly added images in those folders are tracked automatically.</span>
+          <span class="lang-zh">后续补充图片时，进入图库点击顶部 <strong>编辑 &rarr; 添加图片 / 添加目录</strong> 即可。普通导入只记录原图路径而不复制原图；同一张图片可同时属于多个图库。开启“新导入目录自动监控”后，目录中新增的图片会自动纳入跟踪。</span>
+        </p>
+        <p>
+          <span class="lang-en"><strong>Collection Cover:</strong> Right-click any image and select <strong>Set as Collection Cover</strong>, or choose an in-collection/local cover image (or <strong>Auto-select first image</strong>) inside the collection editor.</span>
+          <span class="lang-zh"><strong>图库封面：</strong>右键任意图片选择 <strong>设为图库封面</strong>（图片属于多个图库时可指定目标图库）；也可在图库编辑窗口中预览挑选封面，或选择 <strong>自动选择首张图片</strong> 恢复自动封面。</span>
+        </p>
+
+        <h3>
+          <span class="lang-en">2. Browsing Views, Fullscreen &amp; Native Viewer</span>
+          <span class="lang-zh">2. 浏览视图、全屏与原生原图查看器</span>
+        </h3>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>View Modes:</strong> Use the top-right <strong>View</strong> menu to switch instantaneously between <strong>Masonry</strong>, <strong>Grid</strong>, and <strong>List</strong> (with column sorting and select-all), and adjust card zoom or column count.</span>
+            <span class="lang-zh"><strong>视图切换：</strong>点击右上角 <strong>视图</strong> 菜单，在瀑布流、网格与列表（支持列头排序与全选）间即时切换，并调节卡片缩放与列数。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>In-App Fullscreen:</strong> Press <kbd>F11</kbd> or click the fullscreen button to hide the sidebar and switch the top bar to an auto-hiding hover bar. Press <kbd>Esc</kbd> or <kbd>F11</kbd> to exit while preserving scroll position, pagination, selection, and detail state.</span>
+            <span class="lang-zh"><strong>浏览区全屏：</strong>按 <kbd>F11</kbd> 或点击全屏按钮进入应用内全屏（侧栏隐藏、顶栏转为顶部悬停自动显隐的悬浮条）；按 <kbd>Esc</kbd> 或 <kbd>F11</kbd> 退出，滚动位置、选择与详情状态均完整保留。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Details &amp; Copy All Tags:</strong> Single-click an image to inspect details on the right (favorites, ratings, notes, tag editing). Click <strong>Copy All</strong> in Tag Results to copy all active canonical English tag names separated by commas and spaces—including folded tags, excluding manually removed tags, regardless of Chinese or bilingual display mode.</span>
+            <span class="lang-zh"><strong>详情与一键复制标签：</strong>单击图片在右侧查看与编辑收藏、评分、备注及标签；点击「标签结果」中的 <strong>复制全部</strong> 即可复制全部有效标签的标准英文原名（英文逗号加空格分隔，含折叠标签、不含人工排除项，不受中文/双语显示模式影响）。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Native wgpu Image Viewer:</strong> Double-click an image to open the independent native viewer. Zooming and rotation are non-destructive (original files remain untouched), the viewer remembers your info panel state across restarts, sizes itself to your workspace, and preloads images along your browsing direction.</span>
+            <span class="lang-zh"><strong>独立原生原图查看器：</strong>双击图片打开独立原生 wgpu 查看器，缩放与旋转均不修改磁盘原文件；查看器会记忆信息侧栏的展开/收起状态，按图像与工作区自动适配首次窗口大小，并在翻页时优先预加载前进方向的图片。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Clear Deletion Boundaries:</strong> <em>Remove from Collection</em> unlinks the image from that collection; <em>Remove from Index</em> removes the local database record only; <em>Delete Local File</em> deletes the file on disk after explicit confirmation.</span>
+            <span class="lang-zh"><strong>清晰的删除边界：</strong><em>从图库移除</em> 仅解除所属图库关系；<em>从索引删除</em> 仅清除本地数据库记录；<em>删除本地文件</em> 才会真正删除磁盘文件并要求二次确认。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">3. Search, Multi-Dimensional Filtering &amp; Saved Queries</span>
+          <span class="lang-zh">3. 搜索、多维筛选与保存查询</span>
+        </h3>
+        <p>
+          <span class="lang-en">Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on macOS) or click the center search bar to open the query panel:</span>
+          <span class="lang-zh">按 <kbd>Ctrl</kbd>+<kbd>K</kbd>（macOS 为 <kbd>Cmd</kbd>+<kbd>K</kbd>）或点击顶部中央搜索栏展开查询面板：</span>
+        </p>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Filename:</strong> Type keywords and press <kbd>Enter</kbd> or click <strong>Apply Query</strong>.</span>
+            <span class="lang-zh"><strong>文件名：</strong>输入关键字后按 <kbd>Enter</kbd> 或点击 <strong>应用查询</strong>。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Tags (Chinese &amp; Aliases):</strong> Search tags in English or Chinese and add them to <strong>All (AND)</strong>, <strong>Any (OR)</strong>, or <strong>Exclude (NOT)</strong>.</span>
+            <span class="lang-zh"><strong>标签筛选（支持中文与别名）：</strong>输入中英文关键词检索标签，加入 <strong>全部（AND）</strong>、<strong>任一（OR）</strong> 或 <strong>排除（NOT）</strong>。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>OKLab Dominant Color:</strong> Expand <strong>More Filters</strong> to select up to 6 OKLab dominant colors (multi-color queries match images containing all selected colors) and sort by matched color ratio.</span>
+            <span class="lang-zh"><strong>OKLab 主导色检索：</strong>展开 <strong>更多筛选条件</strong>，支持最多 6 个 OKLab 主导色组合筛选（多选时需同时包含所选颜色），并可按匹配颜色占比排序。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>More Dimensions &amp; Saved Queries:</strong> Filter by width/height range, aspect ratio, alpha channel, animated format, modified date, favorite/rating, and duplicate status, then save frequent combinations as <strong>Saved Queries</strong>.</span>
+            <span class="lang-zh"><strong>更多维度与保存查询：</strong>可组合宽高范围、画面比例、透明通道、动图、修改时间、收藏/评分与重复状态，并将常用组合存为 <strong>保存查询</strong>。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Draft Workflow:</strong> Changes inside the filter panel stay as a draft if you close the panel—click <strong>Apply Query</strong> to activate them, or <strong>Discard Changes</strong> to restore the last applied query.</span>
+            <span class="lang-zh"><strong>草稿机制：</strong>面板内编辑先保留为草稿，收起面板不会丢失；点击 <strong>应用查询</strong> 生效，点击 <strong>放弃修改</strong> 恢复上一次已应用条件。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">4. Built-In Duplicate &amp; Similarity Review (No AI Models Needed)</span>
+          <span class="lang-zh">4. 无需 AI 模型的查重与相似图检索</span>
+        </h3>
+        <ol>
+          <li>
+            <span class="lang-en">Select 2 to 10,000 images and open <strong>Tools &rarr; Duplicate &amp; Similar Images &rarr; Detect Selected Images</strong>. Choose <em>Exact Duplicates</em> or <em>Similar Variants</em> to compute reusable fingerprints.</span>
+            <span class="lang-zh">勾选 2 至 10,000 张图片，打开 <strong>工具 &rarr; 重复与相似图片 &rarr; 检测勾选图片</strong>，选择「严格重复」或「相似变体」生成可复用的指纹。</span>
+          </li>
+          <li>
+            <span class="lang-en">Right-click any reference image and select <strong>Find Similar Images</strong> to search across all fingerprinted images in your library (up to 80 closest matches, exact file hashes first).</span>
+            <span class="lang-zh">右键参考图选择 <strong>找相似图片</strong>，按传统指纹搜索全部图库中已生成指纹的图片（最多显示 80 张，文件哈希相同的排在最前）。</span>
+          </li>
+          <li>
+            <span class="lang-en">Open <strong>Tools &rarr; Duplicate &amp; Similar Images &rarr; Review Duplicate Candidates</strong> to mark kept images without deleting originals, or use <strong>Separate Image Pair</strong> so unrelated pairs stay separated in future checks.</span>
+            <span class="lang-zh">打开 <strong>工具 &rarr; 重复与相似图片 &rarr; 审核重复候选</strong>，确认仅标记保留图而不删除原图；若两张图不应归为一组，点击 <strong>独立图片配对</strong> 提交后即可在后续检索中自动排除。</span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- =================================================================
+           2. INSTALLATION & REQUIREMENTS
+           ================================================================= -->
+      <section class="doc-section" id="installation">
+        <h2>
+          <span class="lang-en">Installation &amp; Requirements</span>
+          <span class="lang-zh">安装与环境要求</span>
+          <a class="section-anchor" href="#installation" aria-label="Link to Installation & Requirements">#</a>
+        </h2>
+
+        <h3>
+          <span class="lang-en">System &amp; Hardware Requirements</span>
+          <span class="lang-zh">系统与硬件要求</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Environment</span><span class="lang-zh">场景 / 平台</span></th>
+                <th><span class="lang-en">Requirements &amp; Notes</span><span class="lang-zh">准备内容与说明</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Windows x64</strong></td>
+                <td>
+                  <span class="lang-en">Windows 10 / 11 x64. Official Online Evergreen NSIS installer (<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>); internet access is needed only if WebView2 Evergreen is not yet installed.</span>
+                  <span class="lang-zh">Windows 10 / 11 x64；官方提供未签名 Online Evergreen NSIS 安装包（<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>），系统缺少 WebView2 时需联网补齐。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Linux x64</strong></td>
+                <td>
+                  <span class="lang-en"><code>.deb</code> package built for the matching distribution (Ubuntu x64 baseline); build from source for other distributions.</span>
+                  <span class="lang-zh">匹配当前发行版的 <code>.deb</code> 安装包（默认基线为 Ubuntu x64，其他发行版可从源码构建）。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Browsing &amp; Organizing</strong></span><span class="lang-zh"><strong>日常浏览与整理</strong></span></td>
+                <td>
+                  <span class="lang-en">Standard CPU only—works immediately without a discrete GPU or AI models.</span>
+                  <span class="lang-zh">普通 CPU 即可流畅运行，无需独立显卡或任何 AI 模型。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>GPU AI Acceleration</strong></span><span class="lang-zh"><strong>GPU 推理加速</strong></span></td>
+                <td>
+                  <span class="lang-en">Windows bundles <strong>Windows ML + DirectML</strong> (AMD / Intel / NVIDIA ready out of the box, with on-demand vendor EPs such as NVIDIA TensorRT RTX). Linux includes CPU inference by default and supports importing local NVIDIA CUDA runtimes in Settings.</span>
+                  <span class="lang-zh">Windows 默认随包集成 <strong>Windows ML + DirectML</strong>（AMD / Intel / NVIDIA 显卡开箱可用，支持按需安装 NVIDIA TensorRT RTX 等厂商提供程序）；Linux 默认 CPU 运行库，可在设置页导入本机 NVIDIA CUDA 运行库。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Storage &amp; Permissions</strong></span><span class="lang-zh"><strong>存储与权限</strong></span></td>
+                <td>
+                  <span class="lang-en">Read access to image directories and write access to app data. Plan ~1–3 GB per optional AI model plus space for catalog index and thumbnail cache. Keep your original image folder paths stable.</span>
+                  <span class="lang-zh">需具备原图目录读取权限与应用数据目录写入权限。图库索引、缩略图缓存及每个可选 AI 模型约占 1 GB～3 GB 空间。请保持原图目录路径稳定并单独备份珍贵原图。</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>
+          <span class="lang-en">Windows Installation (Online Evergreen NSIS)</span>
+          <span class="lang-zh">Windows 安装（Online Evergreen NSIS）</span>
+        </h3>
+        <p>
+          <span class="lang-en">Download <code>ALICE_&lt;version&gt;_x64-setup-online.exe</code> and <code>SHA256SUMS.txt</code> from the same GitHub Release page. The installer bundles the desktop app, local backend, inference worker, and Windows ML + DirectML runtime together.</span>
+          <span class="lang-zh">从同一 GitHub Release 发布页下载 <code>ALICE_&lt;version&gt;_x64-setup-online.exe</code> 与 <code>SHA256SUMS.txt</code>。安装包成套包含主程序、本地后端、独立推理子进程与 Windows ML + DirectML 运行库。</span>
+        </p>
+
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>PowerShell — SHA-256 Verification</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>Get-FileHash -Algorithm SHA256 .\ALICE_0.2.1_x64-setup-online.exe</code></pre>
+        </div>
+
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Verify Checksum &amp; SmartScreen:</strong> Compare the output against <code>SHA256SUMS.txt</code> (checksums verify file integrity, not publisher identity). Because the installer is unsigned, Windows SmartScreen may show an unknown publisher prompt—verify the release source and checksum first and follow your device policies.</span>
+            <span class="lang-zh"><strong>核对摘要与 SmartScreen 说明：</strong>将输出与发布页的 <code>SHA256SUMS.txt</code> 比对（摘要用于校验文件完整性，不代表发布者身份）。由于安装包未签名，SmartScreen 可能提示未知发布者；请先确认来源与摘要一致并遵守设备安全策略。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Interactive License Acceptance:</strong> Double-click the installer and review and accept the Microsoft component terms in the NSIS wizard (also available as <code>microsoft-components.txt</code> on the release page). Standard release installers run interactively (silent <code>/S</code> and passive <code>/P</code> modes are disabled). These terms apply only to Microsoft components and preserve your GPL-3.0-only rights to ALICE's own code.</span>
+            <span class="lang-zh"><strong>交互式条款确认：</strong>双击安装包，在 NSIS 向导中阅读并明确接受 Microsoft 组件许可条款后继续（也可在发布页提前阅读 <code>microsoft-components.txt</code>）。正式安装包仅支持交互式安装（不支持 <code>/S</code> 或 <code>/P</code>）。上述条款仅适用于对应组件，不影响您对 ALICE 自有代码享有的 GPL-3.0-only 权利。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>WebView2 Evergreen Runtime:</strong> The Online installer reuses your system WebView2 Evergreen runtime and downloads it automatically if absent. If the download fails or the window opens blank, check your network or install/repair it from the <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft Edge WebView2 page</a>.</span>
+            <span class="lang-zh"><strong>WebView2 Evergreen 运行时：</strong>Online 安装包复用系统已有的 Evergreen 运行时，缺失时自动联网安装。如遇下载失败或启动后窗口空白，请检查网络，或前往 <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft 官方 WebView2 页面</a>安装或修复。</span>
+          </li>
+        </ul>
+
+        <div class="callout">
+          <p class="callout-title">
+            <span class="lang-en">Windows Runtime Privacy Notice</span>
+            <span class="lang-zh">Windows 运行库隐私告知</span>
+          </p>
+          <p>
+            <span class="lang-en">ALICE on Windows uses Microsoft Edge WebView2 (which includes Microsoft Defender SmartScreen enabled by default) and Windows ML, which may send usage information to Microsoft. See the <a href="https://aka.ms/privacy" target="_blank" rel="noopener noreferrer">Microsoft Privacy Statement</a>, <a href="https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper#smartscreen" target="_blank" rel="noopener noreferrer">Edge Privacy Whitepaper</a>, and the <code>NOTICE</code> / <code>notices/</code> files in the installation directory.</span>
+            <span class="lang-zh">Windows 版使用的 Microsoft Edge WebView2 包含默认启用的 Microsoft Defender SmartScreen，Windows ML 也可能向 Microsoft 发送使用信息。详情请参阅 <a href="https://aka.ms/privacy" target="_blank" rel="noopener noreferrer">Microsoft 隐私声明</a>、<a href="https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper#smartscreen" target="_blank" rel="noopener noreferrer">Edge 隐私白皮书</a>以及安装目录下的 <code>NOTICE</code> 与 <code>notices/</code> 文件。</span>
+          </p>
+        </div>
+
+        <h3>
+          <span class="lang-en">Linux Installation (.deb)</span>
+          <span class="lang-zh">Linux 安装（.deb）</span>
+        </h3>
+        <p>
+          <span class="lang-en">Install the <code>.deb</code> package via your software installer or APT so system dependencies are resolved automatically:</span>
+          <span class="lang-zh">通过系统软件安装器或终端 APT 安装对应发行版与架构的 <code>.deb</code> 包，APT 会自动补齐系统依赖：</span>
+        </p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>bash</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>sudo apt install ./ALICE_&lt;version&gt;_amd64.deb</code></pre>
+        </div>
+
+        <h3>
+          <span class="lang-en">Data &amp; Model Directory Paths</span>
+          <span class="lang-zh">应用数据与模型目录路径</span>
+        </h3>
+        <p>
+          <span class="lang-en">Uninstalling preserves your data by default, and upgrading automatically migrates your catalog database schema (SQLite schema v8). Before upgrading, create an <code>.alicebackup</code> snapshot in <strong>Settings &rarr; Full Backup &amp; Restore</strong> and close ALICE.</span>
+          <span class="lang-zh">卸载默认保留应用数据；升级或重装后会自动续用原有图库、标签与模型并无损迁移数据库 Schema（至 SQLite schema v8）。升级前建议先在 <strong>设置 &rarr; 整库备份与恢复</strong> 创建一份 <code>.alicebackup</code> 快照并关闭 ALICE。</span>
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Platform</span><span class="lang-zh">平台</span></th>
+                <th><span class="lang-en">Catalog Database &amp; Config</span><span class="lang-zh">图库数据库与配置</span></th>
+                <th><span class="lang-en">Installed Models Directory</span><span class="lang-zh">已安装模型目录</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Windows</strong></td>
+                <td><code>%APPDATA%\io.github.tagger.desktop</code><br><code>%LOCALAPPDATA%\io.github.tagger.desktop</code></td>
+                <td><code>%LOCALAPPDATA%\Tagger\models</code><br><span class="lang-en">(semantic models in <code>embeddings\</code>)</span><span class="lang-zh">（语义模型位于 <code>embeddings\</code> 子目录）</span></td>
+              </tr>
+              <tr>
+                <td><strong>Linux</strong></td>
+                <td><code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop</code></td>
+                <td><code>${XDG_DATA_HOME:-$HOME/.local/share}/tagger/models</code><br><span class="lang-en">(semantic models in <code>embeddings/</code>)</span><span class="lang-zh">（语义模型位于 <code>embeddings/</code> 子目录）</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           3. AI MODELS SETUP
+           ================================================================= -->
+      <section class="doc-section" id="models">
+        <h2>
+          <span class="lang-en">AI Models Setup</span>
+          <span class="lang-zh">AI 模型配置</span>
+          <a class="section-anchor" href="#models" aria-label="Link to AI Models Setup">#</a>
+        </h2>
+        <p>
+          <span class="lang-en">Model weights are downloaded separately on demand so the installer stays compact and unused AI capabilities take zero memory or disk space. You can deploy either or both of the two local model types below.</span>
+          <span class="lang-zh">ALICE 安装包不包含任何模型权重，未安装时零额外内存与磁盘占用。按需部署以下两类可选本地模型，即可解锁自动打标与多语言语义搜图能力。</span>
+        </p>
+
+        <h3>
+          <span class="lang-en">1. Auto-Tagging Model (Tagger — wd-eva02-large-tagger-v3)</span>
+          <span class="lang-zh">1. 自动打标模型（Tagger — wd-eva02-large-tagger-v3）</span>
+        </h3>
+        <p>
+          <span class="lang-en">Generates character, general attribute, and 4-level content rating tags (10,861 tags total, 448&times;448 input) paired with ALICE's built-in 10,860-entry Chinese tag dictionary.</span>
+          <span class="lang-zh">自动识别图片角色、通用属性与 4 级内容分级（Rating），输出 10,861 个标签（448&times;448 输入），配合内置 10,860 项离线中文词典。</span>
+        </p>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Sources:</strong> <a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">Hugging Face · SmilingWolf/wd-eva02-large-tagger-v3</a> (Apache-2.0) or <a href="https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">ModelScope · fireicewolf/wd-eva02-large-tagger-v3</a>.</span>
+            <span class="lang-zh"><strong>获取来源：</strong><a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">Hugging Face · SmilingWolf/wd-eva02-large-tagger-v3</a>（Apache-2.0），或镜像来源 <a href="https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">ModelScope · fireicewolf/wd-eva02-large-tagger-v3</a>。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Required Files (~1.26 GB):</strong> Place <code>model.onnx</code> and <code>selected_tags.csv</code> from the same revision directly in one regular folder.</span>
+            <span class="lang-zh"><strong>必需文件（约 1.26 GB）：</strong>将同一修订版的 <code>model.onnx</code> 与 <code>selected_tags.csv</code> 放在同一个普通目录顶层。</span>
+          </li>
+        </ul>
+
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>bash — Download Tagger with Hugging Face CLI</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>hf download SmilingWolf/wd-eva02-large-tagger-v3 \
+  model.onnx selected_tags.csv \
+  --local-dir /absolute/path/to/wd-eva02-large-tagger-v3</code></pre>
+        </div>
+
+        <p>
+          <span class="lang-en"><strong>In-App Import:</strong> Open <strong>Settings &rarr; Local Models &rarr; Import Tagger Model</strong>, select the folder containing both files, and wait for verification. ALICE installs <code>model.onnx</code> as a single file and hot-loads it without restarting. Select images in any collection and click <strong>Tools &rarr; Run Inference</strong> to tag them.</span>
+          <span class="lang-zh"><strong>客户端导入步骤：</strong>打开 <strong>设置 &rarr; 本地模型 &rarr; 导入打标模型</strong>，选择上述包含两个文件的目录。ALICE 校验哈希后单文件安装并自动热加载，无需重启。随后在图库勾选图片，点击 <strong>工具 &rarr; 运行推理</strong> 即可开始打标。</span>
+        </p>
+
+        <h3>
+          <span class="lang-en">2. Semantic Search Models (SigLIP 2 / CLIP)</span>
+          <span class="lang-zh">2. 多模态语义检索模型（SigLIP 2 / CLIP）</span>
+        </h3>
+        <p>
+          <span class="lang-en">Unlocks bilingual natural-language search, external reference image search, reverse image search, positive/negative seed refinement, and L3 semantic clustering. For Chinese and multilingual libraries, <strong><code>siglip2-base-patch16-256</code></strong> is the recommended default.</span>
+          <span class="lang-zh">解锁中英多语言自然语言搜图、外部参考图检索、以图搜图、正负样本微调以及 L3 语义相近聚类。中文与多语言用户首选 <strong><code>siglip2-base-patch16-256</code></strong>。</span>
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Model ID</span><span class="lang-zh">推荐型号</span></th>
+                <th><span class="lang-en">Preset / Dim</span><span class="lang-zh">预设 / 维度</span></th>
+                <th><span class="lang-en">Languages</span><span class="lang-zh">语言支持</span></th>
+                <th><span class="lang-en">Required Files &amp; Sources</span><span class="lang-zh">必需文件与来源</span></th>
+                <th><span class="lang-en">Size</span><span class="lang-zh">体积</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>siglip2-base-patch16-256</code></strong><br><span class="lang-en">Recommended</span><span class="lang-zh">默认推荐</span></td>
+                <td><code>siglip2</code><br>768D / 256px</td>
+                <td><span class="lang-en">ZH / EN / JA / Multi</span><span class="lang-zh">中 / 英 / 日 / 多语言</span></td>
+                <td>
+                  <code>onnx/vision_model.onnx</code>, <code>onnx/text_model.onnx</code>, <code>tokenizer.json</code><br>
+                  <a href="https://huggingface.co/onnx-community/siglip2-base-patch16-256-ONNX" target="_blank" rel="noopener noreferrer">Hugging Face</a> ·
+                  <a href="https://modelscope.cn/models/onnx-community/siglip2-base-patch16-256-ONNX" target="_blank" rel="noopener noreferrer">ModelScope</a>
+                </td>
+                <td>~1.54 GB</td>
+              </tr>
+              <tr>
+                <td><strong><code>siglip2-so400m-patch14-384</code></strong><br><span class="lang-en">High Accuracy</span><span class="lang-zh">高精度</span></td>
+                <td><code>siglip2</code><br>1152D / 384px</td>
+                <td><span class="lang-en">ZH / EN / JA / Multi</span><span class="lang-zh">中 / 英 / 日 / 多语言</span></td>
+                <td>
+                  <code>onnx/vision_model.onnx</code>, <code>onnx/text_model_int8.onnx</code> (or <code>text_model.onnx</code> + <code>text_model.onnx_data</code>), <code>tokenizer.json</code><br>
+                  <a href="https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX" target="_blank" rel="noopener noreferrer">Hugging Face</a> ·
+                  <a href="https://modelscope.cn/models/onnx-community/siglip2-so400m-patch14-384-ONNX" target="_blank" rel="noopener noreferrer">ModelScope</a>
+                </td>
+                <td>~2.3 GB (INT8)<br>~4.6 GB (FP32)</td>
+              </tr>
+              <tr>
+                <td><strong><code>siglip-base-patch16-256-multilingual</code></strong></td>
+                <td><code>siglip</code><br>768D / 256px</td>
+                <td><span class="lang-en">ZH / EN / JA / Multi</span><span class="lang-zh">中 / 英 / 日 / 多语言</span></td>
+                <td>
+                  <code>onnx/vision_model.onnx</code>, <code>onnx/text_model.onnx</code>, <code>tokenizer.json</code><br>
+                  <a href="https://huggingface.co/pulsejet/siglip-base-patch16-256-multilingual-onnx" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+                </td>
+                <td>~1.4 GB</td>
+              </tr>
+              <tr>
+                <td><strong><code>clip-vit-base-patch32</code></strong><br><span class="lang-en">Lightweight EN</span><span class="lang-zh">英文轻量</span></td>
+                <td><code>clip</code><br>512D / 224px</td>
+                <td><span class="lang-en">English-focused</span><span class="lang-zh">英文为主</span></td>
+                <td>
+                  <code>onnx/vision_model.onnx</code>, <code>onnx/text_model.onnx</code>, <code>tokenizer.json</code><br>
+                  <a href="https://huggingface.co/Xenova/clip-vit-base-patch32" target="_blank" rel="noopener noreferrer">Hugging Face</a> ·
+                  <a href="https://modelscope.cn/models/Xenova/clip-vit-base-patch32" target="_blank" rel="noopener noreferrer">ModelScope</a>
+                </td>
+                <td>~600 MB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>bash — Download Only the 3 Required Files (Recommended SigLIP 2 Base)</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>hf download onnx-community/siglip2-base-patch16-256-ONNX \
+  onnx/vision_model.onnx onnx/text_model.onnx tokenizer.json \
+  --local-dir /absolute/path/to/siglip2-base-patch16-256</code></pre>
+        </div>
+
+        <div class="callout callout-tip">
+          <p class="callout-title">
+            <span class="lang-en">Keep Downloads Fast &amp; Clean</span>
+            <span class="lang-zh">精简下载提示</span>
+          </p>
+          <p>
+            <span class="lang-en">Always download only the 3 required files with <code>hf download --local-dir</code> (or manually from ModelScope, placing <code>tokenizer.json</code> at the root and encoders inside <code>onnx/</code>). Avoid full <code>git clone</code> (which pulls 11–29 GB of extra quantized variants or Git LFS pointer stubs) and avoid selecting Hugging Face cache symlink folders.</span>
+            <span class="lang-zh">请始终通过 <code>hf download --local-dir</code> 仅下载所需的 3 个文件（或从 ModelScope 手动下载并将 <code>tokenizer.json</code> 放在根目录、编码器放在 <code>onnx/</code> 子目录），避免全量 <code>git clone</code> 拉取数十 GB 冗余变体或产生 Git LFS 占位文件与符号链接。</span>
+          </p>
+        </div>
+
+        <p>
+          <span class="lang-en"><strong>In-App Import &amp; Indexing:</strong> Open <strong>Settings &rarr; Local Models &rarr; Import Semantic Model</strong>, select the downloaded repository root folder (the folder containing <code>onnx/</code>), and click <strong>Build Semantic Index</strong> (or <strong>Update Index</strong> incrementally). Then press <kbd>Ctrl</kbd>+<kbd>K</kbd> &rarr; <strong>Semantic Search</strong> to query with natural language, external reference images, or right-click images to add <strong>Positive (+)</strong> / <strong>Negative (&minus;)</strong> seeds and explore <strong>L3 Semantic Similarity Groups</strong>.</span>
+          <span class="lang-zh"><strong>客户端导入与建索引：</strong>打开 <strong>设置 &rarr; 本地模型 &rarr; 导入语义模型</strong>，选择下载的仓库根目录（包含 <code>onnx/</code> 的目录，而非 <code>onnx/</code> 本身），导入成功后点击 <strong>构建语义索引</strong> 或 <strong>增量更新索引</strong>。随后按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 进入 <strong>语义搜图</strong>，即可使用自然语言、外部参考图、右键正/负向种子微调及 <strong>L3 语义相似组</strong>。</span>
+        </p>
+
+        <p>
+          <span class="lang-en">For scripted setups, you can also prepare and install a model package into <code>MODEL_ROOT/embeddings/</code> using <code>scripts/prepare_embedding_model.py</code> (append <code>--quantization int8</code> to reduce vector storage by ~67%):</span>
+          <span class="lang-zh">如需命令行批量制备模型包，可在仓库目录执行 <code>scripts/prepare_embedding_model.py</code>（追加 <code>--quantization int8</code> 可减少约 67% 向量数据库体积）：</span>
+        </p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>bash — Optional CLI Model Preparation</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>python3 scripts/prepare_embedding_model.py \
+  --model-id siglip2-base-patch16-256 \
+  --display-name "SigLIP 2 Base (256)" \
+  --preset siglip2 \
+  --vision-model /absolute/path/to/siglip2-base-patch16-256/onnx/vision_model.onnx \
+  --text-model /absolute/path/to/siglip2-base-patch16-256/onnx/text_model.onnx \
+  --tokenizer /absolute/path/to/siglip2-base-patch16-256/tokenizer.json</code></pre>
+        </div>
+
+        <h3>
+          <span class="lang-en">3. Custom Chinese Tag Dictionaries (CSV / TSV / JSON)</span>
+          <span class="lang-zh">3. 自定义中文标签词典（CSV / TSV / JSON）</span>
+        </h3>
+        <p>
+          <span class="lang-en">ALICE ships with a built-in 10,860-entry Chinese translation dictionary for WD EVA02 v3 tags. Under <strong>Settings &rarr; Appearance &rarr; Tag Translation Dictionary</strong>, you can import your own <strong>CSV</strong>, <strong>TSV</strong>, or <strong>JSON</strong> dictionary to customize translations and aliases, or restore the built-in dictionary with one click.</span>
+          <span class="lang-zh">ALICE 内置 10,860 项 WD EVA02 v3 中文词典。在 <strong>设置 &rarr; 外观与浏览 &rarr; 标签翻译词典</strong> 中，可导入自定义 <strong>CSV</strong>、<strong>TSV</strong> 或 <strong>JSON</strong> 词典覆盖译名与别名，也可随时一键恢复内置词典。</span>
+        </p>
+      </section>
+
+      <!-- =================================================================
+           4. CONFIGURATION & BACKUP
+           ================================================================= -->
+      <section class="doc-section" id="configuration">
+        <h2>
+          <span class="lang-en">Configuration &amp; Backup</span>
+          <span class="lang-zh">设置与备份</span>
+          <a class="section-anchor" href="#configuration" aria-label="Link to Configuration & Backup">#</a>
+        </h2>
+
+        <h3>
+          <span class="lang-en">Appearance, Language &amp; Browsing Settings</span>
+          <span class="lang-zh">外观、语言与浏览设置</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Setting</span><span class="lang-zh">设置项</span></th>
+                <th><span class="lang-en">Description</span><span class="lang-zh">说明</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="lang-en"><strong>Interface Language</strong></span><span class="lang-zh"><strong>界面语言</strong></span></td>
+                <td>
+                  <span class="lang-en">Switch between <strong>Simplified Chinese</strong> and <strong>English</strong> in <strong>Settings &rarr; Appearance</strong>. Takes effect immediately in the main window and applies to newly opened native image viewers.</span>
+                  <span class="lang-zh">在 <strong>设置 &rarr; 外观</strong> 中切换 <strong>简体中文</strong> 或 <strong>English</strong>，主窗口立即生效并持久保存，新打开的原生原图查看器自动沿用所选语言。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Theme &amp; Accent Colors</strong></span><span class="lang-zh"><strong>明暗模式与主题色</strong></span></td>
+                <td>
+                  <span class="lang-en">Switch between Light and Dark mode and pick from 6 accent palettes (Gold, Red, Pink, Blue, White, Green), synced automatically with the native image viewer.</span>
+                  <span class="lang-zh">支持浅色与深色主题切换，并提供 6 套调色盘（金、红、粉、蓝、白、绿），独立原生原图查看器同步跟随。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Tag Display Language</strong></span><span class="lang-zh"><strong>标签显示语言</strong></span></td>
+                <td>
+                  <span class="lang-en">Choose <strong>Chinese-first</strong>, <strong>Bilingual</strong>, or <strong>English-only</strong>. Affects UI and viewer display only—the database and exports always store standard canonical English tag names.</span>
+                  <span class="lang-zh">在「中文优先」「中英双语」「仅英文」间切换；仅影响界面与查看器展示，底层数据库与导出始终保留标准英文标签。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Thumbnail Quality &amp; Default Layout</strong></span><span class="lang-zh"><strong>缩略图质量与默认布局</strong></span></td>
+                <td>
+                  <span class="lang-en">Select Low, Balanced, or High thumbnail cache quality (originals are never modified) and set the default layout (Masonry / Grid / List) for new collection sessions.</span>
+                  <span class="lang-zh">在「低耗」「均衡」「高画质」间选择预览缓存质量（不影响原图），并指定新打开图库的默认浏览布局（瀑布流 / 网格 / 列表）。</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Directory Watching &amp; Reduced Motion</strong></span><span class="lang-zh"><strong>目录自动监控与减少动画</strong></span></td>
+                <td>
+                  <span class="lang-en">Enable automatic tracking for newly added files in imported folders (on by default), and optionally reduce view transition and hover animations.</span>
+                  <span class="lang-zh">默认开启「新导入目录自动监控」以持续跟踪新增图片；也可按需开启「减少界面动画」。</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>
+          <span class="lang-en">Sharing (.taggerpack v3) vs. Full-Catalog Backup (.alicebackup)</span>
+          <span class="lang-zh">对外分享（.taggerpack v3）与整库备份（.alicebackup）</span>
+        </h3>
+        <div class="doc-cards">
+          <div class="doc-card">
+            <h4>
+              <span class="lang-en">.taggerpack v3 — Privacy-Aware Sharing</span>
+              <span class="lang-zh">.taggerpack v3 — 隐私可控分享包</span>
+            </h4>
+            <p>
+              <span class="lang-en">Open <strong>Tools &rarr; Export Share Pack (Privacy Presets)&hellip;</strong> to export with originals or metadata-only, filter by rating (All / General + Sensitive / General only), and strip personal favorites, ratings, and private notes. Uses <code>contentSha256</code> to match identical images across devices, with interactive <strong>Skip / Merge / Overwrite</strong> tag conflict resolution (also reads v2 <code>.taggerpack</code>, JSON, and CSV).</span>
+              <span class="lang-zh">点击 <strong>工具 &rarr; 分享包导出（隐私预设）&hellip;</strong>，可选「含原图 / 仅元数据」、按安全分级过滤（不过滤 / 全年龄+敏感 / 仅全年龄）并剥离个人收藏、评分与私有备注。跨设备通过文件内容 <code>contentSha256</code> 自动匹配图片，标签冲突支持 <strong>跳过 / 合并 / 覆盖</strong>（向下兼容读取 v2 <code>.taggerpack</code>、JSON 与 CSV）。</span>
+            </p>
+          </div>
+          <div class="doc-card">
+            <h4>
+              <span class="lang-en">.alicebackup — Full-Catalog Snapshot</span>
+              <span class="lang-zh">.alicebackup — 整库一致性快照</span>
+            </h4>
+            <p>
+              <span class="lang-en">Open <strong>Settings &rarr; Full Backup &amp; Restore</strong> to create a consistent SQLite snapshot (via <code>VACUUM INTO</code>) with <code>backup-manifest.json</code> and SHA-256 verification. Captures all collections, tags, manual reviews, favorites, notes, duplicate decisions, and semantic embeddings. Restore previews metadata, keeps a safety copy of the current DB, hot-reloads the local service, and rolls back automatically if verification fails.</span>
+              <span class="lang-zh">打开 <strong>设置 &rarr; 整库备份与恢复</strong>，基于 SQLite <code>VACUUM INTO</code> 生成附带 <code>backup-manifest.json</code> 与 SHA-256 校验的一致性快照，完整备份图库、标签、人工审核、收藏备注、重复判定与语义向量。恢复前支持预览校验，自动留存当前数据库副本并热重载服务，校验失败时自动回滚，原图文件保持不动。</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           5. HARDWARE ACCELERATION
+           ================================================================= -->
+      <section class="doc-section" id="hardware-acceleration">
+        <h2>
+          <span class="lang-en">Hardware Acceleration</span>
+          <span class="lang-zh">硬件推理加速</span>
+          <a class="section-anchor" href="#hardware-acceleration" aria-label="Link to Hardware Acceleration">#</a>
+        </h2>
+        <p>
+          <span class="lang-en">Hardware acceleration applies to both auto-tagging and semantic vector indexing. Configure it under <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>.</span>
+          <span class="lang-zh">硬件加速同时适用于自动打标与语义向量索引构建，可在 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong> 中查看与配置。</span>
+        </p>
+
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Auto (Recommended):</strong> Selects the best available local accelerator (<strong>Windows ML</strong> on Windows, <strong>CUDA</strong> on Linux) and falls back cleanly to CPU when needed.</span>
+            <span class="lang-zh"><strong>自动（推荐）：</strong>优先使用当前设备与模型均支持的本地加速后端（Windows 优先 <strong>Windows ML</strong>，Linux 优先 <strong>CUDA</strong>），必要时自动回退至 CPU。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Explicit Windows ML / CUDA:</strong> Strictly requires the selected GPU backend and surfaces an error immediately if unavailable rather than silently switching to CPU.</span>
+            <span class="lang-zh"><strong>显式选择 Windows ML / CUDA：</strong>严格要求使用所选 GPU 后端，不可用时直接报错，不静默回退 CPU。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Isolated Worker &amp; Idle VRAM Release:</strong> Batch tagging and semantic indexing execute inside a dedicated <code>tagger_inference_worker</code> subprocess that exits automatically when idle to free GPU memory.</span>
+            <span class="lang-zh"><strong>独立子进程与显存自动释放：</strong>批量打标与语义索引均在独立 <code>tagger_inference_worker</code> 子进程中执行，任务空闲后自动退出并释放显存。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">Windows x64 — Windows ML + DirectML &amp; Vendor Execution Providers</span>
+          <span class="lang-zh">Windows x64 — Windows ML + DirectML 与厂商执行提供程序</span>
+        </h3>
+        <ol>
+          <li>
+            <span class="lang-en">Install ALICE normally—no separate CUDA Toolkit or cuDNN installation is required. <strong>Windows ML + DirectML</strong> is bundled and accelerates NVIDIA, AMD, and Intel GPUs out of the box.</span>
+            <span class="lang-zh">正常安装并启动 ALICE，无需额外安装 CUDA Toolkit 或 cuDNN。安装包已内置 <strong>Windows ML + DirectML</strong>，NVIDIA / AMD / Intel 显卡开箱可用。</span>
+          </li>
+          <li>
+            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong> to confirm your detected GPU and active execution provider.</span>
+            <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>，查看本机显卡与当前就绪的执行提供程序状态。</span>
+          </li>
+          <li>
+            <span class="lang-en">If certified vendor Execution Providers (such as NVIDIA TensorRT RTX, AMD, Intel, or Qualcomm providers) are available for your hardware, click <strong>Install Hardware Acceleration Component</strong> to download them on demand in the background while continuing to browse. ALICE never silently downloads external providers at startup.</span>
+            <span class="lang-zh">若页面检测到适用于本机硬件的认证厂商优化组件（如 <code>NVIDIA TensorRT RTX</code> 及 AMD / Intel / Qualcomm 提供程序），可点击 <strong>安装厂商加速组件</strong> 在后台按需获取，期间可继续浏览图库。启动时不会静默下载任何外部组件。</span>
+          </li>
+        </ol>
+
+        <h3>
+          <span class="lang-en">Linux x64 — CPU Default &amp; Optional NVIDIA CUDA Import</span>
+          <span class="lang-zh">Linux x64 — 默认 CPU 与按需导入 NVIDIA CUDA</span>
+        </h3>
+        <ol>
+          <li>
+            <span class="lang-en">Install the matching NVIDIA driver for your distribution and verify with <code>nvidia-smi</code>.</span>
+            <span class="lang-zh">安装与显卡及发行版匹配的 NVIDIA 驱动，并在终端运行 <code>nvidia-smi</code> 确认显卡可见。</span>
+          </li>
+          <li>
+            <span class="lang-en">Download the Linux x64 <strong>GPU C/C++ release</strong> of <a href="https://github.com/microsoft/onnxruntime/releases" target="_blank" rel="noopener noreferrer">ONNX Runtime</a> along with its matching system CUDA/cuDNN runtime libraries. Ensure the directory (or its <code>lib/</code> subdirectory) contains:</span>
+            <span class="lang-zh">从 <a href="https://github.com/microsoft/onnxruntime/releases" target="_blank" rel="noopener noreferrer">ONNX Runtime 官方发行页</a>下载 Linux x64 <strong>GPU C/C++ 发行包</strong>并安装对应版本的 CUDA/cuDNN 系统运行库。所选目录（或其 <code>lib/</code> 子目录）需包含：</span>
+          </li>
+        </ol>
+
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>Required Linux CUDA ONNX Runtime Libraries</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>libonnxruntime.so.1
+libonnxruntime_providers_shared.so
+libonnxruntime_providers_cuda.so</code></pre>
+        </div>
+
+        <ol start="3">
+          <li>
+            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>. Click the one-click enable button if your system CUDA runtime was auto-detected (e.g., under <code>/opt/onnxruntime*</code>), or click <strong>Import Directory</strong> / <strong>Import Archive (.tar.gz / .zip)</strong>.</span>
+            <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>：若已自动探测到本机 CUDA 运行库（如 <code>/opt/onnxruntime*</code>）可直接一键启用，否则点击 <strong>导入目录</strong> 或 <strong>导入压缩包（.tar.gz / .zip）</strong>。</span>
+          </li>
+          <li>
+            <span class="lang-en">After validation, ALICE stores the runtime under <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code> and hot-restarts the local backend immediately. You can switch back to <strong>Built-in CPU</strong> at any time.</span>
+            <span class="lang-zh">校验通过后，组件保存在 <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code>，本地后端自动热重启并立即启用 CUDA；需要时可随时一键切回「内置 CPU」。</span>
+          </li>
+        </ol>
+
+        <p>
+          <span class="lang-en"><strong>Verify Active Backend:</strong> Run a small tagging or semantic indexing task, then check the <code>actual inference backend</code> field in <strong>Settings &rarr; Diagnostics</strong>.</span>
+          <span class="lang-zh"><strong>验证实际后端：</strong>对少量图片执行一次打标或语义索引后，在 <strong>设置 &rarr; 诊断</strong> 摘要中查看 <code>actual inference backend</code> 字段即可确认生效。</span>
+        </p>
+      </section>
+
+      <!-- =================================================================
+           6. CONTROLLED CLI
+           ================================================================= -->
+      <section class="doc-section" id="cli">
+        <h2>
+          <span class="lang-en">Controlled CLI</span>
+          <span class="lang-zh">本地受控 CLI</span>
+          <a class="section-anchor" href="#cli" aria-label="Link to Controlled CLI">#</a>
+        </h2>
+        <p>
+          <span class="lang-en"><code>tagger_local_backend</code> provides a one-shot <code>--cli</code> mode for local automation scripts and AI agents. It opens zero network ports and reuses the exact same <code>LocalService</code> validation and SQLite WAL layer as the desktop app. Always pass absolute paths for <code>--database</code> and <code>--model-repository</code>.</span>
+          <span class="lang-zh"><code>tagger_local_backend</code> 提供受控的一次性命令行模式（<code>--cli</code>），便于本地脚本与 AI Agent 直接查询和管理图库。该模式不开放任何网络端口，完全复用桌面端的 <code>LocalService</code> 校验与 SQLite WAL 访问层。所有 <code>--database</code> 与 <code>--model-repository</code> 参数均须使用绝对路径。</span>
+        </p>
+
+        <div class="code-block">
+          <div class="code-block-header">
+            <span>bash — Basic CLI Invocation</span>
+            <button type="button" class="copy-btn">Copy</button>
+          </div>
+          <pre><code>tagger_local_backend --database /abs/path/to/catalog.sqlite3 --cli &lt;command&gt; [options]</code></pre>
+        </div>
+
+        <h3>
+          <span class="lang-en">Versioned JSON &amp; Streaming Output Contract</span>
+          <span class="lang-zh">版本化 JSON 与流式输出契约</span>
+        </h3>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Default Output:</strong> Single-line versioned JSON (<code>{"schemaVersion":1,"ok":true,"command":"health","result":{...}}</code> or <code>{"schemaVersion":1,"ok":false,"command":"...","error":{"code":"...","message":"..."}}</code>).</span>
+            <span class="lang-zh"><strong>默认输出：</strong>单行版本化 JSON 响应（成功返回 <code>schemaVersion: 1, ok: true, result</code>；错误返回 <code>ok: false, error: {code, message}</code>）。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Streaming JSON Lines:</strong> Append <code>--json-lines</code> on list and search commands to emit one compact JSON object per line for <code>jq</code>, Python, or agent pipelines.</span>
+            <span class="lang-zh"><strong>流式输出：</strong>列表与检索命令支持 <code>--json-lines</code>，逐行输出紧凑 JSON 对象，方便对接 <code>jq</code>、Python 与 Agent 管道。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Exit Codes:</strong> <code>0</code> = success, <code>1</code> = resource not found or runtime error, <code>2</code> = invalid arguments, unknown command, or missing destructive confirmation (<code>destructive_confirmation_required</code>).</span>
+            <span class="lang-zh"><strong>退出码：</strong><code>0</code> 成功；<code>1</code> 资源不存在或运行时错误；<code>2</code> 参数错误、未知命令或缺少破坏性确认（<code>destructive_confirmation_required</code>）。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">Common Commands</span>
+          <span class="lang-zh">常用命令速查</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Command</span><span class="lang-zh">命令</span></th>
+                <th><span class="lang-en">Purpose</span><span class="lang-zh">用途</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--cli help</code></td>
+                <td><span class="lang-en">List all commands and destructive RPC methods requiring confirmation</span><span class="lang-zh">输出完整命令列表与需确认的破坏性方法清单</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli health</code></td>
+                <td><span class="lang-en">Return version, SQLite schema version (8), capabilities, and inference backend status</span><span class="lang-zh">返回版本、数据库 Schema 版本（8）、可用能力与推理后端状态</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli collections list [--json-lines]</code></td>
+                <td><span class="lang-en">List all collections</span><span class="lang-zh">列出全部图库合集</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli models list [--json-lines]</code></td>
+                <td><span class="lang-en">List installed models</span><span class="lang-zh">列出已安装模型</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli tags search &lt;query&gt; [--limit N] [--json-lines]</code></td>
+                <td><span class="lang-en">Search tags by prefix, substring, or alias</span><span class="lang-zh">按前缀、子串与别名搜索标签</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli images query [--collection ID] [--filename TEXT] [--tag-all ID]... [--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] [--limit N] [--json-lines]</code></td>
+                <td><span class="lang-en">Query images with deterministic filters</span><span class="lang-zh">按确定性条件组合筛选图片</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli images tags &lt;image-id&gt;</code></td>
+                <td><span class="lang-en">Inspect model and manual tags for a single image</span><span class="lang-zh">获取单张图片的模型标签与手动标签详情</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli embeddings models [--json-lines]</code></td>
+                <td><span class="lang-en">List semantic models, text-search capability, and indexed coverage</span><span class="lang-zh">列出语义向量模型、文本搜图能力与覆盖数量</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like IMAGE_ID]... [--dislike IMAGE_ID]... [--collection ID] [--tag-all ID]... [--min-score S] [--limit N] [--json-lines]</code></td>
+                <td><span class="lang-en">Natural-language, external reference, reverse image, and positive/negative seed search combined with deterministic filters</span><span class="lang-zh">自然语言、外部参考图、以图搜图与正负样本组合检索，并支持叠加确定性条件过滤</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--limit N] [--json-lines]</code></td>
+                <td><span class="lang-en">Run L3 semantic near-duplicate and series clustering</span><span class="lang-zh">执行 L3 语义近重复与同系列图聚类</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli embeddings index --model ID --revision REV [--collection ID] [--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu]</code></td>
+                <td><span class="lang-en">Queue a resumable background indexing job (executed by the desktop app or running backend; monitor with <code>--cli jobs list</code>)</span><span class="lang-zh">为缺失向量的图片创建可恢复后台索引任务（由桌面端或常驻后端执行，配合 <code>--cli jobs list</code> 查看进度）</span></td>
+              </tr>
+              <tr>
+                <td><code>--cli rpc &lt;method&gt; [--params JSON | --params-file PATH] [--confirm-destructive]</code></td>
+                <td><span class="lang-en">Invoke any supported NDJSON-RPC method directly</span><span class="lang-zh">直接调用任意受支持的 NDJSON-RPC 方法</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warn">
+          <p class="callout-title">
+            <span class="lang-en">Destructive Operation Guard</span>
+            <span class="lang-zh">破坏性操作保护</span>
+          </p>
+          <p>
+            <span class="lang-en">Calling <code>images.deleteOriginals</code>, <code>images.removeFromIndex</code>, <code>collections.delete</code>, or <code>embeddings.deleteModel</code> via <code>--cli rpc</code> requires the explicit <code>--confirm-destructive</code> flag; omitting it returns exit code <code>2</code> with <code>destructive_confirmation_required</code>.</span>
+            <span class="lang-zh">通过 <code>--cli rpc</code> 调用 <code>images.deleteOriginals</code>、<code>images.removeFromIndex</code>、<code>collections.delete</code> 或 <code>embeddings.deleteModel</code> 时，必须显式附加 <code>--confirm-destructive</code>；否则默认拒绝并返回退出码 <code>2</code>（<code>destructive_confirmation_required</code>）。</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           7. TROUBLESHOOTING
+           ================================================================= -->
+      <section class="doc-section" id="troubleshooting">
+        <h2>
+          <span class="lang-en">Troubleshooting</span>
+          <span class="lang-zh">故障排查</span>
+          <a class="section-anchor" href="#troubleshooting" aria-label="Link to Troubleshooting">#</a>
+        </h2>
+        <p>
+          <span class="lang-en">When investigating an issue, record the exact step and error message. If the app opens, go to <strong>Settings &rarr; Diagnostics</strong>, preview the report, and click <strong>Copy Diagnostic Summary</strong> to capture environment and backend details.</span>
+          <span class="lang-zh">排查问题前请记录触发操作与完整报错信息；若界面可正常打开，请在 <strong>设置 &rarr; 诊断</strong> 中预览并点击 <strong>复制诊断摘要</strong> 留存环境与后端上下文。</span>
+        </p>
+
+        <h3>
+          <span class="lang-en">Startup &amp; WebView2 Checks</span>
+          <span class="lang-zh">启动与 WebView2 检查</span>
+        </h3>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Blank window or WebView2 error on Windows:</strong> Always install using the complete installer package and accept the Microsoft component terms interactively. Check your network/proxy and install or repair the <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">WebView2 Evergreen Runtime</a>.</span>
+            <span class="lang-zh"><strong>Windows 启动空白或 WebView2 报错：</strong>请使用完整安装包并在向导中交互式接受 Microsoft 组件条款；检查网络或代理，并前往 <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft 官方页面</a>安装或修复 WebView2 Evergreen 运行时。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Local service disconnected or degraded mode:</strong> Restart ALICE and verify read/write permissions on the app data directory. <em>Degraded mode</em> still allows normal browsing and usually indicates an optional AI model or GPU runtime is not ready—inspect the exact reason in <strong>Settings &rarr; Diagnostics</strong>.</span>
+            <span class="lang-zh"><strong>本地服务断开或降级运行：</strong>重启 ALICE 并确认应用数据目录具备读写权限。<em>降级运行</em> 仍可正常浏览图库，通常表示某可选模型或硬件运行库未就绪，可在 <strong>设置 &rarr; 诊断</strong> 查看具体原因。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">Image Import, Decoding &amp; Filtering</span>
+          <span class="lang-zh">图片导入、解码与筛选</span>
+        </h3>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Slow initial import or partial failures:</strong> First-time imports decode images, extract 6 OKLab dominant colors, and generate thumbnails. For very large high-resolution batches, choose <em>Low</em> or <em>Balanced</em> thumbnail quality in Settings. Expand the bottom task tray's failure details to inspect permissions or corrupted files—successfully imported images are always preserved.</span>
+            <span class="lang-zh"><strong>首次导入较慢或部分失败：</strong>首次导入需解码图片、提取 6 个主导色并生成缩略图，大批量高像素图片建议先选「低耗」或「均衡」缩略图档位。展开底部任务失败明细核对权限或损坏文件，其余成功项会自动保留。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Missing original notice:</strong> Because imports do not copy originals, moving, renaming, or deleting a file outside ALICE shows a missing-original alert in the detail sidebar. Move the file back to its original path or remove the stale index entry.</span>
+            <span class="lang-zh"><strong>原图缺失提示：</strong>普通导入不复制原图；若原图在外部被移动、改名或删除，详情侧栏会显示缺失提醒。将文件放回原路径或从索引清理记录即可恢复一致。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Filter edits not taking effect:</strong> Filter panel changes stay as drafts until you click <strong>Apply Query</strong> (or press <kbd>Enter</kbd> in the filename field). Click <strong>Clear All</strong> if an earlier filter or collection scope is still active.</span>
+            <span class="lang-zh"><strong>筛选条件修改后列表未变化：</strong>面板内编辑先存为草稿，点击 <strong>应用查询</strong>（或在文件名框按 <kbd>Enter</kbd>）生效；若看不到预期图片，检查是否处于子图库或点击 <strong>全部取消</strong> 复位。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">Model Import, SHA-256 &amp; Semantic Search</span>
+          <span class="lang-zh">模型导入、校验与语义检索</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Symptom</span><span class="lang-zh">常见现象</span></th>
+                <th><span class="lang-en">Resolution</span><span class="lang-zh">排查与解决方法</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="lang-en">Missing <code>model.onnx</code> or <code>selected_tags.csv</code></span><span class="lang-zh">提示缺少 <code>model.onnx</code> 或 <code>selected_tags.csv</code></span></td>
+                <td><span class="lang-en">Confirm both files from the same revision sit directly in the top level of the selected folder with exact lowercase filenames.</span><span class="lang-zh">确认同一修订版的两个文件位于所选目录顶层，且文件名大小写精确匹配。</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-en">LFS pointer error or symlink rejected</span><span class="lang-zh">报错 LFS pointer 或拒绝符号链接</span></td>
+                <td><span class="lang-en">Download complete regular files using <code>hf download --local-dir</code> (or run <code>git lfs pull</code>) instead of selecting Hugging Face cache snapshot folders. Reserve 2–4 GB of free disk space for checksum verification.</span><span class="lang-zh">请使用 <code>hf download --local-dir</code> 获取完整普通文件，切勿直接选择 Hugging Face 缓存 snapshot 目录，并预留 2～4 GB 临时校验空间。</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-en">Semantic model not listed or text box disabled</span><span class="lang-zh">语义模型未列出或自然语言框禁用</span></td>
+                <td><span class="lang-en">Import the repository root folder (containing <code>onnx/</code>) in <strong>Settings &rarr; Local Models</strong> and click <strong>Refresh Embedding Models</strong>. Text search requires both <code>text_model.onnx</code> and <code>tokenizer.json</code>.</span><span class="lang-zh">在 <strong>设置 &rarr; 本地模型</strong> 选择包含 <code>onnx/</code> 的仓库根目录并点击 <strong>刷新向量模型列表</strong>。启用文字搜图需同时安装 <code>text_model.onnx</code> 与 <code>tokenizer.json</code>。</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><code>siglip2-so400m-patch14-384</code> text encoder load error</span><span class="lang-zh"><code>siglip2-so400m-patch14-384</code> 文本模型加载报错</span></td>
+                <td><span class="lang-en">Keep <code>onnx/text_model.onnx_data</code> alongside <code>onnx/text_model.onnx</code>, or use the single-file <code>onnx/text_model_int8.onnx</code>.</span><span class="lang-zh">确保 <code>onnx/text_model.onnx</code> 与边车文件 <code>onnx/text_model.onnx_data</code> 位于同一目录，或改用单文件 <code>onnx/text_model_int8.onnx</code>。</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-en">Semantic search returns no results</span><span class="lang-zh">语义搜图无结果</span></td>
+                <td><span class="lang-en">Click <strong>Build Semantic Index / Update Missing Index</strong> first and wait for completion; verify your minimum similarity threshold and active deterministic filters are not too strict.</span><span class="lang-zh">先点击 <strong>建立语义索引 / 补齐缺失索引</strong> 等待完成，并检查最低相似度阈值或已应用的筛选条件是否过严。</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>
+          <span class="lang-en">GPU / Execution Provider &amp; Backup Recovery</span>
+          <span class="lang-zh">GPU / 执行提供程序与备份恢复</span>
+        </h3>
+        <ul>
+          <li>
+            <span class="lang-en"><strong>Windows upgrade reports <code>ONNX Runtime CUDA execution provider is unavailable</code>:</strong> If an older version saved a standalone CUDA setting, switch <strong>Settings &rarr; Local Service &rarr; AI Acceleration &rarr; Inference Mode</strong> to <strong>Auto</strong>, close the failed job, and start a fresh <strong>Update Index</strong> / <strong>Run Inference</strong> task (retrying an old job reuses its original backend). Existing embeddings and models stay intact.</span>
+            <span class="lang-zh"><strong>Windows 升级后报 <code>ONNX Runtime CUDA execution provider is unavailable</code>：</strong>若旧版曾保存独立 CUDA 选项，请打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速 &rarr; 推理模式</strong> 切回 <strong>自动</strong>，关闭失败任务后重新发起 <strong>增量更新索引</strong> 或 <strong>运行推理</strong>（重试旧任务会沿用旧后端），无需删除已有索引或重装模型。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Linux CUDA unavailable or library load error:</strong> Confirm <code>nvidia-smi</code> works, verify you imported the Linux x64 GPU C/C++ ONNX Runtime build matching your system CUDA/cuDNN major versions, and ensure dynamic library paths are visible to your desktop session.</span>
+            <span class="lang-zh"><strong>Linux CUDA 灰显或共享库加载失败：</strong>确认 <code>nvidia-smi</code> 正常、导入的是 Linux x64 GPU C/C++ 版 ONNX Runtime 且与系统 CUDA/cuDNN 主版本一致，并确保桌面会话可找到对应动态库。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Backup recovery &amp; diagnostics:</strong> Use <code>.alicebackup</code> (<strong>Settings &rarr; Full Backup &amp; Restore</strong>) for full-library rollback and migration; use <code>.taggerpack</code> v3 for lightweight sharing with <code>contentSha256</code> matching. For bug reports, attach the diagnostic summary from <strong>Settings &rarr; Diagnostics</strong> along with reproduction steps.</span>
+            <span class="lang-zh"><strong>备份恢复与诊断信息：</strong>整库迁移与回滚请使用 <strong>设置 &rarr; 整库备份与恢复</strong>（<code>.alicebackup</code>）；轻量跨设备分享请重新导出含 <code>contentSha256</code> 的 <code>.taggerpack</code> v3。反馈问题时附上 <strong>设置 &rarr; 诊断</strong> 复制的诊断摘要与复现步骤即可快速定位。</span>
+          </li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/alice-logo.svg" alt="ALICE" width="24" height="24">
+        <span>ALICE</span>
+      </div>
+      <div class="footer-links">
+        <a href="./index.html">
+          <span class="lang-en">Home</span>
+          <span class="lang-zh">首页</span>
+        </a>
+        <a href="https://github.com/holybadge/ALICE" target="_blank" rel="noopener noreferrer">
+          <span class="lang-en">GitHub Repository</span>
+          <span class="lang-zh">GitHub 仓库</span>
+        </a>
+        <a href="https://github.com/holybadge/ALICE/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+          GPL-3.0-only
+        </a>
+        <a href="https://github.com/holybadge/ALICE/blob/main/WINDOWS-ML-EXCEPTION.txt" target="_blank" rel="noopener noreferrer">
+          WINDOWS-ML-EXCEPTION.txt
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

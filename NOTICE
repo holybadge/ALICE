@@ -1,0 +1,107 @@
+ALICE — AI-assisted Local Image Collection Explorer
+Copyright (C) 2026 ALICE contributors
+
+Project-authored source code and documentation are licensed under the GNU
+General Public License version 3 only (GPL-3.0-only), except where a file or
+this notice states otherwise. See LICENSE.
+
+Additional permission under GNU GPL version 3, section 7
+-------------------------------------------------------
+
+The licensors granting the ALICE Windows component linking exception permit
+linking or combining their ALICE code with specified Windows ML, Visual C++
+runtime and WebView2 components and conveying the resulting work.
+See WINDOWS-ML-EXCEPTION.txt
+for the complete grant and its scope. ALICE and its modifications remain
+covered by GPL-3.0-only. The exception grants no Microsoft distribution rights.
+
+Third-party dependencies
+------------------------
+
+ALICE links to or uses third-party libraries including Tauri, React, wgpu,
+egui, OpenCV, SQLite, JsonCpp, OpenSSL, ONNX Runtime and their transitive
+dependencies. Those components remain under their respective upstream
+licenses. Distributors must preserve all notices required by those licenses
+and provide the GPL Corresponding Source for the ALICE covered work.
+
+The Linux package currently obtains OpenCV, SQLite, JsonCpp, OpenSSL and
+system runtimes from the operating-system package manager and bundles a
+private ONNX Runtime shared library. Before distributing a binary package,
+regenerate and review a complete third-party license inventory for the exact
+resolved package/runtime versions.
+
+Windows runtime and privacy notices
+------------------------------------
+
+ALICE for Windows uses Microsoft Edge WebView2, which includes Microsoft
+Defender SmartScreen. SmartScreen is enabled by default and collects and
+sends end user information to Microsoft as described in the Microsoft
+Privacy Statement and Microsoft Edge Privacy Whitepaper:
+https://aka.ms/privacy
+https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper#smartscreen
+
+Windows 版 ALICE 使用的 Microsoft Edge WebView2 包含 Microsoft Defender
+SmartScreen。该功能默认启用，会收集最终用户信息并将其发送给 Microsoft。
+详情见上述 Microsoft 隐私声明和 Microsoft Edge 隐私白皮书。
+
+The Windows ML runtime may collect and send usage information to Microsoft.
+See WindowsML-license.txt and WindowsML-ThirdPartyNotices.txt in notices/.
+Microsoft runtime components retain their own terms. No additional restrictions
+are imposed here on rights in GPL-covered code.
+
+Windows packages also include the app-local Microsoft Visual C++ release
+runtime required by ONNX Runtime: msvcp140.dll, msvcp140_1.dll,
+vcruntime140.dll and vcruntime140_1.dll. These Microsoft components retain
+their own license terms and are not relicensed under ALICE's GPL. Obtain them
+from the official Visual Studio x64 redistributable CRT directory, not from
+Windows System32, and preserve the applicable Microsoft redistribution terms
+and notices for the version actually shipped.
+
+The Online installer uses the WebView2 Evergreen Runtime installed on Windows
+or obtains it from Microsoft during setup. See notices/microsoft-components.txt
+in the Windows ML installer for the separate Microsoft component terms.
+The WebView2 SDK loader retains the terms in notices/webview2-sdk.txt.
+
+Windows builds dynamically link FFmpeg under LGPL-2.1-or-later. See
+notices/ffmpeg.txt and the matching source distribution for the library
+source, patches and build instructions. With ALICE closed, you may replace
+the FFmpeg DLLs next to the backend executables with ABI-compatible modified
+versions. Modification for your own use and reverse engineering for debugging
+such modifications are permitted. The release checksums identify the original
+files and are not enforced at launch.
+The Rust dependencies include MPL-2.0 files. See notices/rust.txt and the
+matching source distribution for their license terms and source code.
+
+The ALICE author created alice-logo.svg and the Chinese translation dictionary
+(tag-translations-zh.json). The author's contributions to both are covered by
+GPL-3.0-only. The dictionary uses WD EVA02 v3 tag names for interoperability.
+Model weights and the original selected_tags.csv are not bundled.
+
+Models, vocabularies and upstream examples
+-------------------------------------------
+
+Neural-network model files, model repositories, TensorRT engines/runtime
+caches and user image collections are not part of the ALICE GPL source
+distribution and are not relicensed by this project. Users import model files
+separately and must comply with the model publisher's license.
+
+Model repositories, model files and vocabularies are external user-supplied
+assets. ALICE reads `model.onnx` and `selected_tags.csv` from the model
+repository selected by the user, but does not publish or relicense those files
+as ALICE GPL code. The current documented EVA02 source is
+SmilingWolf/wd-eva02-large-tagger-v3 on Hugging Face; its model card and
+metadata declare Apache-2.0. Users and distributors must preserve the
+upstream license and notices for the exact model-repository revision they
+obtain.
+
+The former `third_party/app.py` demonstration/reference file and the former
+tracked vocabulary copy have been removed and are not part of the publication
+tree.
+
+GPL compliance notes
+--------------------
+
+Conveying ALICE binaries under GPL-3.0-only requires providing the complete
+Corresponding Source, including build and installation scripts, under GPL
+section 6, subject to the limited permission in WINDOWS-ML-EXCEPTION.txt
+where applicable. See LICENSE for the distribution requirements.

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg-configuration.schema.json",
+  "overlay-triplets": ["cmake/triplets"],
+  "default-registry": {
+    "kind": "builtin",
+    "baseline": "ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0"
+  }
+}

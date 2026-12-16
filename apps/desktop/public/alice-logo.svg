@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"
+     viewBox="0 0 1254 1254" fill="none" role="img"
+     aria-labelledby="alice-logo-title alice-logo-description">
+  <title id="alice-logo-title">ALICE · 魔法书</title>
+  <desc id="alice-logo-description">棕色金边的翻开魔法书，象牙白书页向两侧舒展，上方悬浮三颗金色四角星。透明背景。</desc>
+  <defs>
+    <linearGradient id="alice-paper-back" x1="627" y1="749" x2="627" y2="438" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7EDE0"/>
+      <stop offset="1" stop-color="#F1E1CE"/>
+    </linearGradient>
+    <linearGradient id="alice-paper-middle" x1="627" y1="745" x2="627" y2="507" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FAF2E8"/>
+      <stop offset="1" stop-color="#F1E2D1"/>
+    </linearGradient>
+    <linearGradient id="alice-paper-front" x1="627" y1="748" x2="627" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFBF5"/>
+      <stop offset="1" stop-color="#FAF5EF"/>
+    </linearGradient>
+    <linearGradient id="alice-leather" x1="152" y1="569" x2="1081" y2="933" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#795039"/>
+      <stop offset="0.48" stop-color="#68412E"/>
+      <stop offset="1" stop-color="#795039"/>
+    </linearGradient>
+    <linearGradient id="alice-spine" x1="553" y1="888" x2="701" y2="888" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#704731"/>
+      <stop offset="0.48" stop-color="#7A5037"/>
+      <stop offset="1" stop-color="#68412D"/>
+    </linearGradient>
+    <linearGradient id="alice-gold" x1="626" y1="592" x2="626" y2="1033" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F9CA73"/>
+      <stop offset="0.56" stop-color="#F1BD63"/>
+      <stop offset="1" stop-color="#F7C774"/>
+    </linearGradient>
+    <linearGradient id="alice-star-gold" x1="575" y1="171" x2="687" y2="374" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFDB00"/>
+      <stop offset="1" stop-color="#FFCA00"/>
+    </linearGradient>
+    <!-- Adjacent leaves meet on one straight outer trim line:
+         (190,448) → (176,488) → (160,536) → (157,555).
+         Reflect the same geometry for the facing pages. -->
+    <path id="alice-page-block" d="M160 536
+      C333 579 493 646 570 714
+      C591 732 610 737 627 737
+      C644 737 663 732 684 714
+      C761 646 921 579 1094 536
+      L1097 555
+      C947 600 773 658 698 704
+      C689 710 689 716 679 723
+      C654 742 600 742 575 723
+      C565 716 565 710 556 704
+      C481 658 307 600 157 555Z"/>
+    <path id="alice-back-leaf" d="M627 737
+      C540 596 404 490 194 449
+      Q190 448 190 451
+      L176 488
+      C395 527 540 637 627 737Z"/>
+    <path id="alice-front-leaf" d="M627 737
+      C544 620 395 527 176 488
+      L160 536
+      C333 579 493 646 570 714
+      C591 732 610 737 627 737Z"/>
+    <path id="alice-cover-outline" d="M157 555
+      C139 549 126 560 133 585
+      L234 899
+      C238 913 244 921 261 929
+      L577 1049
+      C588 1067 605 1075 627 1075
+      C649 1075 666 1067 677 1049
+      L993 929
+      C1010 921 1016 913 1020 899
+      L1121 585
+      C1128 560 1115 549 1097 555
+      C947 600 773 658 698 704
+      C689 710 689 716 679 723
+      C654 742 600 742 575 723
+      C565 716 565 710 556 704
+      C481 658 307 600 157 555Z"/>
+    <clipPath id="alice-cover-clip">
+      <use href="#alice-cover-outline"/>
+    </clipPath>
+  </defs>
+
+  <g id="stars" fill="url(#alice-star-gold)">
+    <!-- Exactly three four-point stars, with the tall central star as the focal point. -->
+    <path id="star-center" d="M627 147
+      C650 223 660 237 736 266
+      C663 293 649 310 627 385
+      C605 310 590 291 518 266
+      C591 240 607 220 627 147Z"/>
+    <path id="star-left" d="M432 314
+      C444 354 454 365 493 379
+      C454 393 444 405 432 442
+      C420 405 411 393 372 379
+      C411 365 421 354 432 314Z"/>
+    <path id="star-right" d="M820 275
+      C834 324 846 337 889 351
+      C846 367 834 382 820 430
+      C806 382 793 367 749 351
+      C794 336 807 323 820 275Z"/>
+  </g>
+
+  <g id="pages">
+    <use href="#alice-page-block" fill="url(#alice-paper-middle)"/>
+    <g fill="url(#alice-paper-back)">
+      <use href="#alice-back-leaf"/>
+      <use href="#alice-back-leaf" transform="translate(1254 0) scale(-1 1)"/>
+    </g>
+    <g fill="url(#alice-paper-front)">
+      <use href="#alice-front-leaf"/>
+      <use href="#alice-front-leaf" transform="translate(1254 0) scale(-1 1)"/>
+    </g>
+  </g>
+
+  <g id="cover">
+    <use href="#alice-cover-outline" fill="url(#alice-leather)"/>
+    <path id="spine" clip-path="url(#alice-cover-clip)" fill="url(#alice-spine)"
+      d="M552 716 C584 748 670 748 702 716
+         L681 1050 C665 1087 589 1087 573 1050Z"/>
+    <!-- Filled frames keep their proportions when the logo is scaled. -->
+    <g id="gold-frames" fill="url(#alice-gold)" fill-rule="evenodd">
+      <path id="frame-left" d="M174 592
+        L537 724 Q540 725 540 729
+        L556 1004 Q556 1008 552 1007
+        L265 901 L170 597 Q169 593 174 592Z
+        M190 612 L276 890 L542 989 L526 734Z"/>
+      <path id="frame-right" d="M1080 592
+        L717 724 Q714 725 714 729
+        L698 1004 Q698 1008 702 1007
+        L989 901 L1084 597 Q1085 593 1080 592Z
+        M1064 612 L978 890 L712 989 L728 734Z"/>
+    </g>
+    <g id="spine-bands" fill="url(#alice-gold)">
+      <path d="M564 750 C596 773 658 773 690 750
+        L689 776 C655 797 599 797 565 776Z"/>
+      <path d="M576 991 C605 1014 649 1014 678 991
+        L678 1017 C650 1038 604 1038 576 1017Z"/>
+    </g>
+  </g>
+</svg>

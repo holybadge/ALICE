@@ -1,0 +1,14 @@
+/* Shared desktop stylesheet entry. Keep this order: later modules refine earlier rules.
+ * Edit the owning module; see docs/ui-system.md for maintenance rules.
+ */
+@import "./styles/foundation.css";
+@import "./styles/components.css";
+@import "./styles/motion.css";
+@import "./styles/workspace.css";
+@import "./styles/palettes.css";
+@import "./styles/commands.css";
+@import "./styles/gallery.css";
+@import "./styles/query.css";
+@import "./styles/settings.css";
+@import "./styles/choice-groups.css";
+@import "./styles/semantic-search.css";

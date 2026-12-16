@@ -1,0 +1,52 @@
+{
+  "tauri-6f6ab1207bb3923c2721fbc67d2fdb1c8deb0c7a.tar.gz": {
+    "url": "https://codeload.github.com/tauri-apps/tauri/tar.gz/6f6ab1207bb3923c2721fbc67d2fdb1c8deb0c7a",
+    "packages": [
+      "@tauri-apps/api@2.11.1"
+    ],
+    "sha256": "4f63eb62ceb1498c07c2de31b08ecf7d65ad40f236662e9237adbfa54da968ee"
+  },
+  "plugins-workspace-e7a68fa63755603b9fa12d28e077eea645551d24.tar.gz": {
+    "url": "https://codeload.github.com/tauri-apps/plugins-workspace/tar.gz/e7a68fa63755603b9fa12d28e077eea645551d24",
+    "packages": [
+      "@tauri-apps/plugin-clipboard-manager@2.3.2"
+    ],
+    "sha256": "7b388d8fb37ecbb88bd18fd8ae2cc0c4d9a024c5fddc7d4dfbfcd3e575d6e20a"
+  },
+  "plugins-workspace-03afae6d7275030a708eaedd39f0e604ccb901f3.tar.gz": {
+    "url": "https://codeload.github.com/tauri-apps/plugins-workspace/tar.gz/03afae6d7275030a708eaedd39f0e604ccb901f3",
+    "packages": [
+      "@tauri-apps/plugin-dialog@2.7.2"
+    ],
+    "sha256": "93cf661060184fb7c20e646c7e93cb7ca587238aa5bfc73860e171dc8e09acdb"
+  },
+  "plugins-workspace-5c7668b6bb7c9a509f394d584568b3a922161e50.tar.gz": {
+    "url": "https://codeload.github.com/tauri-apps/plugins-workspace/tar.gz/5c7668b6bb7c9a509f394d584568b3a922161e50",
+    "packages": [
+      "@tauri-apps/plugin-opener@2.5.4"
+    ],
+    "sha256": "4399fd8f42e0af1d591b64e404260b6f47c8eda710cbfd590733854043b8af97"
+  },
+  "lucide-f12b0de177fbc2a6795e99be065887e72b237123.tar.gz": {
+    "url": "https://codeload.github.com/lucide-icons/lucide/tar.gz/f12b0de177fbc2a6795e99be065887e72b237123",
+    "packages": [
+      "lucide-react@0.468.0"
+    ],
+    "sha256": "8d413d4a7caf8827a6f72da0f05aa1103a7179399820ac893758801c2b730af5"
+  },
+  "react-1dd4ecbdabf826f527fc9a58c05ea70375b7d170.tar.gz": {
+    "url": "https://codeload.github.com/react/react/tar.gz/1dd4ecbdabf826f527fc9a58c05ea70375b7d170",
+    "packages": [
+      "react-dom@19.2.8",
+      "react@19.2.8"
+    ],
+    "sha256": "59a9b06a9c395e4ca9651f8b1da3ad95f2740191de104c44a06d6b5b20f1f1ec"
+  },
+  "react-861811347b8fa936b4a114fc022db9b8253b3d86.tar.gz": {
+    "url": "https://codeload.github.com/facebook/react/tar.gz/861811347b8fa936b4a114fc022db9b8253b3d86",
+    "packages": [
+      "scheduler@0.27.0"
+    ],
+    "sha256": "5fbc80d47a1e0657e930f70e0db0524835bb64dba18a664395775e39b5e4ce0c"
+  }
+}

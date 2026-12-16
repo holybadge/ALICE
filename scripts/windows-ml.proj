@@ -1,0 +1,21 @@
+<Project DefaultTargets="Stage">
+  <PropertyGroup>
+    <Platform>x64</Platform>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- We pin the four NuGets directly. There is no packages.config. -->
+    <WindowsAppSDKMLVerifyTransitiveDependencies>false</WindowsAppSDKMLVerifyTransitiveDependencies>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+  </PropertyGroup>
+  <Import Project="$(Packages)\sdk\buildTransitive\native\Microsoft.WindowsAppSDK.props" />
+  <Import Project="$(Packages)\runtime\buildTransitive\native\Microsoft.WindowsAppSDK.Runtime.props" />
+  <Import Project="$(Packages)\bridge\buildTransitive\native\Microsoft.WindowsAppSDK.ML.props" />
+  <Import Project="$(Packages)\ml\buildTransitive\native\Microsoft.Windows.AI.MachineLearning.props" />
+  <Import Project="$(MSBuildToolsPath)\Microsoft.Common.CurrentVersion.targets" />
+  <Import Project="$(Packages)\bridge\buildTransitive\native\Microsoft.WindowsAppSDK.ML.targets" />
+  <Import Project="$(Packages)\ml\buildTransitive\native\Microsoft.Windows.AI.MachineLearning.targets" />
+  <Target Name="Stage" DependsOnTargets="ValidateWindowsMLDeploymentMode;_SuppressWindowsMLNativeCopyLocalNative;_CopySourceItemsToOutputDirectory">
+    <Error Condition="'$(WindowsAppSDKMLDeploymentMode)' != 'SelfContained' or '$(_WindowsAIMachineLearningPackageVersion)' != '2.6.93'" Text="Unexpected Windows ML deployment" />
+    <Message Importance="high" Text="Windows App SDK 2.6.5 / ML $(_WindowsAIMachineLearningPackageVersion) / @(None->'%(Link)')" />
+  </Target>
+</Project>

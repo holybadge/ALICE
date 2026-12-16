@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "alice-windows-sidecar",
+  "version-string": "0.2.1",
+  "dependencies": [
+    "jsoncpp",
+    {
+      "name": "opencv4",
+      "default-features": false,
+      "features": ["ffmpeg", "jpeg", "png", "webp"]
+    },
+    "openssl",
+    "sqlite3"
+  ]
+}

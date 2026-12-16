@@ -1,0 +1,122 @@
+# API & Protocol Contracts
+
+> **Document Type**: Living Technical Reference
+
+ALICE separates its local interfaces into four explicit contracts: the desktop-to-sidecar NDJSON RPC transport, the native viewer IPC protocol, the one-shot `--cli` interface, and the unified query schema. All external JSON payloads use `camelCase` keys and explicit `schemaVersion: 1`.
+
+## 1. Desktop-to-Sidecar NDJSON RPC
+
+Tauri spawns `tagger_local_backend` and exchanges newline-delimited UTF-8 JSON frames (max 1 MiB per frame) over `stdin`/`stdout`. Protocol framing uses `"v": 1` with RFC 9562 UUIDv7 request IDs; asynchronous progress uses event frames on the same stream:
+
+```json
+{"v":1,"id":"0194...","method":"health","params":{}}
+{"v":1,"id":"0194...","ok":true,"result":{"schemaVersion":1,"status":"ok"}}
+{"v":1,"id":"0194...","ok":false,"error":{"code":"invalid_params","message":"...","retryable":false}}
+{"v":1,"event":"job.updated","data":{"id":"0194...","type":"inference","status":"running","completed":12,"total":60,"updatedAt":1784800000000}}
+```
+
+Transport error codes: `invalid_request`, `invalid_params`, `frame_too_large`, `method_not_found`, `seed_not_indexed`, and `service_error`.
+
+### Frontend RPC Allowlist
+
+`apps/desktop/src-tauri/src/backend_process.rs` (`allowed_methods()`) restricts WebView calls to the following methods:
+
+| Domain | Allowed Methods |
+| --- | --- |
+| System & Runtime | `health`, `catalog.backup`, `inference.windowsMl.status`, `inference.windowsMl.installProviders` |
+| Collections | `collections.list`, `collections.create`, `collections.rename`, `collections.cover.set`, `collections.delete`, `collections.images.add`, `collections.images.remove` |
+| Images & Files | `images.query`, `images.summaries`, `images.attributes.update`, `images.availability.check`, `images.importFiles`, `images.files.copy`, `images.removeFromIndex`, `images.deleteOriginals`, `images.preview.fetch`, `directories.scan` |
+| Saved Queries | `savedQueries.list`, `savedQueries.create`, `savedQueries.rename`, `savedQueries.delete` |
+| Thumbnails | `thumbnails.create`, `thumbnails.fetch` |
+| Tags | `tags.search`, `images.tags.get`, `images.tags.batchGet`, `images.tags.manual` |
+| Models & Tagger | `models.list`, `models.install`, `inference.create` |
+| Semantic Search | `embeddings.models.list`, `embeddings.models.install`, `embeddings.index`, `embeddings.missing`, `embeddings.upsert`, `embeddings.search`, `embeddings.clusters`, `embeddings.deleteModel` |
+| Duplicates | `duplicates.detect`, `duplicates.create`, `duplicates.list`, `duplicates.review`, `duplicates.excludePair`, `duplicates.similar` |
+| Jobs | `jobs.list`, `jobs.update` |
+
+Internal sidecar methods (`thumbnails.resolve`, `images.original.resolve`, `jobs.create`, `jobs.claim`) stay inside the Rust/C++ boundary and are called only by the Tauri host or backend workers.
+
+### High-Risk Operation Guards
+
+- **`images.deleteOriginals`**: Accepts 1–100 unique image UUIDv7s with an exact confirmation token (`"confirmation": "deleteOriginalFiles"`). Pre-flight verifies every target has a single regular non-symlink desktop asset matching stored `size`/`mtime` and no active scan/thumbnail/inference jobs, then deletes files and cleans up catalog rows with per-item failure reporting (`asset_changed`, `file_delete_failed`, `catalog_cleanup_failed`).
+- **`images.tags.manual`**: Accepts 1–500 `imageIds`, 1–100 `tagIds`, and a maximum Cartesian product of 5,000 for operations `accept`, `reject`, and `removeManualDecision`.
+- **`thumbnails.create` / `thumbnails.fetch`**: Supports `economy` (384 px / Q50), `balanced` (640 px / Q58), and `quality` (768 px / Q70) profiles. The desktop frontend loads cached bytes through the Tauri `tagger-asset://` custom protocol.
+
+## 2. Native Viewer Command Interface
+
+The Tauri host (`apps/desktop/src-tauri/src/native_viewer_host.rs`) exposes two commands to the frontend:
+
+- **`native_preview_open`**: Accepts up to 10,000 image summaries (UUID, display metadata, optional thumbnail proxy payload up to 32 MiB total), `activeImageId`, theme (`light` | `dark`), and an optional `viewerId`. When `viewerId` is omitted, Rust spawns a new `alice-desktop` native viewer subprocess and returns its `viewerId`; when provided, it updates that existing viewer instance.
+- **`native_preview_theme`**: Broadcasts `light` or `dark` theme updates to all active viewer windows.
+
+The host resolves original file paths and expected byte sizes for the active item and its immediate neighbors via internal `images.original.resolve` and sends them to the viewer child over private `stdin`. As the user navigates, the viewer sends UUID-only `resolve` and `preview` requests on `stdout`, plus `{event: "navigate", viewerId, imageId, direction}` when approaching the end of a paginated list so React can load the next page for that viewer session.
+
+## 3. Controlled Local CLI (`--cli`)
+
+`tagger_local_backend --database /abs/path/to/catalog.sqlite3 --cli <command> [options]` provides a script- and agent-friendly interface backed by `LocalService` (`apps/local-backend/cli_runner.cpp`). All paths passed to `--database` or `--model-repository` must be absolute.
+
+### Output & Exit Codes
+
+- Default output is a single-line JSON envelope:
+  ```json
+  {"schemaVersion":1,"ok":true,"command":"health","result":{...}}
+  {"schemaVersion":1,"ok":false,"command":"...","error":{"code":"...","message":"..."}}
+  ```
+- Commands supporting `--json-lines` emit one compact JSON object per line for streaming pipelines.
+- Exit codes: `0` (success), `1` (runtime or not-found error), `2` (invalid arguments, unknown command, or missing destructive confirmation).
+
+### CLI Commands
+
+| Command | Purpose |
+| --- | --- |
+| `--cli help` | Print command list and destructive-method guard list |
+| `--cli health` | Report app version, schema version (`8`), capabilities, and backend probes |
+| `--cli collections list [--json-lines]` | List collections |
+| `--cli models list [--json-lines]` | List installed tagger models |
+| `--cli tags search <query> [--limit N] [--json-lines]` | Search vocabulary tags |
+| `--cli images query [filters...] [--sort FIELD] [--direction asc\|desc] [--limit N] [--json-lines]` | Run deterministic catalog query |
+| `--cli images tags <image-id>` | Fetch effective tags and manual decisions for one image |
+| `--cli embeddings models [--json-lines]` | List installed and indexed semantic models |
+| `--cli embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]` | List unindexed available images |
+| `--cli embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like ID]... [--dislike ID]... [--negative-weight W] [--vector JSON] [filters...] [--min-score S] [--limit N] [--json-lines]` | Run multimodal semantic search with optional deterministic filters |
+| `--cli embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]` | Run L3 semantic similarity clustering |
+| `--cli embeddings index --model ID --revision REV [--collection ID] [--batch-size N] [--backend auto\|windowsMl\|onnxCuda\|onnxCpu]` | Enqueue recoverable background embedding job |
+| `--cli jobs list [--status STATUS] [--limit N] [--json-lines]` | List background jobs |
+| `--cli rpc <method> [--params JSON \| --params-file PATH] [--confirm-destructive]` | Invoke any supported NDJSON RPC method |
+
+Destructive methods (`images.deleteOriginals`, `images.removeFromIndex`, `collections.delete`, `embeddings.deleteModel`) require explicit `--confirm-destructive` when invoked through `--cli rpc`; omitting it exits with code `2` and `destructive_confirmation_required`.
+
+## 4. Query & Semantic Search Schema
+
+### Deterministic Filter (`images.query`)
+
+```json
+{
+  "schemaVersion": 1,
+  "query": {
+    "collectionId": "optional-uuidv7",
+    "filename": { "match": "exact|prefix|substring", "value": "fragment", "extensions": ["png"] },
+    "tags": { "all": ["tag-uuidv7"], "any": [], "none": [], "sources": ["model", "imported", "manual"] },
+    "colors": { "all": [{"bucket": 0}, {"rgb": 3368601, "tolerance": 0.1}], "any": [], "none": [] },
+    "minimumWidth": 1,
+    "maximumWidth": 10000,
+    "minimumHeight": 1,
+    "maximumHeight": 10000,
+    "orientation": "landscape|portrait|square",
+    "hasAlpha": true,
+    "animated": false,
+    "modifiedAfter": 1784764799999,
+    "modifiedBefore": 1784851200000,
+    "availability": ["available"],
+    "duplicateStatuses": ["candidate", "confirmed"],
+    "sort": { "field": "importedAt|modifiedAt|filename|width|height|fileSize|tagConfidence|colorWeight|colorSimilarity", "direction": "asc|desc" },
+    "limit": 60
+  },
+  "cursor": "optional-base64url-cursor"
+}
+```
+
+- `limit` accepts 1–500 (desktop gallery pages at 60).
+- `tags`, when present, includes all four arrays (`all`, `any`, `none`, `sources`).
+- `colors` accepts up to 24 total color predicates across `all`/`any`/`none`, matching against any dominant swatch in OKLab space (`tolerance` in `0..1`).
+- `embeddings.search` combines semantic scoring (`queryText`, `referenceImagePath`, positive `like` seeds, negative `dislike` seeds, or raw `vector`, with `minimumScore`) with the same deterministic `filter` object to run hard-filtered Top-K semantic retrieval.

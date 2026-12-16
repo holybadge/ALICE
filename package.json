@@ -1,0 +1,40 @@
+{
+  "name": "alice",
+  "version": "0.2.1",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "description": "AI-assisted Local Image Collection Explorer",
+  "scripts": {
+    "doctor": "node scripts/dev.mjs doctor",
+    "dev": "node scripts/dev.mjs dev",
+    "build:backend": "node scripts/dev.mjs backend",
+    "build:desktop": "npm --prefix apps/desktop run build",
+    "test": "node scripts/dev.mjs test",
+    "test:cpp": "node scripts/dev.mjs test-cpp",
+    "test:python": "node scripts/dev.mjs test-python",
+    "test:desktop": "npm run desktop:build && npm run desktop:test",
+    "test:rust": "npm run rust:fmt && npm run rust:test",
+    "check": "node scripts/dev.mjs check",
+    "check:fast": "node scripts/dev.mjs check --fast",
+    "package": "node scripts/dev.mjs package",
+    "version:check": "node scripts/check_version_sync.mjs",
+    "docs:check": "node scripts/check_docs.mjs",
+    "cpp:configure": "node scripts/dev.mjs configure",
+    "cpp:configure:release": "node scripts/dev.mjs configure --release",
+    "cpp:build": "node scripts/dev.mjs backend",
+    "cpp:build:release": "node scripts/dev.mjs backend --release",
+    "cpp:test": "node scripts/dev.mjs test-cpp",
+    "desktop:dev": "npm --prefix apps/desktop run dev",
+    "desktop:build": "npm --prefix apps/desktop run build",
+    "desktop:test": "npm --prefix apps/desktop run test:interactions",
+    "desktop:benchmark": "node scripts/benchmark_gallery.mjs",
+    "tauri:dev": "npm --prefix apps/desktop run tauri -- dev",
+    "tauri:build": "npm --prefix apps/desktop run tauri -- build",
+    "rust:fmt": "cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all -- --check",
+    "rust:check": "cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked",
+    "rust:test": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
+  }
+}

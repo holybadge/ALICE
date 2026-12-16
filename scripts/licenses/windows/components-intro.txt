@@ -1,0 +1,19 @@
+Microsoft 组件条款与隐私告知 / Microsoft component terms and privacy notice
+
+勾选同意仅表示接受下列 Microsoft 组件的适用条款。ALICE 适用 GPL-3.0-only 和随附的 Windows 组件链接例外。无需接受本协议即可行使开源许可证授予的权利，包括修改 ALICE、替换 FFmpeg 和为调试此类修改而进行逆向工程。
+
+本包包含 Microsoft Windows ML、Visual C++ 运行库，并使用 Microsoft Edge WebView2 Evergreen。若系统缺少该运行时，安装程序会按需从 Microsoft 下载并安装。运行时可自动检查、下载和安装更新。WebView2 默认启用 Microsoft Defender SmartScreen，会收集最终用户的信息并发送至 Microsoft。详见 Microsoft 隐私声明和 Edge 隐私白皮书。
+https://aka.ms/privacy
+https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper#smartscreen
+
+您同意按下列相应条款保护 Microsoft 专有组件及 Microsoft。若再分发这些组件，须另具相应授权，遵守各自的分发条件，并要求分发商和外部最终用户同意同等保护条款。适用法律及第三方许可规定的例外不受影响。下附英文条款，Visual Studio 摘录仅就可分发运行库适用。不同意可取消安装。
+
+Windows ML 可能收集并向 Microsoft 发送使用信息。另行下载的硬件加速组件受各厂商许可约束，请在安装前查看。Windows ML may collect and send usage information to Microsoft. Optional execution providers have separate vendor licenses. Review these before installing them.
+https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/supported-execution-providers
+https://aka.ms/winml-licenses
+
+By checking the box you agree to the applicable protections below solely for Microsoft components and Microsoft. ALICE is GPL-3.0-only with the accompanying Windows component linking exception. No agreement here is required to exercise any open source rights, including modifying ALICE, replacing FFmpeg and reverse engineering to debug such modifications. Mandatory law and third-party license exceptions remain effective.
+
+Windows ML and Visual C++ runtimes accompany ALICE. Setup may download and install WebView2 Evergreen from Microsoft if absent. It may automatically check for, download and install updates. WebView2 includes Microsoft Defender SmartScreen, enabled by default, which collects and sends end user information to Microsoft as described in the Microsoft Privacy Statement and Edge Privacy Whitepaper linked above.
+
+Use the proprietary runtime code with ALICE under the applicable protections below. Redistribution of Microsoft code requires the applicable authority and compliance with each component's distribution terms. Keep Microsoft redistributables unmodified, preserve notices, and require distributors and external end users to agree to terms at least as protective of that code and Microsoft, including the required notices. This does not grant independent redistribution rights or license the Visual Studio IDE. Cancel setup if you decline.

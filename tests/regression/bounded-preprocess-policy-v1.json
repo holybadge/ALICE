@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sampleGroup": "inference-core",
+  "referenceIdentity": "eva02-legacy-preprocess-v1",
+  "candidateIdentity": "eva02-bounded-remap-v1",
+  "limits": {
+    "inputMae": { "maximum": 0.05 },
+    "inputMaxError": { "maximum": 16.0 },
+    "confidenceMae": { "maximum": 0.00002 },
+    "confidenceMaxError": { "maximum": 0.06 },
+    "thresholdDisagreements": { "maximum": 4 },
+    "meanGeneralTop20Overlap": { "minimum": 0.995 },
+    "ratingArgmaxAgreement": { "minimum": 1.0 }
+  }
+}

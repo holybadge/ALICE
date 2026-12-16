@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 1,
+  "description": "Local-only inference and image-decoding regression samples. Original files are not committed.",
+  "roots": [
+    "touhou",
+    "non_touhou"
+  ],
+  "samples": [
+    {
+      "id": "touhou-historical-01",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "137014077_p0.jpg",
+      "traits": [
+        "historical",
+        "jpeg",
+        "portrait",
+        "character"
+      ],
+      "sha256": "6a006cc887e17bdd4cc0e3a654c12006d5e33751dab2c389c3f5307d6d3be940",
+      "bytes": 8370758,
+      "image": {
+        "width": 2867,
+        "height": 4055,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "touhou-historical-02",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "123003666_p0.png",
+      "traits": [
+        "historical",
+        "png",
+        "portrait",
+        "rgba-opaque"
+      ],
+      "sha256": "7feea36d047d59de53828c6ff7833da929f50bae6c33585b71864483768ce6f4",
+      "bytes": 1657296,
+      "image": {
+        "width": 1165,
+        "height": 1654,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "touhou-historical-03",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "30833714_p0.jpg",
+      "traits": [
+        "historical",
+        "jpeg",
+        "landscape",
+        "multiple-characters"
+      ],
+      "sha256": "569a25ae341587c9016226eaa38a0785a5a8d827fa86d8e53998c914231532f1",
+      "bytes": 1292827,
+      "image": {
+        "width": 1300,
+        "height": 829,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "touhou-historical-04",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "132023404_p0.png",
+      "traits": [
+        "historical",
+        "png",
+        "portrait",
+        "rgba-opaque"
+      ],
+      "sha256": "97c0429f1f5dfad60f5811b714490616c8248048bee337e6ccf23097bfaaf08b",
+      "bytes": 9428821,
+      "image": {
+        "width": 2160,
+        "height": 3840,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "touhou-historical-alpha",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "127083626_p0.png",
+      "traits": [
+        "historical",
+        "png",
+        "landscape",
+        "partial-alpha"
+      ],
+      "sha256": "4d8c7f18666ab9157d544cfa15100a89a1db5a94f2d5bf4ab42b97ed1634e1fb",
+      "bytes": 10270320,
+      "image": {
+        "width": 2329,
+        "height": 2011,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "touhou-historical-05",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "125503328_p0.jpg",
+      "traits": [
+        "historical",
+        "jpeg",
+        "portrait"
+      ],
+      "sha256": "4789786fb195677196273ef4b2b616056dcce2338cae811c362ca644cec3c982",
+      "bytes": 628685,
+      "image": {
+        "width": 1061,
+        "height": 1500,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "touhou-historical-06",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "130007274_p0.jpg",
+      "traits": [
+        "historical",
+        "jpeg",
+        "portrait"
+      ],
+      "sha256": "1ff251159953e4c2444b68522a9a9ccbd18a09e604c4c3b871b96c3263f6385d",
+      "bytes": 3488297,
+      "image": {
+        "width": 2508,
+        "height": 3541,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "touhou-historical-07",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "146926265_p0.jpg",
+      "traits": [
+        "historical",
+        "jpeg",
+        "landscape",
+        "multiple-characters"
+      ],
+      "sha256": "f5e51b2dc31ccf0234477b287466daee48b58cde664fb7d4e85ad008fcab9831",
+      "bytes": 16177415,
+      "image": {
+        "width": 3508,
+        "height": 2480,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "touhou-historical-08",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "Image_1782835127785_417.png",
+      "traits": [
+        "historical",
+        "png",
+        "portrait",
+        "rgba-opaque"
+      ],
+      "sha256": "aa6d38bdaf3049e116b74e4e76243f0acf05654e8e61c951d1a86e4f34ff9b74",
+      "bytes": 6146603,
+      "image": {
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "touhou-historical-09",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "1781535366251.jpeg",
+      "traits": [
+        "historical",
+        "jpeg-extension",
+        "portrait"
+      ],
+      "sha256": "4fff1b9b3feda1f64998f2d1e1ead46ac3a568e2908b1b7f01037e6df9408d5d",
+      "bytes": 3712712,
+      "image": {
+        "width": 1666,
+        "height": 3000,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "touhou-transparent-character",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "ZUN绘/琪露诺（辉针城立绘）.png",
+      "traits": [
+        "png",
+        "portrait",
+        "alpha-zero",
+        "unicode-path",
+        "small-input"
+      ],
+      "sha256": "260fca0c4557557de35c268f6d0c9945dcd6db46bf3011cb41e2cbd75913e631",
+      "bytes": 70686,
+      "image": {
+        "width": 252,
+        "height": 396,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "touhou-wide-rgba",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "1772754013548.png",
+      "traits": [
+        "png",
+        "extreme-landscape",
+        "rgba-opaque",
+        "large-input"
+      ],
+      "sha256": "a89ca9fbfa07949c4b98575ac39e60964b61d6572175fe4c84e795fd01b56160",
+      "bytes": 20888137,
+      "image": {
+        "width": 15490,
+        "height": 3457,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "touhou-large-portrait",
+      "group": "inference-core",
+      "root": "touhou",
+      "path": "146988855_p0.jpg",
+      "traits": [
+        "jpeg",
+        "portrait",
+        "large-input"
+      ],
+      "sha256": "98139751d8785e352f6a38d4f0ae1c14216e0bc7214b9e47d17aed190dd3fd88",
+      "bytes": 12890932,
+      "image": {
+        "width": 6071,
+        "height": 8598,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "non-touhou-alpha",
+      "group": "inference-core",
+      "root": "non_touhou",
+      "path": "121111266_p0.png",
+      "traits": [
+        "png",
+        "portrait",
+        "partial-alpha",
+        "non-touhou"
+      ],
+      "sha256": "39648b754a41f0a0556f06a023423e5a2401865266a2cfa9fd61aedb94bebeed",
+      "bytes": 479146,
+      "image": {
+        "width": 800,
+        "height": 1080,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "non-touhou-wide",
+      "group": "inference-core",
+      "root": "non_touhou",
+      "path": "109777537_p0.jpg",
+      "traits": [
+        "jpeg",
+        "extreme-landscape",
+        "non-touhou"
+      ],
+      "sha256": "8ac5a64a24ad94f87c4e04edf3a247226352d5b3d9dd9851179f297d3e3bb04f",
+      "bytes": 6763264,
+      "image": {
+        "width": 6000,
+        "height": 2483,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "non-touhou-square",
+      "group": "inference-core",
+      "root": "non_touhou",
+      "path": "MacOS-background-dark.jpeg",
+      "traits": [
+        "jpeg-extension",
+        "square",
+        "non-character",
+        "non-touhou"
+      ],
+      "sha256": "a3c24422ad9b34bf32223e2d5091476087955ab6dc96ca8298836711b76f16bf",
+      "bytes": 1024291,
+      "image": {
+        "width": 6016,
+        "height": 6016,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "non-touhou-photo-portrait",
+      "group": "inference-core",
+      "root": "non_touhou",
+      "path": "IMG_2918.jpg",
+      "traits": [
+        "jpeg",
+        "portrait",
+        "photo",
+        "non-touhou"
+      ],
+      "sha256": "3d7a6527c0a6d03515caab40250253d8c87f0b637b2ad58fc7e1a0fd72fe5d77",
+      "bytes": 7456591,
+      "image": {
+        "width": 4500,
+        "height": 5400,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "non-touhou-photo-landscape",
+      "group": "inference-core",
+      "root": "non_touhou",
+      "path": "1756712550270.jpeg",
+      "traits": [
+        "jpeg-extension",
+        "landscape",
+        "photo",
+        "non-touhou"
+      ],
+      "sha256": "be72ee57c89caa81f3f7527aec866dd7da609fbf47892db9de9e3b3efef3fcc1",
+      "bytes": 11334079,
+      "image": {
+        "width": 7020,
+        "height": 4680,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "decode-grayscale-jpeg",
+      "group": "decode-edge",
+      "root": "touhou",
+      "path": "136610654_p1.jpg",
+      "traits": [
+        "jpeg",
+        "portrait",
+        "grayscale"
+      ],
+      "sha256": "f268a1fc7449508a82eb30a7d3fb0d08ee9280fbfd1aa5ce2a1a5748cd5ff831",
+      "bytes": 1461094,
+      "image": {
+        "width": 1776,
+        "height": 2485,
+        "mode": "L",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "decode-animated-gif",
+      "group": "decode-edge",
+      "root": "touhou",
+      "path": "Bad apple.gif",
+      "traits": [
+        "gif",
+        "animated",
+        "first-frame",
+        "small-input"
+      ],
+      "sha256": "db25ad197e9e5e3d442e8050a1ff1471f1d264a8f033386e5b948923b870dff6",
+      "bytes": 4744799,
+      "image": {
+        "width": 160,
+        "height": 120,
+        "mode": "P",
+        "frames": 1973,
+        "format": "GIF"
+      }
+    },
+    {
+      "id": "decode-jpeg-name-rgba-content",
+      "group": "decode-edge",
+      "root": "touhou",
+      "path": "049-123831240_p0.jpg",
+      "traits": [
+        "extension-content-mismatch",
+        "rgba-opaque",
+        "landscape"
+      ],
+      "sha256": "17fe332c2238bf1158bfbb85a619aa68b7a59db90105056e691cf52a5ca7ae48",
+      "bytes": 3966746,
+      "image": {
+        "width": 2000,
+        "height": 1429,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    },
+    {
+      "id": "decode-very-large",
+      "group": "decode-safety",
+      "root": "touhou",
+      "path": "Image_38554017501929.jpg",
+      "traits": [
+        "very-large-input",
+        "resource-limit"
+      ],
+      "sha256": "3f3a7632f21b9376bacb6b3be9ec36b8b8e07c853797cb334a88aa105cbf9875",
+      "bytes": 76071122,
+      "image": {
+        "width": 18187,
+        "height": 10230,
+        "mode": "RGB",
+        "frames": 1,
+        "format": "JPEG"
+      }
+    },
+    {
+      "id": "decode-large-alpha",
+      "group": "decode-safety",
+      "root": "non_touhou",
+      "path": "Image_1767961289181_762.png",
+      "traits": [
+        "png",
+        "portrait",
+        "large-input",
+        "rgba-opaque"
+      ],
+      "sha256": "44d651634ceaffa771de849f597a253f5d9c8f06dfbcb7f56bbc12068fc3aa55",
+      "bytes": 85479169,
+      "image": {
+        "width": 6000,
+        "height": 12075,
+        "mode": "RGBA",
+        "frames": 1,
+        "format": "PNG"
+      }
+    }
+  ]
+}

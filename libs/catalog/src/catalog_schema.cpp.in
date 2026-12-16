@@ -1,0 +1,84 @@
+#include <string_view>
+
+namespace tagger::catalog::detail {
+
+bool schemaChecksumMatches(int version, std::string_view checksum) noexcept {
+  constexpr std::string_view canonical[] = {
+      "@TAGGER_CATALOG_SCHEMA_V1_SHA256@", "@TAGGER_CATALOG_SCHEMA_V2_SHA256@",
+      "@TAGGER_CATALOG_SCHEMA_V3_SHA256@", "@TAGGER_CATALOG_SCHEMA_V4_SHA256@",
+      "@TAGGER_CATALOG_SCHEMA_V5_SHA256@", "@TAGGER_CATALOG_SCHEMA_V6_SHA256@",
+      "@TAGGER_CATALOG_SCHEMA_V7_SHA256@", "@TAGGER_CATALOG_SCHEMA_V8_SHA256@"};
+  constexpr std::string_view legacyCrlf[] = {
+      "@TAGGER_CATALOG_SCHEMA_V1_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V2_CRLF_SHA256@",
+      "@TAGGER_CATALOG_SCHEMA_V3_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V4_CRLF_SHA256@",
+      "@TAGGER_CATALOG_SCHEMA_V5_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V6_CRLF_SHA256@",
+      "@TAGGER_CATALOG_SCHEMA_V7_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V8_CRLF_SHA256@"};
+  return version >= 1 && version <= 8 &&
+         (checksum == canonical[version - 1] || checksum == legacyCrlf[version - 1]);
+}
+
+std::string_view schemaV1Sql() noexcept {
+  return R"TAGGER_SCHEMA_V1(@TAGGER_CATALOG_SCHEMA_V1@)TAGGER_SCHEMA_V1";
+}
+
+std::string_view schemaV1Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V1_SHA256@";
+}
+
+std::string_view schemaV2Sql() noexcept {
+  return R"TAGGER_SCHEMA_V2(@TAGGER_CATALOG_SCHEMA_V2@)TAGGER_SCHEMA_V2";
+}
+
+std::string_view schemaV2Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V2_SHA256@";
+}
+
+std::string_view schemaV3Sql() noexcept {
+  return R"TAGGER_SCHEMA_V3(@TAGGER_CATALOG_SCHEMA_V3@)TAGGER_SCHEMA_V3";
+}
+
+std::string_view schemaV3Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V3_SHA256@";
+}
+
+std::string_view schemaV4Sql() noexcept {
+  return R"TAGGER_SCHEMA_V4(@TAGGER_CATALOG_SCHEMA_V4@)TAGGER_SCHEMA_V4";
+}
+
+std::string_view schemaV4Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V4_SHA256@";
+}
+
+std::string_view schemaV5Sql() noexcept {
+  return R"TAGGER_SCHEMA_V5(@TAGGER_CATALOG_SCHEMA_V5@)TAGGER_SCHEMA_V5";
+}
+
+std::string_view schemaV5Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V5_SHA256@";
+}
+
+std::string_view schemaV6Sql() noexcept {
+  return R"TAGGER_SCHEMA_V6(@TAGGER_CATALOG_SCHEMA_V6@)TAGGER_SCHEMA_V6";
+}
+
+std::string_view schemaV6Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V6_SHA256@";
+}
+
+std::string_view schemaV7Sql() noexcept {
+  return R"TAGGER_SCHEMA_V7(@TAGGER_CATALOG_SCHEMA_V7@)TAGGER_SCHEMA_V7";
+}
+
+std::string_view schemaV7Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V7_SHA256@";
+}
+
+std::string_view schemaV8Sql() noexcept {
+  return R"TAGGER_SCHEMA_V8(@TAGGER_CATALOG_SCHEMA_V8@)TAGGER_SCHEMA_V8";
+}
+
+std::string_view schemaV8Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V8_SHA256@";
+}
+
+}  // namespace tagger::catalog::detail

@@ -1,0 +1,40 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "ALICE main window permissions",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging",
+    "core:window:allow-toggle-maximize",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "clipboard-manager:allow-write-text",
+    "opener:allow-reveal-item-in-dir",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://learn.microsoft.com/windows/ai/new-windows-ml/overview" },
+        { "url": "https://learn.microsoft.com/windows/ai/new-windows-ml/supported-execution-providers" },
+        { "url": "https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" },
+        { "url": "https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" },
+        { "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-256-ONNX" },
+        { "url": "https://modelscope.cn/models/onnx-community/siglip2-base-patch16-256-ONNX" },
+        { "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX" },
+        { "url": "https://modelscope.cn/models/onnx-community/siglip2-base-patch16-224-ONNX" },
+        { "url": "https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX" },
+        { "url": "https://modelscope.cn/models/onnx-community/siglip2-so400m-patch14-384-ONNX" },
+        { "url": "https://huggingface.co/Xenova/clip-vit-base-patch32" },
+        { "url": "https://modelscope.cn/models/Xenova/clip-vit-base-patch32" },
+        { "url": "https://www.nvidia.com/Download/index.aspx" },
+        { "url": "https://github.com/microsoft/onnxruntime/releases" },
+        { "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" },
+        { "url": "https://developer.nvidia.com/cuda-downloads" },
+        { "url": "https://docs.nvidia.com/deeplearning/cudnn/installation/latest/index.html" }
+      ]
+    }
+  ]
+}

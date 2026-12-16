@@ -1,0 +1,55 @@
+---
+Language: Cpp
+BasedOnStyle: Google
+
+# 缩进
+IndentWidth: 2
+ContinuationIndentWidth: 2
+TabWidth: 2
+UseTab: Never
+
+# 列宽
+ColumnLimit: 100
+
+# 命名空间
+NamespaceIndentation: None
+
+# 指针 / 引用
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# 大括号
+BreakBeforeBraces: Attach
+
+# 函数
+AllowShortFunctionsOnASingleLine: Empty
+AlwaysBreakAfterReturnType: None
+
+# lambda
+AllowShortLambdasOnASingleLine: Inline
+
+# if / for
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+# 类成员初始化列表
+BreakConstructorInitializersBeforeComma: false
+ConstructorInitializerIndentWidth: 2
+
+# switch
+IndentCaseLabels: true
+
+# include
+SortIncludes: true
+IncludeBlocks: Regroup
+
+# 空格
+SpaceBeforeParens: ControlStatements
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+
+# 模板
+AlwaysBreakTemplateDeclarations: Yes
+
+# 注释
+ReflowComments: true

@@ -1,0 +1,157 @@
+name: Linux CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  ORT_VERSION: 1.22.0
+  ORT_ROOT: ${{ github.workspace }}/.ci/onnxruntime
+
+jobs:
+  repository-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Scan Git history for secrets
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}:/repo" \
+            zricethezav/gitleaks:v8.24.2 \
+            detect --source=/repo --redact --no-banner
+
+      - name: Reject oversized Git blobs
+        run: |
+          largest_blob=$(git rev-list --objects --all | \
+            git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' | \
+            awk '$1 == "blob" { print $3, $4 }' | sort -nr | sed -n '1p')
+          echo "Largest blob: ${largest_blob}"
+          largest_size=$(printf '%s\n' "${largest_blob}" | awk '{ print $1 }')
+          test "${largest_size:-0}" -le 10485760
+
+  cpp-python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            cmake ninja-build pkg-config libssl-dev libjsoncpp-dev \
+            libsqlite3-dev libopencv-dev
+
+      - name: Install ONNX Runtime CPU
+        run: |
+          mkdir -p "${ORT_ROOT}"
+          curl --fail --location --retry 3 \
+            "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz" \
+            --output /tmp/onnxruntime.tgz
+          tar --extract --gzip --file /tmp/onnxruntime.tgz \
+            --strip-components=1 --directory "${ORT_ROOT}"
+
+      - name: Configure C++
+        run: |
+          cmake -S . -B build-ci -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DONNXRUNTIME_ROOT_DIR="${ORT_ROOT}" \
+            -DTAGGER_ENABLE_STANDALONE_TENSORRT=OFF
+
+      - name: Build C++
+        run: cmake --build build-ci
+
+      - name: Run C++ and Python tests
+        run: ctest --test-dir build-ci --output-on-failure
+
+      - name: Check version sync across manifests
+        run: node scripts/check_version_sync.mjs
+
+      - name: Check documentation integrity and schema sync
+        run: node scripts/check_docs.mjs
+
+      - name: Check patch formatting
+        run: git diff --check
+
+      - name: Reject generated and external assets
+        run: |
+          if git ls-files | grep -E '(^|/)(build|node_modules|\.venv|test-results|playwright-report|__pycache__)/|\.(onnx|engine|plan|deb|AppImage)$'; then
+            echo "Generated or external assets are tracked." >&2
+            exit 1
+          fi
+
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix apps/desktop
+
+      - name: Build frontend
+        run: npm --prefix apps/desktop run build
+
+      - name: Run dependency-free interaction gate
+        run: npm --prefix apps/desktop run test:interactions
+
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Build frontend assets for Tauri context
+        run: |
+          npm ci --prefix apps/desktop
+          npm --prefix apps/desktop run build
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Stage externalBin placeholder
+        run: |
+          mkdir -p apps/desktop/src-tauri/binaries
+          touch apps/desktop/src-tauri/binaries/tagger_local_backend-x86_64-unknown-linux-gnu
+          chmod +x apps/desktop/src-tauri/binaries/tagger_local_backend-x86_64-unknown-linux-gnu
+          touch apps/desktop/src-tauri/binaries/tagger_inference_worker-x86_64-unknown-linux-gnu
+          chmod +x apps/desktop/src-tauri/binaries/tagger_inference_worker-x86_64-unknown-linux-gnu
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+
+      - name: Check Rust
+        run: cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml

@@ -1,0 +1,53 @@
+ALICE Windows component linking exception, version 1.1
+Additional permission under GNU GPL version 3, section 7
+
+ALICE is licensed under the GNU General Public License, version 3 only
+(GPLv3). The full GPLv3 text is in LICENSE.
+
+Each copyright holder granting this permission grants it only for the
+ALICE code that holder is entitled to license. In this permission, the
+Program means the ALICE code for which this permission has been granted.
+
+If you modify the Program, or any covered work, by linking or combining it
+with the Microsoft components defined below, the licensors of the Program
+grant you additional permission to convey the resulting work. You may do
+so with those components under their own license terms, without licensing
+those components under GPLv3 or including their source code in the
+Corresponding Source solely because of this linking or combination.
+
+For use on Windows, the specified components are limited to the following
+unmodified Microsoft components, under their own applicable terms:
+
+  * Microsoft.Windows.AI.MachineLearning NuGet runtime files
+    Microsoft.Windows.AI.MachineLearning.dll, onnxruntime.dll and DirectML.dll,
+    their SDK headers and import libraries.
+  * The release Microsoft Visual C++ runtime code linked by MSVC (including
+    the static C, C++ and compiler support runtime code), its headers and
+    import libraries, and the redistributable release files msvcp140.dll,
+    msvcp140_1.dll, vcruntime140.dll and vcruntime140_1.dll.
+  * The Microsoft Edge WebView2 SDK loader (WebView2LoaderStatic.lib),
+    its interface headers, and the Microsoft Edge WebView2 Evergreen Runtime.
+
+This covers normal static and dynamic linking, including incorporation of
+unmodified object code by the linker, and loading or calling the specified
+components at run time. This does not extend to other libraries or plug-ins,
+separately obtained execution providers, the Fixed Version Runtime or a
+standalone ONNX Runtime package. ALICE's own integration code remains part
+of ALICE.
+
+In all other respects GPLv3 continues to apply. In particular, when you
+convey the resulting work, the GPLv3 requirements for the covered work,
+including modifications to ALICE, integration code, and the Corresponding
+Source required by GPLv3 (including build and installation scripts), remain
+in force. This permission does not allow further restrictions on the
+exercise of GPLv3 rights in the covered work.
+
+This permission grants no rights in Microsoft's or other third parties'
+materials and does not waive any obligations under their licenses. It does
+not apply to contributions for which the relevant copyright holders have
+not granted it.
+
+As provided in section 7 of GPLv3, you may remove this additional permission
+from a copy of the Program or from any part of it. If you modify the Program,
+you may, but need not, extend this permission to your modifications to the
+extent you are authorized to do so.

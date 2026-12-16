@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "description": "EVA02 standalone TensorRT 11 FP16 fidelity gates relative to EVA02 FP32 on inference-core samples.",
+  "sampleGroup": "inference-core",
+  "limits": {
+    "confidenceMae": {"maximum": 0.00002},
+    "confidenceMaxError": {"maximum": 0.025},
+    "thresholdDisagreements": {"maximum": 2},
+    "meanSelectedTagJaccard": {"minimum": 0.995},
+    "generalRecall": {"minimum": 0.995},
+    "characterRecall": {"minimum": 0.995},
+    "ratingArgmaxAgreement": {"minimum": 1.0},
+    "meanGeneralTop20Overlap": {"minimum": 0.99},
+    "candidateBatchMae": {"maximum": 0.00001},
+    "candidateBatchMaxError": {"maximum": 0.01},
+    "candidateBatchThresholdDisagreements": {"maximum": 0}
+  }
+}

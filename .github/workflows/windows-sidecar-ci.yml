@@ -1,0 +1,101 @@
+name: Windows CPU Sidecar CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msvc-cpu-sidecar:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-windows-alice
+      VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+      ORT_ROOT: ${{ github.workspace }}\.ci\onnxruntime-windows
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgGitCommitId: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+
+      - name: Prepare pinned CPU ONNX Runtime
+        shell: pwsh
+        run: scripts/prepare_windows_onnxruntime.ps1 -OutputRoot $env:ORT_ROOT
+
+      - name: Configure MSVC sidecar
+        shell: pwsh
+        run: >-
+          cmake -S . -B build-windows-ci -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows-alice
+          -DVCPKG_HOST_TRIPLET=x64-windows-static
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DONNXRUNTIME_ROOT_DIR="$env:ORT_ROOT"
+          -DTAGGER_ENABLE_STANDALONE_TENSORRT=OFF
+          -DTAGGER_ENABLE_VIPS_THUMBNAILS=OFF
+
+      - name: Build sidecar and Windows boundary tests
+        shell: pwsh
+        run: >-
+          cmake --build build-windows-ci --target
+          tagger_local_backend tagger_inference_worker
+          tagger_portable_path_tests tagger_catalog_database_tests tagger_image_decoder_tests
+
+      - name: Run path, catalog and shared FFmpeg GIF tests
+        shell: pwsh
+        run: >-
+          ctest --test-dir build-windows-ci --output-on-failure
+          -R "tagger_(portable_path|catalog_database|image_decoder)_unit"
+
+      - name: Smoke Unicode argv and SQLite path
+        shell: pwsh
+        run: >-
+          scripts/test_windows_sidecar.ps1
+          -Sidecar build-windows-ci/tagger_local_backend.exe
+          -OnnxRuntimeRoot $env:ORT_ROOT
+
+      - name: Stage Tauri externalBin closure
+        shell: pwsh
+        run: >-
+          scripts/stage_windows_desktop_bundle.ps1
+          -BuildDirectory build-windows-ci
+          -OnnxRuntimeRoot $env:ORT_ROOT
+
+      - name: Check bundle manifest and app-local CRT requirements
+        shell: pwsh
+        run: tests/test_windows_bundle.ps1
+
+      - name: Smoke ordinary and extended Windows long paths
+        shell: pwsh
+        run: >-
+          python scripts/test_windows_long_paths.py
+          --sidecar build-windows-ci/tagger_local_backend.exe
+          --runtime-directory apps/desktop/src-tauri/resources/windows/runtime/lib
+          --report .ci/windows-long-path-report.json
+
+      - name: Upload Windows long-path evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-long-path-report
+          path: .ci/windows-long-path-report.json
+          if-no-files-found: ignore
+
+      - name: Check Evergreen WebView2 Online and Offline mode wiring
+        shell: pwsh
+        run: tests/test_windows_webview2_modes.ps1
+
+      - name: Check patch formatting
+        shell: pwsh
+        run: git diff --check

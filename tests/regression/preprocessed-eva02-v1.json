@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "identity": "eva02-legacy-preprocess-v1",
+  "description": "Exact Linux/OpenCV legacy preprocessing checksum gate; raw tensors are not committed.",
+  "sampleManifestSha256": "7242cc495e87f1e7d095382dcb6d0506ca1be5990d835bf8669e6f02644f80be",
+  "modelSha256": "9e768793060c7939b277ccb382783e8670e8a042d29d77aa736be0c8cc898bfc",
+  "tagsSha256": "298633d94d0031d2081c0893f29c82eab7f0df00b08483ba8f29d1e979441217",
+  "tensor": {
+    "dtype": "float32",
+    "byteOrder": "little",
+    "layout": "NHWC",
+    "shape": [
+      448,
+      448,
+      3
+    ],
+    "valueRange": [
+      0.0,
+      255.0
+    ],
+    "channelOrder": "BGR"
+  },
+  "samples": [
+    {
+      "sampleId": "touhou-historical-01",
+      "sourceSha256": "6a006cc887e17bdd4cc0e3a654c12006d5e33751dab2c389c3f5307d6d3be940",
+      "tensorSha256": "7a57c95dd7eb83d858e7d2388fd1f751bfa52285e4bd6bf2fc14c480d7d0ad4f",
+      "bytes": 2408448
+    },
+    {
+      "sampleId": "touhou-historical-alpha",
+      "sourceSha256": "4d8c7f18666ab9157d544cfa15100a89a1db5a94f2d5bf4ab42b97ed1634e1fb",
+      "tensorSha256": "6d63f950bf4b05cdc67b5fce69e293e1727e4fb436838322b6b08ddeed487808",
+      "bytes": 2408448
+    },
+    {
+      "sampleId": "non-touhou-wide",
+      "sourceSha256": "8ac5a64a24ad94f87c4e04edf3a247226352d5b3d9dd9851179f297d3e3bb04f",
+      "tensorSha256": "eddb58275aa1495d3e99b3c484a8b9dbb494cf4460b4c3db76ff4707bdcccb9a",
+      "bytes": 2408448
+    },
+    {
+      "sampleId": "decode-grayscale-jpeg",
+      "sourceSha256": "f268a1fc7449508a82eb30a7d3fb0d08ee9280fbfd1aa5ce2a1a5748cd5ff831",
+      "tensorSha256": "8fa006e77d8f5a93dabae06ca3140078587a344e9ff596dd067d652446a485ad",
+      "bytes": 2408448
+    }
+  ]
+}
