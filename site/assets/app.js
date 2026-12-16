@@ -24,16 +24,25 @@ function detectInitialLang() {
 function detectInitialTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark') {
-      return saved;
+    if (saved === 'dark') {
+      return 'dark';
     }
   } catch (_) {
     // Ignore storage access restrictions
   }
-  return window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
+  // Paper light theme (#f5f0e8) is the signature default
+  return 'light';
+}
+
+function copyLabel(lang, state = 'idle') {
+  if (lang === 'zh') {
+    if (state === 'copied') return '[ 已复制 ]';
+    if (state === 'failed') return '[ 失败 ]';
+    return '[ 复制 ]';
+  }
+  if (state === 'copied') return '[ COPIED ]';
+  if (state === 'failed') return '[ FAILED ]';
+  return '[ COPY ]';
 }
 
 function applyLang(lang, persist = true) {
@@ -51,10 +60,8 @@ function applyLang(lang, persist = true) {
   }
 
   // Update page title & meta description
-  const titleAttr =
-    normalized === 'zh' ? 'data-title-zh' : 'data-title-en';
-  const descAttr =
-    normalized === 'zh' ? 'data-desc-zh' : 'data-desc-en';
+  const titleAttr = normalized === 'zh' ? 'data-title-zh' : 'data-title-en';
+  const descAttr = normalized === 'zh' ? 'data-desc-zh' : 'data-desc-en';
   const newTitle = document.body.getAttribute(titleAttr);
   if (newTitle) {
     document.title = newTitle;
@@ -95,9 +102,9 @@ function applyLang(lang, persist = true) {
   });
 
   // Update copy button labels
-  document.querySelectorAll('.copy-btn').forEach((btn) => {
+  document.querySelectorAll('.copy-btn, .bracket-copy-btn').forEach((btn) => {
     if (!btn.classList.contains('copied')) {
-      btn.textContent = normalized === 'zh' ? '复制' : 'Copy';
+      btn.textContent = copyLabel(normalized, 'idle');
     }
   });
 
@@ -150,31 +157,71 @@ async function copyText(text) {
   document.body.removeChild(textarea);
 }
 
-function setupCodeBlocks() {
+function bindCopyButton(btn, getText) {
   const lang = document.documentElement.getAttribute('data-lang') || 'en';
+  btn.textContent = copyLabel(lang, 'idle');
+
+  btn.addEventListener('click', async () => {
+    const currentLang =
+      document.documentElement.getAttribute('data-lang') || 'en';
+    try {
+      await copyText(getText());
+      btn.classList.add('copied');
+      btn.textContent = copyLabel(currentLang, 'copied');
+      setTimeout(() => {
+        const latestLang =
+          document.documentElement.getAttribute('data-lang') || 'en';
+        btn.classList.remove('copied');
+        btn.textContent = copyLabel(latestLang, 'idle');
+      }, 1600);
+    } catch (_) {
+      btn.textContent = copyLabel(currentLang, 'failed');
+    }
+  });
+}
+
+function setupQuickCommandBox() {
+  const box = document.getElementById('quick-cmd-box');
+  if (!box) return;
+
+  const tabs = Array.from(box.querySelectorAll('.quick-cmd-tab'));
+  const cmdText = document.getElementById('quick-cmd-text');
+  const noteEn = document.getElementById('quick-cmd-note-en');
+  const noteZh = document.getElementById('quick-cmd-note-zh');
+  const copyBtn = document.getElementById('quick-cmd-copy');
+
+  function activateTab(tab) {
+    tabs.forEach((t) => {
+      const selected = t === tab;
+      t.classList.toggle('active', selected);
+      t.setAttribute('aria-selected', String(selected));
+    });
+    if (cmdText) {
+      cmdText.textContent = tab.getAttribute('data-cmd') || '';
+    }
+    if (noteEn) {
+      noteEn.textContent = tab.getAttribute('data-note-en') || '';
+    }
+    if (noteZh) {
+      noteZh.textContent = tab.getAttribute('data-note-zh') || '';
+    }
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => activateTab(tab));
+  });
+
+  if (copyBtn && cmdText) {
+    bindCopyButton(copyBtn, () => cmdText.textContent || '');
+  }
+}
+
+function setupCodeBlocks() {
   document.querySelectorAll('.code-block').forEach((block) => {
     const codeEl = block.querySelector('pre code');
     const copyBtn = block.querySelector('.copy-btn');
     if (!codeEl || !copyBtn) return;
-
-    copyBtn.textContent = lang === 'zh' ? '复制' : 'Copy';
-    copyBtn.addEventListener('click', async () => {
-      const currentLang =
-        document.documentElement.getAttribute('data-lang') || 'en';
-      try {
-        await copyText(codeEl.textContent || '');
-        copyBtn.classList.add('copied');
-        copyBtn.textContent = currentLang === 'zh' ? '已复制' : 'Copied';
-        setTimeout(() => {
-          const latestLang =
-            document.documentElement.getAttribute('data-lang') || 'en';
-          copyBtn.classList.remove('copied');
-          copyBtn.textContent = latestLang === 'zh' ? '复制' : 'Copy';
-        }, 1800);
-      } catch (_) {
-        copyBtn.textContent = currentLang === 'zh' ? '复制失败' : 'Failed';
-      }
-    });
+    bindCopyButton(copyBtn, () => codeEl.textContent || '');
   });
 }
 
@@ -217,6 +264,20 @@ function setupDocsNavigation() {
     if (e.key === 'Escape' && sidebar.classList.contains('open')) {
       closeSidebar();
     }
+    if (
+      e.key === '/' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      searchInput &&
+      document.activeElement !== searchInput &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(
+        (document.activeElement && document.activeElement.tagName) || ''
+      )
+    ) {
+      e.preventDefault();
+      searchInput.focus();
+    }
   });
 
   function setActiveLink(sectionId) {
@@ -253,7 +314,7 @@ function setupDocsNavigation() {
         }
       },
       {
-        rootMargin: '-80px 0px -65% 0px',
+        rootMargin: '-84px 0px -65% 0px',
         threshold: 0,
       }
     );
@@ -287,13 +348,14 @@ function setupDocsNavigation() {
     if (!query) {
       sections.forEach((sec) => sec.classList.remove('hidden-by-search'));
       sidebarLinks.forEach((link) => link.classList.remove('hidden-by-search'));
-      if (statusEl) statusEl.classList.remove('visible');
+      if (statusEl) {
+        statusEl.classList.remove('visible', 'is-empty');
+      }
       return;
     }
 
     let matchCount = 0;
     sections.forEach((sec) => {
-      // Search within the currently visible language text plus shared code/keywords
       const clone = sec.cloneNode(true);
       clone
         .querySelectorAll(lang === 'zh' ? '.lang-en' : '.lang-zh')
@@ -313,6 +375,7 @@ function setupDocsNavigation() {
 
     if (statusEl && statusTextEl) {
       statusEl.classList.add('visible');
+      statusEl.classList.toggle('is-empty', matchCount === 0);
       if (matchCount === 0) {
         statusTextEl.textContent =
           lang === 'zh'
@@ -355,6 +418,7 @@ function init() {
   applyTheme(detectInitialTheme(), false);
   applyLang(detectInitialLang(), false);
   setupControls();
+  setupQuickCommandBox();
   setupCodeBlocks();
   setupDocsNavigation();
 }

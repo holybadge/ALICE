@@ -6,6 +6,9 @@
   <title>ALICE User Guide — Documentation &amp; Configuration</title>
   <meta name="description" content="Complete bilingual user guide for ALICE: Quick Start, Windows &amp; Linux Installation, AI Models Setup, Configuration &amp; Backup, Hardware Acceleration, Controlled CLI, and Troubleshooting.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap">
   <link rel="stylesheet" href="./assets/styles.css">
   <script>
     (function () {
@@ -18,8 +21,8 @@
         document.documentElement.setAttribute('data-lang', lang);
         document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
         var savedTheme = localStorage.getItem('alice-docs-theme');
-        var dark = savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var theme = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
       } catch (e) {}
     })();
   </script>
@@ -99,6 +102,7 @@
             data-en-aria="Clear filter"
             data-zh-aria="清除筛选"
             aria-label="Clear filter">&times;</button>
+          <span class="keycap docs-search-hint" aria-hidden="true">/</span>
         </div>
 
         <div class="lang-toggle" role="group" data-en-aria="Language switcher" data-zh-aria="语言切换" aria-label="Language switcher">
@@ -112,8 +116,8 @@
           id="theme-toggle"
           data-en-aria="Toggle color theme"
           data-zh-aria="切换明暗主题"
-          data-en-title="Toggle Light / Dark theme"
-          data-zh-title="切换浅色 / 深色主题"
+          data-en-title="Toggle Paper / Charcoal theme"
+          data-zh-title="切换浅色纸面 / 深色炭笔主题"
           aria-label="Toggle color theme">
           <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -210,11 +214,11 @@
       <div class="docs-intro">
         <h1>
           <span class="lang-en">ALICE User Guide</span>
-          <span class="lang-zh">ALICE 用户指南</span>
+          <span class="lang-zh">ALICE 使用指南</span>
         </h1>
         <p>
-          <span class="lang-en">Everything you need to install ALICE, build local collections, search by tags, colors, or natural language, configure GPU acceleration, and keep your catalog backed up.</span>
-          <span class="lang-zh">涵盖 ALICE 桌面端的安装部署、图库建库与浏览、多维与语义检索、可选 AI 模型与 GPU 加速、分享备份以及本地受控 CLI 的完整说明。</span>
+          <span class="lang-en">Skip manual folder sorting and find any local image in seconds. Everything you need to install ALICE, curate by tags and colors, add offline AI tagging &amp; semantic search, and automate your catalog with --cli.</span>
+          <span class="lang-zh">告别手动归档与大海捞针，让每张本地收藏秒速定位。涵盖安装建库、标签与色彩检索、按需配置离线 AI 模型与 GPU 加速、备份分享以及受控 --cli 的完整指南。</span>
         </p>
       </div>
 
@@ -371,8 +375,8 @@
               <tr>
                 <td><strong>Windows x64</strong></td>
                 <td>
-                  <span class="lang-en">Windows 10 / 11 x64. Official Online Evergreen NSIS installer (<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>); internet access is needed only if WebView2 Evergreen is not yet installed.</span>
-                  <span class="lang-zh">Windows 10 / 11 x64；官方提供未签名 Online Evergreen NSIS 安装包（<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>），系统缺少 WebView2 时需联网补齐。</span>
+                  <span class="lang-en">Windows 10 / 11 x64. Officialinstaller (<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>); internet access is needed only if WebView2 Evergreen is not yet installed.</span>
+                  <span class="lang-zh">Windows 10 / 11 x64；官方提供未签名安装包（<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>），系统缺少 WebView2 时需联网补齐。</span>
                 </td>
               </tr>
               <tr>
@@ -408,8 +412,8 @@
         </div>
 
         <h3>
-          <span class="lang-en">Windows Installation (Online Evergreen NSIS)</span>
-          <span class="lang-zh">Windows 安装（Online Evergreen NSIS）</span>
+          <span class="lang-en">Windows Installation</span>
+          <span class="lang-zh">Windows 安装</span>
         </h3>
         <p>
           <span class="lang-en">Download <code>ALICE_&lt;version&gt;_x64-setup-online.exe</code> and <code>SHA256SUMS.txt</code> from the same GitHub Release page. The installer bundles the desktop app, local backend, inference worker, and Windows ML + DirectML runtime together.</span>

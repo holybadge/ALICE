@@ -2,12 +2,12 @@
   <img src="assets/branding/alice-logo.svg" width="128" height="128" alt="ALICE Logo: open spellbook with three gold stars" />
   <h1>ALICE</h1>
   <p><strong>AI-assisted Local Image Collection Explorer</strong></p>
-  <p>A local-first, offline-capable, open-source smart image gallery for curating and sharing collections</p>
+  <p>Skip manual sorting — find local images in seconds by tags, color &amp; offline AI</p>
   <p>
     <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
   </p>
   <p>
-    <a href="https://holybadge.github.io/ALICE/">User Documentation</a> ·
+    <a href="https://holybadge.github.io/ALICE/">User Guide</a> ·
     <a href="docs/README.md">Developer Docs</a> ·
     <a href="docs/architecture.md">Architecture</a> ·
     <a href="CONTRIBUTING.md">Contributing</a>
@@ -18,29 +18,30 @@
 
 ## Overview
 
-ALICE (`0.2.1`) is a local-first desktop gallery built for image collectors and creators who want full ownership of their files and fast organization on disk. Start with a lightweight local gallery out of the box, then import local AI models on demand for automatic tagging, bilingual natural-language search, reverse image search, and semantic similarity grouping.
+Remember the image, not the filename. ALICE (`0.2.1`) is a tag-driven, open-source local smart image library built to end messy folder hunting. Keep every original untouched on disk, curate and retrieve images instantly by tags and OKLab dominant colors out of the box, add offline AI auto-tagging and bilingual semantic search on demand, and drive your catalog from scripts or agents via an open `--cli`.
 
 ## Key Features
 
-- **Fast Local Gallery & Native Viewer**: Switch smoothly between masonry, grid, and list layouts with `F11` fullscreen browsing, multi-collection membership, custom covers, watched directories, favorites, ratings, and notes. Open originals in an independent Rust + `wgpu` + `egui` viewer with GPU tiled rendering, non-destructive rotation, and directional preloading.
-- **Multi-Dimensional Filtering**: Combine filename search, English/Chinese tag queries (`AND` / `OR` / `NOT`), OKLab dominant-color matching (up to 6 colors sorted by color share), dimensions, orientation, animation, alpha, dates, duplicate status, and saved filter presets.
-- **Optional Local AI**: Import `wd-eva02-large-tagger-v3` (and compatible ONNX taggers) for auto-tagging with a built-in 10,860-entry Chinese tag dictionary plus custom CSV/TSV/JSON overrides, or import SigLIP 2 / CLIP models for English/Chinese natural-language search, external reference-image queries, positive/negative example refinement, and L3 similarity clustering.
-- **Hardware Acceleration & VRAM Lifecycle**: Ships with **Windows ML + DirectML** out of the box on Windows (plus optional vendor Execution Providers in Settings) and CPU + optional local NVIDIA CUDA on Linux. Inference runs in an isolated subprocess that exits automatically when idle to free VRAM.
-- **Sharing, Backups & Automation**: Share collections via content-addressed `.taggerpack` v3 archives (with or without originals, rating filters, and conflict resolution), create SHA-256 verified `.alicebackup` snapshots with hot-reload restore, and automate local queries via the versioned `--cli` interface.
+- **Tag-Driven Library Management**: Organize collections around structured tags with `AND` / `OR` / `NOT` filtering, a built-in 10,860-entry Chinese tag dictionary plus custom CSV/TSV/JSON overrides, bilingual alias search, one-click standard tag copying, saved queries, and up to 6-color OKLab dominant-color ranking.
+- **Offline Local AI (Auto-Tagging & Semantic Search)**: Import `wd-eva02-large-tagger-v3` (and compatible ONNX taggers) for batch auto-tagging, and SigLIP 2 / CLIP models for English/Chinese natural-language search, external reference-image queries, and positive/negative example refinement — entirely offline with an isolated worker that exits when idle to free VRAM.
+- **Open, Agent-Friendly CLI**: Automate local workflows or connect AI agents via `tagger_local_backend --cli`, featuring versioned JSON and `--json-lines` output alongside explicit confirmation guards for mutating actions.
+- **Fast Local Gallery & File Management**: Zero-copy indexing, multi-collection membership, custom covers, folder watching, virtualized masonry/grid/list views with `F11` fullscreen, and an independent Rust + `wgpu` + `egui` native viewer with GPU tiled zoom and non-destructive rotation — plus portable `.taggerpack` v3 sharing bundles and SHA-256 verified `.alicebackup` snapshots.
+- **Duplicate & Similarity Review**: Inspect exact SHA-256 duplicates, perceptual dHash/aHash variants, and optional L3 semantic near-duplicate clusters side by side to keep the best copy.
+- **Simple, Nearly Out-of-the-Box Setup**: Works immediately with no account or cloud dependency. Windows ships with **Windows ML + DirectML** GPU acceleration built in (plus optional vendor EPs in Settings); Linux ships with CPU inference built in and supports enabling local NVIDIA CUDA, with guided in-app model import.
 
-## User Documentation & Quick Start
+## User Documentation & Platforms
 
-Full bilingual user guides (installation, quick start, model import, hardware acceleration, and troubleshooting) are published at:
+Full bilingual guides (quick start, installation, model setup, hardware acceleration, `--cli`, and troubleshooting) are published at:
 
-- **Online User Documentation (EN / 简体中文)**: [https://holybadge.github.io/ALICE/](https://holybadge.github.io/ALICE/)
-- **Local Site Preview**: Run a local static preview from `site/` if working from a source checkout.
+- **Online User Guide (EN / 简体中文)**: [https://holybadge.github.io/ALICE/](https://holybadge.github.io/ALICE/)
+- **Local Site Preview**: Serve `site/` locally if working from a source checkout.
 
-### Platform Distribution Summary
+### Supported Platforms
 
-| Platform | Package | Acceleration | Notes |
+| Platform | Distribution | Acceleration | Notes |
 | --- | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | Unsigned Online Evergreen Windows ML NSIS installer | Built-in Windows ML + DirectML + optional vendor EPs | Requires interactive acceptance of Microsoft component terms (silent `/S` and `/P` installs are rejected) |
-| **Linux (x64)** | `.deb` package (Ubuntu x64) or source build | Private CPU ONNX Runtime + optional local NVIDIA CUDA | Build from source on other distributions |
+| **Windows** (Windows 10 / 11) | Per-user desktop installer | Built-in Windows ML + DirectML + optional vendor EPs | Interactive acceptance of Microsoft component terms is required during installation and upgrade (silent `/S` and `/P` flags are rejected) |
+| **Linux** | `.deb` package (Ubuntu / Debian) or source build | Built-in CPU inference + optional local NVIDIA CUDA | Build from source on other distributions |
 
 > **Windows runtime privacy note**: ALICE collects no telemetry of its own. The Windows build uses Microsoft Edge WebView2 (with Microsoft Defender SmartScreen enabled by default) and Windows ML (which may send usage diagnostics to Microsoft); see [`NOTICE`](NOTICE) for details and Microsoft privacy links.
 
