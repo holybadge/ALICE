@@ -157,7 +157,7 @@ body {
   line-height: var(--leading-body);
   color: var(--text);
   background-color: var(--surface-paper);
-  /* Subtle Pi/Zed drafting graph-paper hairline grid on warm sketchbook paper */
+  /* Subtle drafting graph-paper hairline grid on warm sketchbook paper */
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
@@ -264,7 +264,7 @@ a:hover {
 }
 
 /* ==========================================================================
-   Sticky Top Navigation — Boxed Pi/Zed Drafting Bar (Zero Blur)
+   Sticky Top Navigation — Boxed Drafting Bar (Zero Blur)
    ========================================================================== */
 .site-header {
   position: sticky;
@@ -539,7 +539,7 @@ html[data-theme="dark"] .theme-icon-moon {
   letter-spacing: 0.08em;
 }
 
-/* Keycap Hint (Zed.dev style) */
+/* Keycap Hint */
 .keycap {
   display: inline-flex;
   align-items: center;
@@ -578,7 +578,64 @@ html[data-theme="dark"] .theme-icon-moon {
   margin-top: var(--spacing-48);
 }
 
-/* Zed-style drafting divider with registration crosses */
+#demos {
+  scroll-margin-top: var(--header-height);
+}
+
+.demo-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: center;
+  gap: var(--spacing-24);
+  margin-top: var(--spacing-24);
+}
+
+#demo-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.65;
+  background: #161616;
+  border: 2px solid var(--border-ink);
+  box-shadow: var(--shadow-card);
+}
+
+.demo-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 12px;
+  border: 0;
+  border-bottom: 1px dashed var(--border-soft);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-list button:hover {
+  background: var(--surface-tint);
+}
+
+.demo-list button[aria-pressed="true"] {
+  background: var(--wash-amber);
+  box-shadow: inset 4px 0 var(--color-amber);
+  font-weight: bold;
+}
+
+.demo-list time {
+  font: 0.85rem var(--font-mono);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 820px) {
+  .demo-stage { grid-template-columns: minmax(0, 1fr); }
+  .demo-list button { padding-block: 10px; }
+}
+
+/* Drafting divider with registration crosses */
 .drafting-rule {
   position: relative;
   height: 2px;
@@ -608,7 +665,7 @@ html[data-theme="dark"] .theme-icon-moon {
 }
 
 /* ==========================================================================
-   Landing Hero — Pi.dev + Claude.com + Pencil Sketch Synthesis
+   Landing Hero — Pencil Sketch Editorial Layout
    ========================================================================== */
 .hero {
   position: relative;
@@ -729,7 +786,7 @@ html[data-theme="dark"] .theme-icon-moon {
   margin-bottom: var(--spacing-48);
 }
 
-/* Pi.dev-inspired Tabbed Command Strip */
+/* Tabbed Command Strip */
 .quick-cmd-wrap {
   display: block;
   width: 100%;
@@ -866,7 +923,7 @@ html[data-theme="dark"] .theme-icon-moon {
   color: var(--text-secondary);
 }
 
-/* Claude.com-inspired Asymmetric Sketchbook Margin Doodles (Wide Desktop Only) */
+/* Asymmetric Sketchbook Margin Doodles (Wide Desktop Only) */
 .hero-margin-doodles {
   position: absolute;
   inset: 0;
@@ -984,7 +1041,7 @@ html[data-theme="dark"] .theme-icon-moon {
 }
 
 /* ==========================================================================
-   Zed.dev-inspired Dual Showcase Frames (Hand-Drawn Wireframes)
+   Dual Showcase Frames (Hand-Drawn Wireframes)
    ========================================================================== */
 .showcase-grid {
   display: grid;

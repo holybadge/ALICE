@@ -99,7 +99,7 @@ function extractRelativeLinks(markdown) {
 // 1. Validate relative Markdown links across top-level READMEs, component READMEs, and docs/**/*.md.
 const markdownFiles = [
   resolve(repoRoot, "README.md"),
-  resolve(repoRoot, "README.zh-CN.md"),
+  resolve(repoRoot, "README.en.md"),
   resolve(repoRoot, "CONTRIBUTING.md"),
   resolve(repoRoot, "apps/desktop/README.md"),
   resolve(repoRoot, "assets/branding/README.md"),

@@ -19,7 +19,7 @@ Keep model weights, vocabularies, ONNX Runtime/TensorRT installations, build tre
 
 ## Language Convention
 
-English is the primary language for developer documentation (`docs/*.md`), code comments, commit messages, and pull requests. Simplified Chinese companion documentation is maintained in [`README.zh-CN.md`](README.zh-CN.md) and the bilingual user documentation site (`site/`).
+English is the primary language for developer documentation (`docs/*.md`), code comments, commit messages, and pull requests. The root [`README.md`](README.md) defaults to Simplified Chinese, with an English companion in [`README.en.md`](README.en.md) and a bilingual user documentation site (`site/`).
 
 ## Contribution Licensing
 

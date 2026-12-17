@@ -375,8 +375,8 @@
               <tr>
                 <td><strong>Windows x64</strong></td>
                 <td>
-                  <span class="lang-en">Windows 10 / 11 x64. Officialinstaller (<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>); internet access is needed only if WebView2 Evergreen is not yet installed.</span>
-                  <span class="lang-zh">Windows 10 / 11 x64；官方提供未签名安装包（<code>ALICE_&lt;version&gt;_x64-setup-online.exe</code>），系统缺少 WebView2 时需联网补齐。</span>
+                  <span class="lang-en">Windows 10 / 11 x64. Official installer (<code>ALICE_&lt;version&gt;_x64-setup.exe</code>); internet access is needed only if WebView2 Evergreen is not yet installed.</span>
+                  <span class="lang-zh">Windows 10 / 11 x64；官方提供当前用户级安装包（<code>ALICE_&lt;version&gt;_x64-setup.exe</code>），系统缺少 WebView2 时需联网补齐。</span>
                 </td>
               </tr>
               <tr>
@@ -416,30 +416,22 @@
           <span class="lang-zh">Windows 安装</span>
         </h3>
         <p>
-          <span class="lang-en">Download <code>ALICE_&lt;version&gt;_x64-setup-online.exe</code> and <code>SHA256SUMS.txt</code> from the same GitHub Release page. The installer bundles the desktop app, local backend, inference worker, and Windows ML + DirectML runtime together.</span>
-          <span class="lang-zh">从同一 GitHub Release 发布页下载 <code>ALICE_&lt;version&gt;_x64-setup-online.exe</code> 与 <code>SHA256SUMS.txt</code>。安装包成套包含主程序、本地后端、独立推理子进程与 Windows ML + DirectML 运行库。</span>
+          <span class="lang-en">Download <code>ALICE_&lt;version&gt;_x64-setup.exe</code> from the official <a href="https://github.com/holybadge/ALICE/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> page and run it. The installer bundles the desktop app, local backend, inference worker, and Windows ML + DirectML runtime together.</span>
+          <span class="lang-zh">从官方 <a href="https://github.com/holybadge/ALICE/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> 页面下载 <code>ALICE_&lt;version&gt;_x64-setup.exe</code> 并双击运行。安装包已成套包含主程序、本地后端、独立推理子进程与 Windows ML + DirectML 运行库。</span>
         </p>
-
-        <div class="code-block">
-          <div class="code-block-header">
-            <span>PowerShell — SHA-256 Verification</span>
-            <button type="button" class="copy-btn">Copy</button>
-          </div>
-          <pre><code>Get-FileHash -Algorithm SHA256 .\ALICE_0.2.1_x64-setup-online.exe</code></pre>
-        </div>
 
         <ul>
           <li>
-            <span class="lang-en"><strong>Verify Checksum &amp; SmartScreen:</strong> Compare the output against <code>SHA256SUMS.txt</code> (checksums verify file integrity, not publisher identity). Because the installer is unsigned, Windows SmartScreen may show an unknown publisher prompt—verify the release source and checksum first and follow your device policies.</span>
-            <span class="lang-zh"><strong>核对摘要与 SmartScreen 说明：</strong>将输出与发布页的 <code>SHA256SUMS.txt</code> 比对（摘要用于校验文件完整性，不代表发布者身份）。由于安装包未签名，SmartScreen 可能提示未知发布者；请先确认来源与摘要一致并遵守设备安全策略。</span>
+            <span class="lang-en"><strong>Unsigned Installer &amp; SmartScreen:</strong> Because the installer is currently unsigned, Windows Defender SmartScreen may display an unknown publisher prompt. Confirm you downloaded it from the official GitHub Release page before continuing (if a checksum file is provided, you may optionally verify it).</span>
+            <span class="lang-zh"><strong>未签名安装包与 SmartScreen 提示：</strong>由于当前安装包尚未进行商业代码签名，Windows Defender SmartScreen 可能弹出“未知发布者”提示。确认文件来自官方 GitHub Releases 页面后，按系统安全策略选择继续运行即可（若发布页附带摘要文件，可按需核对）。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Interactive License Acceptance:</strong> Double-click the installer and review and accept the Microsoft component terms in the NSIS wizard (also available as <code>microsoft-components.txt</code> on the release page). Standard release installers run interactively (silent <code>/S</code> and passive <code>/P</code> modes are disabled). These terms apply only to Microsoft components and preserve your GPL-3.0-only rights to ALICE's own code.</span>
-            <span class="lang-zh"><strong>交互式条款确认：</strong>双击安装包，在 NSIS 向导中阅读并明确接受 Microsoft 组件许可条款后继续（也可在发布页提前阅读 <code>microsoft-components.txt</code>）。正式安装包仅支持交互式安装（不支持 <code>/S</code> 或 <code>/P</code>）。上述条款仅适用于对应组件，不影响您对 ALICE 自有代码享有的 GPL-3.0-only 权利。</span>
+            <span class="lang-en"><strong>Interactive License Acceptance:</strong> Review and accept the Microsoft component terms in the NSIS wizard (also available as <code>microsoft-components.txt</code> in the release/install directory). Standard release installers run interactively (silent <code>/S</code> and passive <code>/P</code> modes are disabled). These terms apply only to Microsoft components and preserve your GPL-3.0-only rights to ALICE's own code.</span>
+            <span class="lang-zh"><strong>交互式条款确认：</strong>在安装向导中阅读并明确接受 Microsoft 组件许可条款后继续（也可查看安装目录下的 <code>microsoft-components.txt</code>）。正式安装包仅支持交互式安装（不支持 <code>/S</code> 或 <code>/P</code>）。上述条款仅适用于对应组件，不影响您对 ALICE 自有代码享有的 GPL-3.0-only 权利。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>WebView2 Evergreen Runtime:</strong> The Online installer reuses your system WebView2 Evergreen runtime and downloads it automatically if absent. If the download fails or the window opens blank, check your network or install/repair it from the <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft Edge WebView2 page</a>.</span>
-            <span class="lang-zh"><strong>WebView2 Evergreen 运行时：</strong>Online 安装包复用系统已有的 Evergreen 运行时，缺失时自动联网安装。如遇下载失败或启动后窗口空白，请检查网络，或前往 <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft 官方 WebView2 页面</a>安装或修复。</span>
+            <span class="lang-en"><strong>WebView2 Evergreen Runtime:</strong> The installer reuses your system WebView2 Evergreen runtime and downloads it automatically if absent. If the download fails or the window opens blank, check your network or install/repair it from the <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft Edge WebView2 page</a>.</span>
+            <span class="lang-zh"><strong>WebView2 Evergreen 运行时：</strong>安装包会复用系统已有的 Evergreen 运行时，缺失时自动联网安装。如遇下载失败或启动后窗口空白，请检查网络，或前往 <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft 官方 WebView2 页面</a>安装或修复。</span>
           </li>
         </ul>
 
@@ -773,22 +765,84 @@
           <a class="section-anchor" href="#hardware-acceleration" aria-label="Link to Hardware Acceleration">#</a>
         </h2>
         <p>
-          <span class="lang-en">Hardware acceleration applies to both auto-tagging and semantic vector indexing. Configure it under <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>.</span>
-          <span class="lang-zh">硬件加速同时适用于自动打标与语义向量索引构建，可在 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong> 中查看与配置。</span>
+          <span class="lang-en">Hardware acceleration speeds up both <strong>auto-tagging</strong> (WD EVA02) and <strong>semantic vector indexing</strong> (SigLIP 2 / CLIP) on your local GPU or NPU, while keeping everyday browsing, tag filtering, and color search running instantaneously on CPU. Manage acceleration settings under <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>.</span>
+          <span class="lang-zh">硬件推理加速同时作用于<strong>离线自动打标</strong>（WD EVA02）与<strong>语义向量索引构建</strong>（SigLIP 2 / CLIP），可显著缩短成百上千张图片的批处理耗时；日常浏览、标签筛选与主导色检索仅需普通 CPU 即可即时响应。相关选项均位于 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>。</span>
         </p>
+
+        <h3>
+          <span class="lang-en">Key Concepts &amp; Terminology</span>
+          <span class="lang-zh">核心概念与术语速览</span>
+        </h3>
+        <ul>
+          <li>
+            <span class="lang-en"><strong><a href="https://onnx.ai/" target="_blank" rel="noopener noreferrer">ONNX</a> &amp; <a href="https://onnxruntime.ai/" target="_blank" rel="noopener noreferrer">ONNX Runtime (ORT)</a>:</strong> ONNX (Open Neural Network Exchange) is an open format for neural network models, and ONNX Runtime is the lightweight C++ inference engine ALICE uses to execute <code>.onnx</code> models directly—so you do not need to install Python or PyTorch.</span>
+            <span class="lang-zh"><strong><a href="https://onnx.ai/" target="_blank" rel="noopener noreferrer">ONNX</a> 与 <a href="https://onnxruntime.ai/" target="_blank" rel="noopener noreferrer">ONNX Runtime（ORT）</a>：</strong>ONNX 是开放的神经网络模型格式，ONNX Runtime 是 ALICE 内置的轻量级 C++ 推理引擎，可直接执行 <code>.onnx</code> 模型权重，无需安装 Python、Conda 或 PyTorch。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong><a href="https://onnxruntime.ai/docs/execution-providers/" target="_blank" rel="noopener noreferrer">Execution Provider (EP)</a>:</strong> A pluggable hardware backend inside ONNX Runtime that dispatches model operators onto a specific accelerator (such as a GPU or NPU) instead of running them on the CPU. Different operating systems and GPU vendors expose different EPs.</span>
+            <span class="lang-zh"><strong><a href="https://onnxruntime.ai/docs/execution-providers/" target="_blank" rel="noopener noreferrer">执行提供程序（Execution Provider，简称 EP）</a>：</strong>ONNX Runtime 的可插拔硬件加速后端，用于把模型计算算子调度到显卡（GPU）或神经网络处理器（NPU）而非仅在 CPU 上计算。不同操作系统与芯片厂商对应不同的 EP。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong><a href="https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview" target="_blank" rel="noopener noreferrer">Windows ML</a> &amp; <a href="https://learn.microsoft.com/en-us/windows/ai/directml/dml" target="_blank" rel="noopener noreferrer">DirectML</a> (Windows):</strong> Windows ML is Microsoft's built-in Windows AI runtime layer that detects local GPUs/NPUs and manages certified vendor EPs on demand. DirectML runs on top of DirectX 12, giving ALICE out-of-the-box GPU acceleration across <strong>NVIDIA, AMD, and Intel</strong> graphics cards without installing CUDA.</span>
+            <span class="lang-zh"><strong><a href="https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview" target="_blank" rel="noopener noreferrer">Windows ML</a> 与 <a href="https://learn.microsoft.com/en-us/windows/ai/directml/dml" target="_blank" rel="noopener noreferrer">DirectML</a>（Windows）：</strong>Windows ML 是微软推出的本地 AI 推理调度层，能够识别本机显卡/NPU 并按需下载认证厂商 EP；DirectML 基于 DirectX 12 构建，因此能让 <strong>NVIDIA、AMD 与 Intel</strong> 显卡在 Windows 上开箱即用地参与推理，无需手动安装 CUDA。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Vendor Execution Providers (Windows Optional):</strong> Hardware-specific optimizing runtimes—such as <a href="https://developer.nvidia.com/tensorrt" target="_blank" rel="noopener noreferrer">NVIDIA TensorRT RTX</a>, <a href="https://www.intel.com/content/www/us/en/developer/tools/openvino-toolkit/overview.html" target="_blank" rel="noopener noreferrer">Intel OpenVINO</a>, AMD, or <a href="https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">Qualcomm QNN</a>—that compile model graphs specifically for your silicon and often outperform generic DirectML.</span>
+            <span class="lang-zh"><strong>厂商执行提供程序（Windows 可选优化）：</strong>针对特定芯片深度优化的专用后端，例如 <a href="https://developer.nvidia.com/tensorrt" target="_blank" rel="noopener noreferrer">NVIDIA TensorRT RTX</a>、<a href="https://www.intel.com/content/www/us/en/developer/tools/openvino-toolkit/overview.html" target="_blank" rel="noopener noreferrer">Intel OpenVINO</a>、AMD 及 <a href="https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">Qualcomm QNN</a>；它们可针对本机硬件编译优化计算图，在大型图库批处理中通常比通用 DirectML 更快。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong><a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer">CUDA</a> &amp; <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">ONNX Runtime CUDA EP</a> (Linux):</strong> NVIDIA's GPU compute platform and deep-learning library (<a href="https://developer.nvidia.com/cudnn" target="_blank" rel="noopener noreferrer">cuDNN</a>). On Linux, ALICE ships with a self-contained CPU runtime by default and lets you import a matching GPU C/C++ ONNX Runtime build to activate CUDA acceleration.</span>
+            <span class="lang-zh"><strong><a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer">CUDA</a> 与 <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">ONNX Runtime CUDA EP</a>（Linux）：</strong>NVIDIA 的 GPU 并行计算平台与深度学习加速库（<a href="https://developer.nvidia.com/cudnn" target="_blank" rel="noopener noreferrer">cuDNN</a>）。Linux 官方包默认内置开箱即用的 CPU 运行库，NVIDIA 显卡用户可按需导入匹配版本的 GPU C/C++ ONNX Runtime 启用 CUDA 加速。</span>
+          </li>
+        </ul>
+
+        <h3>
+          <span class="lang-en">Platform Overview &amp; Inference Modes</span>
+          <span class="lang-zh">平台加速方案与推理模式</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-en">Platform</span><span class="lang-zh">平台</span></th>
+                <th><span class="lang-en">Out-of-the-Box Default</span><span class="lang-zh">开箱默认后端</span></th>
+                <th><span class="lang-en">Optional Faster Upgrade</span><span class="lang-zh">可选进阶加速</span></th>
+                <th><span class="lang-en">Supported Hardware</span><span class="lang-zh">硬件覆盖范围</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Windows x64</strong></td>
+                <td><span class="lang-en"><strong>Windows ML + DirectML</strong> (bundled)</span><span class="lang-zh"><strong>Windows ML + DirectML</strong>（随包内置）</span></td>
+                <td><span class="lang-en">On-demand certified vendor EPs in Settings (e.g., NVIDIA TensorRT RTX)</span><span class="lang-zh">设置页按需安装认证厂商 EP（如 NVIDIA TensorRT RTX）</span></td>
+                <td><span class="lang-en">NVIDIA, AMD, Intel GPUs &amp; compatible NPUs (CPU fallback)</span><span class="lang-zh">NVIDIA / AMD / Intel 显卡及兼容 NPU（支持回退 CPU）</span></td>
+              </tr>
+              <tr>
+                <td><strong>Linux x64</strong></td>
+                <td><span class="lang-en"><strong>CPU</strong> (<code>onnxCpu</code>, bundled)</span><span class="lang-zh"><strong>CPU</strong>（<code>onnxCpu</code>，随包内置）</span></td>
+                <td><span class="lang-en">Import local GPU ONNX Runtime (<code>onnxCuda</code>) in Settings</span><span class="lang-zh">设置页导入本机 GPU 版 ONNX Runtime（<code>onnxCuda</code>）</span></td>
+                <td><span class="lang-en">Any x64 CPU; NVIDIA GPUs when CUDA runtime is imported</span><span class="lang-zh">任意 x64 CPU；导入 CUDA 运行库后支持 NVIDIA 显卡</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <ul>
           <li>
-            <span class="lang-en"><strong>Auto (Recommended):</strong> Selects the best available local accelerator (<strong>Windows ML</strong> on Windows, <strong>CUDA</strong> on Linux) and falls back cleanly to CPU when needed.</span>
-            <span class="lang-zh"><strong>自动（推荐）：</strong>优先使用当前设备与模型均支持的本地加速后端（Windows 优先 <strong>Windows ML</strong>，Linux 优先 <strong>CUDA</strong>），必要时自动回退至 CPU。</span>
+            <span class="lang-en"><strong>Auto Mode (Recommended):</strong> Automatically selects the best available accelerator (<strong>Windows ML</strong> on Windows, <strong>CUDA</strong> on Linux) and falls back cleanly to CPU if a GPU or model operator is unavailable.</span>
+            <span class="lang-zh"><strong>自动模式（推荐）：</strong>优先选用当前设备与模型均支持的本地加速后端（Windows 优先 <strong>Windows ML</strong>，Linux 优先 <strong>CUDA</strong>），不可用时自动平滑回退至 CPU，兼顾速度与稳定性。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Explicit Windows ML / CUDA:</strong> Strictly requires the selected GPU backend and surfaces an error immediately if unavailable rather than silently switching to CPU.</span>
-            <span class="lang-zh"><strong>显式选择 Windows ML / CUDA：</strong>严格要求使用所选 GPU 后端，不可用时直接报错，不静默回退 CPU。</span>
+            <span class="lang-en"><strong>Explicit Windows ML / CUDA Mode:</strong> Strictly requires the chosen GPU backend and surfaces an actionable error immediately instead of silently falling back to CPU—useful when benchmarking or troubleshooting GPU setup.</span>
+            <span class="lang-zh"><strong>显式指定 Windows ML / CUDA：</strong>严格要求使用所选 GPU 后端，如环境异常则直接报错而不静默回退 CPU，适合排查显卡环境或确认是否真正走 GPU 推理。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Isolated Worker &amp; Idle VRAM Release:</strong> Batch tagging and semantic indexing execute inside a dedicated <code>tagger_inference_worker</code> subprocess that exits automatically when idle to free GPU memory.</span>
-            <span class="lang-zh"><strong>独立子进程与显存自动释放：</strong>批量打标与语义索引均在独立 <code>tagger_inference_worker</code> 子进程中执行，任务空闲后自动退出并释放显存。</span>
+            <span class="lang-en"><strong>CPU Mode:</strong> Forces execution on CPU. Useful if your GPU is busy with games or creative apps, or if VRAM is tight on an older card.</span>
+            <span class="lang-zh"><strong>仅 CPU 模式：</strong>强制仅用 CPU 推理，适合显卡正在运行游戏/渲染任务或旧显卡显存紧张时使用。</span>
+          </li>
+          <li>
+            <span class="lang-en"><strong>Isolated Worker &amp; Automatic VRAM Release:</strong> Batch tagging and semantic indexing run inside a dedicated <code>tagger_inference_worker</code> subprocess rather than the UI process. If a driver or model fails, the gallery stays responsive; once inference finishes, the worker exits automatically after <strong>30 seconds of idle time</strong> to return 100% of allocated GPU VRAM to the OS.</span>
+            <span class="lang-zh"><strong>独立推理子进程与显存自动释放：</strong>所有批量打标与语义索引都在独立的 <code>tagger_inference_worker</code> 子进程中执行，既隔离驱动异常、避免界面卡顿，又会在任务空闲 <strong>30 秒后自动退出</strong>，把占用的 GPU 显存完整归还系统。</span>
           </li>
         </ul>
 
@@ -798,18 +852,29 @@
         </h3>
         <ol>
           <li>
-            <span class="lang-en">Install ALICE normally—no separate CUDA Toolkit or cuDNN installation is required. <strong>Windows ML + DirectML</strong> is bundled and accelerates NVIDIA, AMD, and Intel GPUs out of the box.</span>
-            <span class="lang-zh">正常安装并启动 ALICE，无需额外安装 CUDA Toolkit 或 cuDNN。安装包已内置 <strong>Windows ML + DirectML</strong>，NVIDIA / AMD / Intel 显卡开箱可用。</span>
+            <span class="lang-en">Install ALICE normally—no separate CUDA Toolkit or cuDNN installation is required. The installer bundles <code>Microsoft.Windows.AI.MachineLearning.dll</code>, <code>onnxruntime.dll</code>, and <code>DirectML.dll</code> locally so NVIDIA, AMD, and Intel GPUs accelerate out of the box.</span>
+            <span class="lang-zh">正常安装并启动 ALICE，无需额外安装 CUDA Toolkit 或 cuDNN。安装包已内置 <code>Microsoft.Windows.AI.MachineLearning.dll</code>、<code>onnxruntime.dll</code> 与 <code>DirectML.dll</code>，NVIDIA / AMD / Intel 显卡开箱即可使用 DirectML 加速。</span>
           </li>
           <li>
-            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong> to confirm your detected GPU and active execution provider.</span>
-            <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>，查看本机显卡与当前就绪的执行提供程序状态。</span>
+            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong> to confirm your detected GPU/NPU and ready Execution Providers.</span>
+            <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>，查看本机识别到的显卡/NPU 与当前就绪的执行提供程序状态。</span>
           </li>
           <li>
-            <span class="lang-en">If certified vendor Execution Providers (such as NVIDIA TensorRT RTX, AMD, Intel, or Qualcomm providers) are available for your hardware, click <strong>Install Hardware Acceleration Component</strong> to download them on demand in the background while continuing to browse. ALICE never silently downloads external providers at startup.</span>
-            <span class="lang-zh">若页面检测到适用于本机硬件的认证厂商优化组件（如 <code>NVIDIA TensorRT RTX</code> 及 AMD / Intel / Qualcomm 提供程序），可点击 <strong>安装厂商加速组件</strong> 在后台按需获取，期间可继续浏览图库。启动时不会静默下载任何外部组件。</span>
+            <span class="lang-en"><strong>Optional Vendor EP Upgrade:</strong> If Windows ML detects certified vendor acceleration packages for your hardware (such as NVIDIA TensorRT RTX, Intel OpenVINO, AMD, or Qualcomm QNN), click <strong>Install Hardware Acceleration Component</strong> to download and register them on demand in the background while you keep browsing. ALICE never silently downloads external providers at startup.</span>
+            <span class="lang-zh"><strong>可选安装厂商优化组件：</strong>若页面检测到适配本机硬件的认证厂商组件（如 NVIDIA TensorRT RTX、Intel OpenVINO、AMD 或 Qualcomm QNN），可点击 <strong>安装厂商加速组件</strong> 在后台按需下载并注册，期间可正常浏览图库。ALICE 启动时绝不会静默下载任何外部组件。</span>
           </li>
         </ol>
+
+        <div class="callout">
+          <p class="callout-title">
+            <span class="lang-en">First-Run Warmup &amp; Driver Tip</span>
+            <span class="lang-zh">首次推理预热与显卡驱动提示</span>
+          </p>
+          <p>
+            <span class="lang-en">The very first inference run after installing a new model or vendor Execution Provider (especially NVIDIA TensorRT RTX) may pause briefly while the EP compiles and caches an optimized execution plan for your GPU; subsequent runs reuse that cache and start much faster. Keeping your GPU driver reasonably up to date also helps avoid DirectML or TensorRT compatibility issues.</span>
+            <span class="lang-zh">新导入模型或刚启用厂商 EP（尤其是 NVIDIA TensorRT RTX）后的<strong>首次推理</strong>，可能会短暂停顿数十秒用于针对当前显卡编译并缓存计算图；后续推理将直接复用缓存并明显提速。同时建议保持显卡驱动为较新的稳定版本，以获得最佳 DirectML / TensorRT 兼容性。</span>
+          </p>
+        </div>
 
         <h3>
           <span class="lang-en">Linux x64 — CPU Default &amp; Optional NVIDIA CUDA Import</span>
@@ -817,12 +882,12 @@
         </h3>
         <ol>
           <li>
-            <span class="lang-en">Install the matching NVIDIA driver for your distribution and verify with <code>nvidia-smi</code>.</span>
-            <span class="lang-zh">安装与显卡及发行版匹配的 NVIDIA 驱动，并在终端运行 <code>nvidia-smi</code> 确认显卡可见。</span>
+            <span class="lang-en">Install the matching NVIDIA driver for your distribution and verify GPU visibility in a terminal with <code>nvidia-smi</code>.</span>
+            <span class="lang-zh">安装与显卡及发行版匹配的 NVIDIA 驱动，并在终端运行 <code>nvidia-smi</code> 确认系统能正常识别显卡与 CUDA 驱动版本。</span>
           </li>
           <li>
-            <span class="lang-en">Download the Linux x64 <strong>GPU C/C++ release</strong> of <a href="https://github.com/microsoft/onnxruntime/releases" target="_blank" rel="noopener noreferrer">ONNX Runtime</a> along with its matching system CUDA/cuDNN runtime libraries. Ensure the directory (or its <code>lib/</code> subdirectory) contains:</span>
-            <span class="lang-zh">从 <a href="https://github.com/microsoft/onnxruntime/releases" target="_blank" rel="noopener noreferrer">ONNX Runtime 官方发行页</a>下载 Linux x64 <strong>GPU C/C++ 发行包</strong>并安装对应版本的 CUDA/cuDNN 系统运行库。所选目录（或其 <code>lib/</code> 子目录）需包含：</span>
+            <span class="lang-en">Download the Linux x64 <strong>GPU C/C++ release</strong> of <a href="https://github.com/microsoft/onnxruntime/releases" target="_blank" rel="noopener noreferrer">ONNX Runtime</a> matching your system <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements" target="_blank" rel="noopener noreferrer">CUDA / cuDNN major versions</a>. Ensure the extracted directory (or its <code>lib/</code> subdirectory) contains:</span>
+            <span class="lang-zh">从 <a href="https://github.com/microsoft/onnxruntime/releases" target="_blank" rel="noopener noreferrer">ONNX Runtime 官方发行页</a>下载 Linux x64 <strong>GPU C/C++ 发行包</strong>，并按 <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements" target="_blank" rel="noopener noreferrer">CUDA EP 版本对应表</a>安装匹配的 CUDA / cuDNN 系统运行库。所选目录（或其 <code>lib/</code> 子目录）需包含以下三个共享库：</span>
           </li>
         </ol>
 
@@ -838,18 +903,22 @@ libonnxruntime_providers_cuda.so</code></pre>
 
         <ol start="3">
           <li>
-            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>. Click the one-click enable button if your system CUDA runtime was auto-detected (e.g., under <code>/opt/onnxruntime*</code>), or click <strong>Import Directory</strong> / <strong>Import Archive (.tar.gz / .zip)</strong>.</span>
+            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>. Click the one-click enable button if your system CUDA runtime was auto-detected (for example under <code>/opt/onnxruntime*</code>), or click <strong>Import Directory</strong> / <strong>Import Archive (.tar.gz / .zip)</strong>.</span>
             <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>：若已自动探测到本机 CUDA 运行库（如 <code>/opt/onnxruntime*</code>）可直接一键启用，否则点击 <strong>导入目录</strong> 或 <strong>导入压缩包（.tar.gz / .zip）</strong>。</span>
           </li>
           <li>
-            <span class="lang-en">After validation, ALICE stores the runtime under <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code> and hot-restarts the local backend immediately. You can switch back to <strong>Built-in CPU</strong> at any time.</span>
-            <span class="lang-zh">校验通过后，组件保存在 <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code>，本地后端自动热重启并立即启用 CUDA；需要时可随时一键切回「内置 CPU」。</span>
+            <span class="lang-en">After validation, ALICE copies the runtime into <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code> and hot-restarts the local backend immediately. You can switch back to <strong>Built-in CPU</strong> at any time without reinstalling ALICE.</span>
+            <span class="lang-zh">校验通过后，组件将保存在 <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code>，本地后端自动热重启并立即启用 CUDA；需要时可随时一键切回「内置 CPU」，无需重装软件。</span>
           </li>
         </ol>
 
+        <h3>
+          <span class="lang-en">Verify Which Backend Actually Ran</span>
+          <span class="lang-zh">如何确认实际生效的加速后端</span>
+        </h3>
         <p>
-          <span class="lang-en"><strong>Verify Active Backend:</strong> Run a small tagging or semantic indexing task, then check the <code>actual inference backend</code> field in <strong>Settings &rarr; Diagnostics</strong>.</span>
-          <span class="lang-zh"><strong>验证实际后端：</strong>对少量图片执行一次打标或语义索引后，在 <strong>设置 &rarr; 诊断</strong> 摘要中查看 <code>actual inference backend</code> 字段即可确认生效。</span>
+          <span class="lang-en">Run a small tagging or semantic indexing job (for example on 2–3 images), then open <strong>Settings &rarr; Diagnostics</strong> and check the <code>actual inference backend</code> field (such as <code>windowsMl</code>, <code>onnxDirectml</code>, <code>onnxCuda</code>, or <code>onnxCpu</code>) to verify the active hardware accelerator.</span>
+          <span class="lang-zh">对少量图片（例如 2～3 张）执行一次自动打标或语义索引后，打开 <strong>设置 &rarr; 诊断</strong>，查看摘要中的 <code>actual inference backend</code> 字段（如 <code>windowsMl</code>、<code>onnxDirectml</code>、<code>onnxCuda</code> 或 <code>onnxCpu</code>），即可确认本次推理实际命中的硬件后端。</span>
         </p>
       </section>
 

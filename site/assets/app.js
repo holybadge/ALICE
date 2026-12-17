@@ -413,11 +413,42 @@ function setupDocsNavigation() {
   if (statusResetBtn) statusResetBtn.addEventListener('click', resetSearch);
 }
 
+function setupDemos() {
+  const player = document.getElementById('demo-player');
+  if (!player) return;
+  const choices = [...document.querySelectorAll('.demo-list button')];
+  const url = new URL(location.href);
+
+  function select(choice) {
+    for (const button of choices) {
+      button.setAttribute('aria-pressed', String(button === choice));
+    }
+    player.setAttribute('aria-labelledby', choice.id);
+    player.poster = `./assets/demos/${choice.id}.jpg`;
+    player.src = `./assets/demos/${choice.id}.mp4`;
+  }
+
+  select(choices.find(button => button.id === url.searchParams.get('demo')) ?? choices[0]);
+  for (const button of choices) {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') !== 'true') select(button);
+      // Native controls remain available if inline playback is blocked.
+      player.play().catch(() => {});
+      const link = new URL(location.href);
+      link.searchParams.set('demo', button.id);
+      link.searchParams.set('lang', document.documentElement.dataset.lang);
+      link.hash = 'demos';
+      history.replaceState(null, '', link);
+    });
+  }
+}
+
 // Initialize on DOM ready
 function init() {
   applyTheme(detectInitialTheme(), false);
   applyLang(detectInitialLang(), false);
   setupControls();
+  setupDemos();
   setupQuickCommandBox();
   setupCodeBlocks();
   setupDocsNavigation();
