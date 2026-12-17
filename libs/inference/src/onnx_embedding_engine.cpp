@@ -1,8 +1,7 @@
 #include "tagger/inference/onnx_embedding_engine.hpp"
 
+#include "onnx_runtime_loader.hpp"
 #include "windows_ml_internal.hpp"
-
-#include <onnxruntime_cxx_api.h>
 
 #include <algorithm>
 #include <array>
@@ -341,6 +340,7 @@ class OnnxImageEmbeddingEngine::Impl {
   }
 
  private:
+  detail::OrtRuntimeGuard ortGuard_;
   Ort::Env env_;
   Ort::Session session_;
   std::string inputName_;
@@ -557,6 +557,7 @@ class OnnxTextEmbeddingEngine::Impl {
   }
 
  private:
+  detail::OrtRuntimeGuard ortGuard_;
   Ort::Env env_;
   Ort::Session session_;
   std::string inputIdsName_;

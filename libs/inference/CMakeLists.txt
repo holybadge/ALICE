@@ -22,6 +22,7 @@ target_link_libraries(tagger_inference
 add_library(tagger_inference_onnx STATIC
     src/onnx_embedding_engine.cpp
     src/onnx_engine.cpp
+    src/onnx_runtime_loader.cpp
     src/windows_ml.cpp
 )
 target_include_directories(tagger_inference_onnx
@@ -29,8 +30,24 @@ target_include_directories(tagger_inference_onnx
     PRIVATE ${ONNXRUNTIME_INCLUDE_DIRS})
 target_compile_features(tagger_inference_onnx PUBLIC cxx_std_20)
 target_link_libraries(tagger_inference_onnx
-    PUBLIC tagger_inference
-    PRIVATE "${ONNXRUNTIME_LIBRARY}")
+    PUBLIC tagger_inference)
+if(UNIX AND NOT APPLE)
+  # Load libonnxruntime.so.1 dynamically on Linux via dlopen/dlsym so ELF
+  # binaries do not pin an exact ORT symbol version (e.g. VERS_1.22.0) that
+  # rejects newer user-imported CUDA ONNX Runtime libraries (e.g. 1.23+, 1.27+).
+  target_compile_definitions(tagger_inference_onnx
+      PRIVATE ORT_API_MANUAL_INIT)
+  target_link_libraries(tagger_inference_onnx
+      PRIVATE ${CMAKE_DL_LIBS})
+  if(NOT EXISTS "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.so.1" AND
+     EXISTS "${ONNXRUNTIME_LIBRARY}")
+    target_compile_definitions(tagger_inference_onnx
+        PRIVATE TAGGER_ONNXRUNTIME_FALLBACK_LIBRARY="${ONNXRUNTIME_LIBRARY}")
+  endif()
+else()
+  target_link_libraries(tagger_inference_onnx
+      PRIVATE "${ONNXRUNTIME_LIBRARY}")
+endif()
 if(TAGGER_WINDOWS_ML_AVAILABLE)
   target_compile_definitions(tagger_inference_onnx
       PUBLIC TAGGER_ENABLE_WINDOWS_ML=1)

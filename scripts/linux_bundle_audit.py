@@ -115,6 +115,16 @@ def smoke_health(sidecar: Path, runtime_dir: Path) -> None:
         raise ValueError("sidecar health smoke returned invalid JSON") from error
     if not response.get("ok") or response.get("result", {}).get("status") != "ok":
         raise ValueError("sidecar health smoke did not report ok")
+    backends = response.get("result", {}).get("inferenceBackends", [])
+    if not any(
+        isinstance(item, dict)
+        and item.get("id") == "onnxCpu"
+        and item.get("available") is True
+        for item in backends
+    ):
+        raise ValueError(
+            "sidecar health smoke did not load the private ONNX Runtime CPU backend"
+        )
 
 
 def audit_binary(
@@ -148,8 +158,15 @@ def audit_binary(
             f"{role} has forbidden absolute loader paths: "
             + ", ".join(forbidden_paths)
         )
-    if "libonnxruntime.so.1" not in needed:
-        raise ValueError(f"{role} does not depend on libonnxruntime.so.1")
+    pinned_ort = sorted(
+        name for name in needed if name.startswith("libonnxruntime.so")
+    )
+    if pinned_ort:
+        raise ValueError(
+            f"{role} must load libonnxruntime.so.1 dynamically instead of linking "
+            f"an exact symbol-versioned DT_NEEDED dependency: "
+            + ", ".join(pinned_ort)
+        )
 
     environment = audit_environment(runtime_dir)
     resolved = parse_ldd(run_tool(("ldd", str(binary)), environment))
@@ -157,11 +174,6 @@ def audit_binary(
     if missing:
         raise ValueError(
             f"{role} has unresolved runtime dependencies: " + ", ".join(missing)
-        )
-    ort_path = resolved.get("libonnxruntime.so.1")
-    if ort_path is None or Path(ort_path).resolve().parent != runtime_dir.resolve():
-        raise ValueError(
-            f"{role} did not resolve libonnxruntime.so.1 from the private runtime"
         )
 
     dependencies = []
@@ -216,6 +228,27 @@ def audit(
     runtime_needed, runtime_search_paths = parse_dynamic_section(
         run_tool(("readelf", "-d", str(runtime)))
     )
+    runtime_resolved = parse_ldd(
+        run_tool(("ldd", str(runtime)), audit_environment(runtime_dir))
+    )
+    runtime_missing = sorted(
+        name for name, path in runtime_resolved.items() if path is None
+    )
+    if runtime_missing:
+        raise ValueError(
+            "private ONNX Runtime has unresolved dependencies: "
+            + ", ".join(runtime_missing)
+        )
+    for name, path in sorted(runtime_resolved.items()):
+        assert path is not None
+        resolved_path = Path(path).resolve()
+        if (
+            resolved_path.parent != runtime_dir.resolve()
+            and not str(resolved_path).startswith(SYSTEM_PREFIXES)
+        ):
+            raise ValueError(
+                f"private ONNX Runtime dependency resolves outside system roots: {name}"
+            )
     sidecar_summary, dependencies = audit_binary(
         sidecar, runtime_dir, "sidecar", runtime_needed, runtime_search_paths
     )

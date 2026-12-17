@@ -1,9 +1,8 @@
 #include "tagger/inference/onnx_engine.hpp"
 
+#include "onnx_runtime_loader.hpp"
 #include "tagger/inference/engine_registry.hpp"
 #include "windows_ml_internal.hpp"
-
-#include <onnxruntime_cxx_api.h>
 
 #include <algorithm>
 #include <array>
@@ -60,6 +59,7 @@ void appendCudaProvider(Ort::SessionOptions& sessionOptions,
 }  // namespace
 
 std::vector<InferenceBackendStatus> probeOnnxInferenceBackends() {
+  detail::ensureOnnxRuntimeApiInitialized();
   std::vector<InferenceBackendStatus> result;
   const auto providers = Ort::GetAvailableProviders();
 
@@ -345,6 +345,7 @@ class OnnxEngine::Impl {
     validateModelInfo(modelInfo_);
   }
 
+  detail::OrtRuntimeGuard ortGuard_;
   Ort::Env env_;
   Ort::SessionOptions sessionOptions_;
   Ort::Session session_;

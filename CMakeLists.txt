@@ -30,6 +30,9 @@ set(TAGGER_DESKTOP_ICON
 set(TAGGER_DIRECTORY_SCAN_FIXTURE "${TAGGER_DESKTOP_ICON}")
 
 include(cmake/Dependencies.cmake)
+if(UNIX AND NOT APPLE AND ONNXRUNTIME_LIB_DIR)
+  list(APPEND CMAKE_BUILD_RPATH "${ONNXRUNTIME_LIB_DIR}")
+endif()
 
 add_subdirectory(libs/core)
 add_subdirectory(libs/inference)

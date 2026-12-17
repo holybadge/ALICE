@@ -1,8 +1,12 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from scripts.linux_bundle_audit import (
     AUDIT_SYSTEM_LIBRARY_DIRS,
     FORBIDDEN_NEEDED_PREFIXES,
+    audit_binary,
     parse_dynamic_section,
     parse_ldd,
 )
@@ -41,6 +45,20 @@ libmissing.so.1 => not found
             dependencies["ld-linux-x86-64.so.2"],
             "/lib64/ld-linux-x86-64.so.2",
         )
+
+    def test_rejects_pinned_libonnxruntime_needed_entry(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / "tagger_local_backend"
+            binary.write_bytes(b"\x7fELF")
+            with patch(
+                "scripts.linux_bundle_audit.run_tool",
+                return_value=(
+                    " 0x0000000000000001 (NEEDED) Shared library: [libonnxruntime.so.1]\n"
+                ),
+            ):
+                with self.assertRaisesRegex(ValueError, "dynamically"):
+                    audit_binary(binary, root, "sidecar", [], [])
 
 
 if __name__ == "__main__":
