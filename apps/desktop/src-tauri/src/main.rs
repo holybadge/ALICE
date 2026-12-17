@@ -11,6 +11,7 @@ mod inference_runtime;
 mod native_viewer;
 mod native_viewer_host;
 mod tag_translations;
+mod update_check;
 #[cfg(target_os = "windows")]
 mod windows_startup;
 
@@ -26,9 +27,8 @@ use backend_process::{debug_cuda_runtime_library_dir_from_root, BackendEvent};
 use catalog_backup::{catalog_backup_create, catalog_backup_inspect, catalog_backup_restore};
 #[cfg(test)]
 use directory_watch::parse_watched_directories;
-use directory_watch::{DirectoryWatchState, WatchedDirectory};
+use directory_watch::{DirectoryWatchState, WatchedDirectoryStatus};
 use native_viewer_host::{native_preview_open, native_preview_theme, NativeViewerState};
-use notify::{RecursiveMode, Watcher};
 use serde_json::{Map, Value};
 use std::{
     path::PathBuf,
@@ -39,6 +39,7 @@ use tag_translations::{
     tag_translations_set_language, TagTranslationState,
 };
 use tauri::{AppHandle, Manager, State};
+use update_check::UpdateCheckResult;
 
 struct DataExchangeState {
     backend: BackendHandle,
@@ -98,42 +99,62 @@ async fn watch_directory(
     state: State<'_, DirectoryWatchState>,
     path: PathBuf,
     collection_id: Option<String>,
+) -> Result<WatchedDirectoryStatus, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.watch_directory(path, collection_id))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn list_watched_directories(
+    state: State<'_, DirectoryWatchState>,
+) -> Result<Vec<WatchedDirectoryStatus>, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.list_statuses())
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn unwatch_directory(
+    state: State<'_, DirectoryWatchState>,
+    path: PathBuf,
 ) -> Result<(), String> {
     let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.unwatch_directory(path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn set_watched_directory_paused(
+    state: State<'_, DirectoryWatchState>,
+    path: PathBuf,
+    paused: bool,
+) -> Result<WatchedDirectoryStatus, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.set_paused(path, paused))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn sync_watched_directory_now(
+    state: State<'_, DirectoryWatchState>,
+    path: PathBuf,
+) -> Result<WatchedDirectoryStatus, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.sync_now(path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn check_for_updates(app: AppHandle) -> Result<UpdateCheckResult, String> {
+    let current_version = app.package_info().version.to_string();
     tauri::async_runtime::spawn_blocking(move || {
-        let path = std::fs::canonicalize(path)
-            .map_err(|error| format!("failed to normalize watched directory: {error}"))?;
-        if !path.is_dir() {
-            return Err("watched path must be a directory".into());
-        }
-        if let Some(id) = collection_id.as_deref() {
-            uuid::Uuid::parse_str(id).map_err(|_| "watched collection ID is invalid")?;
-        }
-        let mut entries = state
-            .entries
-            .lock()
-            .map_err(|_| "directory watch registry is unavailable")?;
-        if let Some(existing) = entries.iter_mut().find(|entry| entry.path == path) {
-            existing.collection_id = collection_id;
-        } else {
-            if entries.len() >= 64 {
-                return Err("directory watch limit exceeded".into());
-            }
-            state
-                .watcher
-                .lock()
-                .map_err(|_| "directory watcher is unavailable")?
-                .watch(&path, RecursiveMode::Recursive)
-                .map_err(|error| format!("failed to watch directory: {error}"))?;
-            entries.push(WatchedDirectory {
-                path,
-                collection_id,
-            });
-        }
-        let bytes = serde_json::to_vec_pretty(&*entries)
-            .map_err(|error| format!("failed to encode watched directories: {error}"))?;
-        std::fs::write(&state.config_path, bytes)
-            .map_err(|error| format!("failed to persist watched directories: {error}"))
+        update_check::check_latest_release(&current_version)
     })
     .await
     .map_err(|error| error.to_string())?
@@ -400,9 +421,11 @@ fn main() {
                 )
                 .map_err(std::io::Error::other)?,
             ));
-            let watcher = DirectoryWatchState::new(
-                data_dir.join("watched-directories.json"), backend.clone(), app.handle().clone(),
-            ).map_err(std::io::Error::other)?;
+            let watcher = DirectoryWatchState::start(
+                data_dir.join("watched-directories.json"),
+                backend.clone(),
+            )
+            .map_err(std::io::Error::other)?;
             app.manage(BackendState {
                 handle: backend.clone(),
                 data_dir: data_dir.clone(),
@@ -429,6 +452,11 @@ fn main() {
             choose_collection_cover,
             restart_application,
             watch_directory,
+            list_watched_directories,
+            unwatch_directory,
+            set_watched_directory_paused,
+            sync_watched_directory_now,
+            check_for_updates,
             export_catalog_data,
             import_catalog_data,
             preview_catalog_import,
