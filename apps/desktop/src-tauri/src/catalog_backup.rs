@@ -8,6 +8,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::Arc,
+    time::Duration,
 };
 use tauri::{AppHandle, Emitter, State};
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
@@ -287,13 +288,65 @@ pub(crate) fn verify_or_extract_backup(
     })
 }
 
+fn sidecar_path(db_path: &Path, suffix: &str) -> PathBuf {
+    let mut os = db_path.as_os_str().to_os_string();
+    os.push(suffix);
+    PathBuf::from(os)
+}
+
 fn remove_wal_sidecars(db_path: &Path) {
     for suffix in ["-wal", "-shm"] {
-        let mut os = db_path.as_os_str().to_os_string();
-        os.push(suffix);
-        let sidecar = PathBuf::from(os);
-        let _ = std::fs::remove_file(sidecar);
+        let _ = std::fs::remove_file(sidecar_path(db_path, suffix));
     }
+}
+
+fn backup_sqlite_with_sidecars(live_db: &Path, rollback_db: &Path) -> Result<(), String> {
+    if !live_db.exists() {
+        return Ok(());
+    }
+    std::fs::copy(live_db, rollback_db)
+        .map_err(|error| format!("创建恢复前安全副本失败：{error}"))?;
+    for suffix in ["-wal", "-shm"] {
+        let src = sidecar_path(live_db, suffix);
+        if src.exists() {
+            let dst = sidecar_path(rollback_db, suffix);
+            std::fs::copy(&src, &dst)
+                .map_err(|error| format!("备份 SQLite 事务日志（{suffix}）失败：{error}"))?;
+        }
+    }
+    Ok(())
+}
+
+fn restore_sqlite_with_sidecars(rollback_db: &Path, live_db: &Path) -> Result<(), String> {
+    remove_wal_sidecars(live_db);
+    if !rollback_db.exists() {
+        return Err("恢复前安全副本不存在".into());
+    }
+    std::fs::copy(rollback_db, live_db)
+        .map_err(|error| format!("写回原数据库副本失败：{error}"))?;
+    for suffix in ["-wal", "-shm"] {
+        let src = sidecar_path(rollback_db, suffix);
+        if src.exists() {
+            let dst = sidecar_path(live_db, suffix);
+            std::fs::copy(&src, &dst)
+                .map_err(|error| format!("写回 SQLite 事务日志（{suffix}）失败：{error}"))?;
+        }
+    }
+    Ok(())
+}
+
+fn start_and_verify_backend(
+    app: &AppHandle,
+    sidecar: &Path,
+    live_db: &Path,
+    runtime_dir: Option<&Path>,
+) -> Result<BackendProcess, String> {
+    let backend = BackendProcess::start(app.clone(), sidecar, live_db, runtime_dir)?;
+    if let Err(verify_error) = backend.verify_catalog_ready(Duration::from_secs(15)) {
+        backend.graceful_stop(Duration::from_secs(3));
+        return Err(verify_error);
+    }
+    Ok(backend)
 }
 
 #[tauri::command]
@@ -350,89 +403,120 @@ pub(crate) async fn catalog_backup_restore(
     let data_dir = backend_state.data_dir.clone();
     let bundled_runtime = backend_state.bundled_runtime.clone();
     let handle = backend_state.handle.clone();
+    let restart_lock = Arc::clone(&backend_state.restart_lock);
     let runtime = Arc::clone(runtime_state.inner());
-    let _lock = backend_state
-        .restart_lock
-        .lock()
-        .map_err(|_| "后端重启锁不可用".to_string())?;
 
-    let staging_dir = tempfile::Builder::new()
-        .prefix(".catalog-restore-")
-        .tempdir_in(&data_dir)
-        .map_err(|error| format!("创建恢复暂存目录失败：{error}"))?;
-    let staged_db = staging_dir.path().join(DATABASE_ENTRY);
-    let info = verify_or_extract_backup(&source, Some(&staged_db))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _lock = restart_lock
+            .lock()
+            .map_err(|_| "后端重启锁不可用".to_string())?;
 
-    let live_db = data_dir.join(DATABASE_ENTRY);
-    let rollback_db = data_dir.join(format!(
-        "catalog.sqlite3.pre-restore-{}.bak",
-        chrono::Utc::now().timestamp_millis()
-    ));
+        // Extract and verify backup archive before stopping the running backend.
+        let staging_dir = tempfile::Builder::new()
+            .prefix(".catalog-restore-")
+            .tempdir_in(&data_dir)
+            .map_err(|error| format!("创建恢复暂存目录失败：{error}"))?;
+        let staged_db = staging_dir.path().join(DATABASE_ENTRY);
+        let info = verify_or_extract_backup(&source, Some(&staged_db))?;
 
-    // Stop active sidecar so SQLite closes WAL cleanly before file swap.
-    handle.stop();
-    if live_db.exists() {
-        std::fs::copy(&live_db, &rollback_db)
-            .map_err(|error| format!("创建恢复前安全副本失败：{error}"))?;
-    }
-    remove_wal_sidecars(&live_db);
-
-    if let Err(error) = std::fs::rename(&staged_db, &live_db)
-        .or_else(|_| std::fs::copy(&staged_db, &live_db).map(|_| ()))
-    {
-        if rollback_db.exists() {
-            let _ = std::fs::copy(&rollback_db, &live_db);
-        }
+        let live_db = data_dir.join(DATABASE_ENTRY);
+        let rollback_db = data_dir.join(format!(
+            "catalog.sqlite3.pre-restore-{}.bak",
+            chrono::Utc::now().timestamp_millis()
+        ));
         let runtime_dir = runtime.active_directory().or(bundled_runtime);
-        if let Ok(restored_old) = BackendProcess::start(
-            app.clone(),
-            &runtime.sidecar(),
-            &live_db,
-            runtime_dir.as_deref(),
-        ) {
-            let _ = handle.swap(Arc::new(restored_old));
-        }
-        return Err(format!("替换本地数据库失败：{error}"));
-    }
+        let sidecar = runtime.sidecar();
 
-    let runtime_dir = runtime.active_directory().or(bundled_runtime.clone());
-    match BackendProcess::start(
-        app.clone(),
-        &runtime.sidecar(),
-        &live_db,
-        runtime_dir.as_deref(),
-    ) {
-        Ok(new_backend) => {
-            let _ = handle.swap(Arc::new(new_backend));
-            let _ = app.emit(
-                "backend-event",
-                serde_json::json!({
-                    "v": 1,
-                    "event": "backend.restarted",
-                    "data": { "reason": "catalog.restored" }
-                }),
-            );
-            Ok(info)
-        }
-        Err(start_error) => {
-            // Roll back to pre-restore snapshot so the user's existing library stays intact.
-            remove_wal_sidecars(&live_db);
-            if rollback_db.exists() {
-                let _ = std::fs::copy(&rollback_db, &live_db);
+        let rollback_and_restart = |primary_error: String| -> String {
+            let file_restore = if rollback_db.exists() {
+                restore_sqlite_with_sidecars(&rollback_db, &live_db)
+            } else {
+                Ok(())
+            };
+            match file_restore {
+                Ok(()) => {
+                    match start_and_verify_backend(&app, &sidecar, &live_db, runtime_dir.as_deref()) {
+                        Ok(fallback) => {
+                            let _ = handle.swap(Arc::new(fallback));
+                            let _ = app.emit(
+                                "backend-event",
+                                serde_json::json!({
+                                    "v": 1,
+                                    "event": "backend.restarted",
+                                    "data": { "reason": "catalog.restore_rolled_back" }
+                                }),
+                            );
+                            format!("{primary_error}；已自动回滚并重新验证原库。")
+                        }
+                        Err(restart_error) => format!(
+                            "{primary_error}；原库文件已回滚，但服务重启验证失败（{restart_error}）。恢复前副本保留在：{}",
+                            rollback_db.display()
+                        ),
+                    }
+                }
+                Err(restore_error) => format!(
+                    "{primary_error}；自动回滚原库失败（{restore_error}）。恢复前安全副本保留在：{}",
+                    rollback_db.display()
+                ),
             }
-            if let Ok(fallback) = BackendProcess::start(
-                app.clone(),
-                &runtime.sidecar(),
-                &live_db,
-                runtime_dir.as_deref(),
-            ) {
-                let _ = handle.swap(Arc::new(fallback));
+        };
+
+        // First try to create a self-contained, integrity-checked SQLite rollback snapshot
+        // via VACUUM INTO while the backend is still running (captures any uncheckpointed WAL).
+        let mut rollback_from_vacuum = false;
+        if live_db.exists() {
+            if let Value::Object(backup_params) = json!({
+                "schemaVersion": 1,
+                "destination": rollback_db.to_string_lossy(),
+            }) {
+                if handle.request("catalog.backup", backup_params).is_ok() && rollback_db.exists() {
+                    rollback_from_vacuum = true;
+                } else {
+                    let _ = std::fs::remove_file(&rollback_db);
+                }
             }
-            Err(format!(
-                "恢复后的数据库启动失败，已自动回滚原库：{start_error}"
-            ))
         }
-    }
+
+        // Gracefully close stdin so SQLite checkpoints WAL and exits cleanly before swapping files.
+        handle.graceful_stop(Duration::from_secs(5));
+        if !rollback_from_vacuum {
+            if let Err(backup_error) = backup_sqlite_with_sidecars(&live_db, &rollback_db) {
+                if let Ok(restarted) =
+                    start_and_verify_backend(&app, &sidecar, &live_db, runtime_dir.as_deref())
+                {
+                    let _ = handle.swap(Arc::new(restarted));
+                }
+                return Err(backup_error);
+            }
+        }
+        remove_wal_sidecars(&live_db);
+
+        if let Err(error) = std::fs::rename(&staged_db, &live_db)
+            .or_else(|_| std::fs::copy(&staged_db, &live_db).map(|_| ()))
+        {
+            return Err(rollback_and_restart(format!("替换本地数据库失败：{error}")));
+        }
+
+        match start_and_verify_backend(&app, &sidecar, &live_db, runtime_dir.as_deref()) {
+            Ok(new_backend) => {
+                let _ = handle.swap(Arc::new(new_backend));
+                let _ = app.emit(
+                    "backend-event",
+                    serde_json::json!({
+                        "v": 1,
+                        "event": "backend.restarted",
+                        "data": { "reason": "catalog.restored" }
+                    }),
+                );
+                Ok(info)
+            }
+            Err(start_error) => Err(rollback_and_restart(format!(
+                "恢复后的数据库启动或校验失败：{start_error}"
+            ))),
+        }
+    })
+    .await
+    .map_err(|error| format!("恢复任务执行失败：{error}"))?
 }
 
 use serde_json::Value;
@@ -511,5 +595,28 @@ mod tests {
         assert!(verify_or_extract_backup(&tampered, None)
             .unwrap_err()
             .contains("SHA-256"));
+    }
+
+    #[test]
+    fn sqlite_rollback_preserves_and_restores_wal_and_shm_sidecars() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let live_db = root.path().join("catalog.sqlite3");
+        let live_wal = sidecar_path(&live_db, "-wal");
+        let live_shm = sidecar_path(&live_db, "-shm");
+        let rollback_db = root.path().join("catalog.sqlite3.pre-restore.bak");
+
+        std::fs::write(&live_db, b"main-db-v1").expect("write live db");
+        std::fs::write(&live_wal, b"wal-v1").expect("write wal");
+        std::fs::write(&live_shm, b"shm-v1").expect("write shm");
+
+        backup_sqlite_with_sidecars(&live_db, &rollback_db).expect("backup should succeed");
+        std::fs::write(&live_db, b"corrupt-db-v2").expect("overwrite live db");
+        remove_wal_sidecars(&live_db);
+        assert!(!live_wal.exists() && !live_shm.exists());
+
+        restore_sqlite_with_sidecars(&rollback_db, &live_db).expect("restore should succeed");
+        assert_eq!(std::fs::read(&live_db).unwrap(), b"main-db-v1");
+        assert_eq!(std::fs::read(&live_wal).unwrap(), b"wal-v1");
+        assert_eq!(std::fs::read(&live_shm).unwrap(), b"shm-v1");
     }
 }

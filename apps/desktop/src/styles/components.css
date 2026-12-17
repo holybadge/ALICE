@@ -508,6 +508,30 @@ button.icon-text svg {
   color: var(--ui-danger-text);
 }
 
+.destructive-file-samples {
+  margin: 10px 0 14px;
+  padding: 8px 10px;
+  list-style: none;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+  background: var(--ui-surface-sunken, rgba(0, 0, 0, 0.04));
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--ui-text-secondary, var(--ui-text-muted));
+}
+
+.destructive-file-samples li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destructive-file-samples-more {
+  color: var(--ui-text-muted);
+  font-style: italic;
+}
+
 .collection-dialog-form {
   display: grid;
   width: min(560px, calc(100vw - 40px));

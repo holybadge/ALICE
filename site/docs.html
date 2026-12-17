@@ -303,8 +303,8 @@
           <span class="lang-zh">3. 搜索、多维筛选与保存查询</span>
         </h3>
         <p>
-          <span class="lang-en">Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on macOS) or click the center search bar to open the query panel:</span>
-          <span class="lang-zh">按 <kbd>Ctrl</kbd>+<kbd>K</kbd>（macOS 为 <kbd>Cmd</kbd>+<kbd>K</kbd>）或点击顶部中央搜索栏展开查询面板：</span>
+          <span class="lang-en">Press <kbd>Ctrl</kbd>+<kbd>K</kbd> or click the center search bar to open the query panel:</span>
+          <span class="lang-zh">按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 或点击顶部中央搜索栏展开查询面板：</span>
         </p>
         <ul>
           <li>
@@ -320,8 +320,8 @@
             <span class="lang-zh"><strong>OKLab 主导色检索：</strong>展开 <strong>更多筛选条件</strong>，支持最多 6 个 OKLab 主导色组合筛选（多选时需同时包含所选颜色），并可按匹配颜色占比排序。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>More Dimensions &amp; Saved Queries:</strong> Filter by width/height range, aspect ratio, alpha channel, animated format, modified date, favorite/rating, and duplicate status, then save frequent combinations as <strong>Saved Queries</strong>.</span>
-            <span class="lang-zh"><strong>更多维度与保存查询：</strong>可组合宽高范围、画面比例、透明通道、动图、修改时间、收藏/评分与重复状态，并将常用组合存为 <strong>保存查询</strong>。</span>
+            <span class="lang-en"><strong>More Dimensions &amp; Saved Queries:</strong> Filter by width/height range, aspect ratio, alpha channel, animated format, modified date, and duplicate status, then save frequent combinations as <strong>Saved Queries</strong>.</span>
+            <span class="lang-zh"><strong>更多维度与保存查询：</strong>可组合宽高范围、画面比例、透明通道、动图、修改时间与重复状态，并将常用组合存为 <strong>保存查询</strong>。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Draft Workflow:</strong> Changes inside the filter panel stay as a draft if you close the panel—click <strong>Apply Query</strong> to activate them, or <strong>Discard Changes</strong> to restore the last applied query.</span>
@@ -459,7 +459,7 @@
             <span>bash</span>
             <button type="button" class="copy-btn">Copy</button>
           </div>
-          <pre><code>sudo apt install ./ALICE_&lt;version&gt;_amd64.deb</code></pre>
+          <pre><code>sudo dpkg -i ./ALICE_&lt;version&gt;_amd64.deb</code></pre>
         </div>
 
         <h3>
@@ -748,8 +748,8 @@
               <span class="lang-zh">.alicebackup — 整库一致性快照</span>
             </h4>
             <p>
-              <span class="lang-en">Open <strong>Settings &rarr; Full Backup &amp; Restore</strong> to create a consistent SQLite snapshot (via <code>VACUUM INTO</code>) with <code>backup-manifest.json</code> and SHA-256 verification. Captures all collections, tags, manual reviews, favorites, notes, duplicate decisions, and semantic embeddings. Restore previews metadata, keeps a safety copy of the current DB, hot-reloads the local service, and rolls back automatically if verification fails.</span>
-              <span class="lang-zh">打开 <strong>设置 &rarr; 整库备份与恢复</strong>，基于 SQLite <code>VACUUM INTO</code> 生成附带 <code>backup-manifest.json</code> 与 SHA-256 校验的一致性快照，完整备份图库、标签、人工审核、收藏备注、重复判定与语义向量。恢复前支持预览校验，自动留存当前数据库副本并热重载服务，校验失败时自动回滚，原图文件保持不动。</span>
+              <span class="lang-en">Open <strong>Settings &rarr; Full Backup &amp; Restore</strong> to create a consistent SQLite catalog snapshot (via <code>VACUUM INTO</code>) with <code>backup-manifest.json</code> and SHA-256 verification. Captures all collections, tags, manual reviews, favorites, notes, duplicate decisions, and semantic embeddings (original image files stay on disk and are not copied into the snapshot). Restore previews metadata, keeps a safety copy of the current DB, hot-reloads the local service, and rolls back automatically if verification fails.</span>
+              <span class="lang-zh">打开 <strong>设置 &rarr; 整库备份与恢复</strong>，基于 SQLite <code>VACUUM INTO</code> 生成附带 <code>backup-manifest.json</code> 与 SHA-256 校验的一致性图库快照，完整备份图库、标签、人工审核、收藏备注、重复判定与语义向量（仅备份索引数据库，不复制磁盘原图文件）。恢复前支持预览校验，自动留存当前数据库副本并热重载服务，校验失败时自动回滚，原图文件保持不动。</span>
             </p>
           </div>
         </div>

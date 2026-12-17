@@ -166,6 +166,20 @@ export default function TagEditor({
   const [rating, setRating] = useState<number | null>(image.rating);
   const [note, setNote] = useState(image.note);
   const persistedNoteRef = useRef(image.note);
+  const latestAttributesRef = useRef({
+    imageId: image.imageId,
+    favorite: image.favorite,
+    rating: image.rating,
+    note: image.note,
+  });
+  const onAttributesChangedRef = useRef(onAttributesChanged);
+  onAttributesChangedRef.current = onAttributesChanged;
+  latestAttributesRef.current = {
+    imageId: image.imageId,
+    favorite,
+    rating,
+    note,
+  };
   const [attributesBusy, setAttributesBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -225,6 +239,26 @@ export default function TagEditor({
     setNote((current) => current === previousNote ? image.note : current);
   }, [image.note]);
 
+  useEffect(() => () => {
+    const latest = latestAttributesRef.current;
+    if (latest.note === persistedNoteRef.current) return;
+    persistedNoteRef.current = latest.note;
+    void callBackend<ImageAttributesResponse>("images.attributes.update", {
+      schemaVersion: 1,
+      imageId: latest.imageId,
+      favorite: latest.favorite,
+      rating: latest.rating,
+      note: latest.note,
+      updatedAt: Date.now(),
+    }).then((saved) => {
+      onAttributesChangedRef.current(latest.imageId, {
+        favorite: saved.favorite,
+        rating: saved.rating,
+        note: saved.note,
+      });
+    }).catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     if (!tagContextMenu) return;
     const close = (event: Event) => {
@@ -283,6 +317,7 @@ export default function TagEditor({
         updatedAt: Date.now(),
       });
       const attributes = { favorite: saved.favorite, rating: saved.rating, note: saved.note };
+      persistedNoteRef.current = attributes.note;
       setFavorite(attributes.favorite);
       setRating(attributes.rating);
       setNote((current) => current === nextNote ? attributes.note : current);
@@ -448,7 +483,16 @@ export default function TagEditor({
       <details className="note-panel detail-bottom-panel" aria-label={t("备注")} open={preferences.notePanelExpanded} onToggle={(event) => setDesktopPreferences({ notePanelExpanded: event.currentTarget.open })}>
         <summary>{t("备注")}</summary>
         <div className="note-editor">
-          <textarea value={note} maxLength={4000} placeholder={t("添加备注")} aria-label={t("图片备注")} onChange={(event) => setNote(event.target.value)} />
+          <textarea
+            value={note}
+            maxLength={4000}
+            placeholder={t("添加备注")}
+            aria-label={t("图片备注")}
+            onChange={(event) => setNote(event.target.value)}
+            onBlur={() => {
+              if (note !== persistedNoteRef.current) void saveAttributes();
+            }}
+          />
           <button type="button" title={t("保存备注")} aria-label={t("保存备注")} disabled={attributesBusy || note === image.note} onClick={() => void saveAttributes()}><Save size={15} /></button>
         </div>
       </details>

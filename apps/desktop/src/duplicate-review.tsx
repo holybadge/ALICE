@@ -128,6 +128,7 @@ export default function DuplicateReview({
   const [clusterScopeCollectionOnly, setClusterScopeCollectionOnly] = useState(Boolean(selectedCollection));
   const [loadingClusters, setLoadingClusters] = useState(false);
   const [clusters, setClusters] = useState<SemanticClusterItem[] | null>(null);
+  const [clusterScopeTooLarge, setClusterScopeTooLarge] = useState(false);
   const [clusterThumbsTimedOut, setClusterThumbsTimedOut] = useState(false);
 
   const canDetect = selectedCount >= 2 && selectedCount <= 10000;
@@ -191,9 +192,11 @@ export default function DuplicateReview({
   const runClusters = useCallback(async () => {
     if (!activeModel || activeModel.imageCount === 0) {
       setClusters(null);
+      setClusterScopeTooLarge(false);
       return;
     }
     setLoadingClusters(true);
+    setClusterScopeTooLarge(false);
     try {
       const params: JsonObject = {
         schemaVersion: 1,
@@ -209,7 +212,13 @@ export default function DuplicateReview({
       const response = await callBackend<SemanticClustersResponse>("embeddings.clusters", params);
       setClusters(Array.isArray(response.clusters) ? response.clusters : []);
     } catch (reason) {
-      onError(reason instanceof Error ? reason.message : String(reason));
+      const message = reason instanceof Error ? reason.message : String(reason);
+      if (message.includes("cluster_scope_too_large")) {
+        setClusters(null);
+        setClusterScopeTooLarge(true);
+      } else {
+        onError(message);
+      }
     } finally {
       setLoadingClusters(false);
     }
@@ -485,6 +494,24 @@ export default function DuplicateReview({
                 <div className="semantic-empty-state">
                   <strong>{t("当前语义模型尚未建立索引")}</strong>
                   <p>{t("请在语义搜图中建立索引，完成后再查看语义相似组。")}</p>
+                </div>
+              ) : clusterScopeTooLarge ? (
+                <div className="semantic-empty-state">
+                  <strong>{t("当前范围图片数量超过实时聚类上限")}</strong>
+                  <p>
+                    {selectedCollection && !clusterScopeCollectionOnly
+                      ? t("为避免界面长时间卡顿，实时语义聚类限制单次最多扫描 8,000 张已索引图片。请勾选上方「仅限当前图库」缩小范围，或先进入目标图库再打开此窗口。")
+                      : t("为避免界面长时间卡顿，实时语义聚类限制单次最多扫描 8,000 张已索引图片。请在较小的图库内运行聚类，或改用「在画廊中找相似」逐张排查。")}
+                  </p>
+                  {selectedCollection && !clusterScopeCollectionOnly ? (
+                    <button
+                      type="button"
+                      className="secondary compact"
+                      onClick={() => setClusterScopeCollectionOnly(true)}
+                    >
+                      {t("切换为仅限当前图库")}
+                    </button>
+                  ) : null}
                 </div>
               ) : clusters && clusters.length === 0 ? (
                 <div className="semantic-empty-state">

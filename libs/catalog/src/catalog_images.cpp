@@ -274,6 +274,7 @@ CatalogDatabase::importDesktopImageAssets(
   const auto reuseSnapshots = findReusableDesktopImages(reusePaths);
   std::size_t reuseIndex = 0;
   std::unordered_set<std::string> refreshedPaths;
+  bool embeddingsInvalidated = false;
   std::vector<DesktopImageImportResult> results;
   results.reserve(images.size());
   for (const auto& image : images) {
@@ -328,7 +329,8 @@ CatalogDatabase::importDesktopImageAssets(
     refreshedPaths.insert(image.providerAssetId);
     Statement existing(
         connection_.get(),
-        "SELECT i.id,i.uuid FROM image_assets ia JOIN images i "
+        "SELECT i.id,i.uuid,i.file_size,i.modified_at,i.width,i.height,ia.file_identity "
+        "FROM image_assets ia JOIN images i "
         "ON i.id=ia.image_id WHERE ia.provider='desktop_path' "
         "AND ia.provider_asset_id=?");
     existing.bindText(1, image.providerAssetId);
@@ -336,9 +338,39 @@ CatalogDatabase::importDesktopImageAssets(
       DesktopImageImportResult result;
       result.imageId = sqlite3_column_int64(existing.get(), 0);
       result.imageUuid = std::string(columnText(existing.get(), 1));
+      std::optional<std::uint64_t> oldFileSize;
+      if (sqlite3_column_type(existing.get(), 2) != SQLITE_NULL) {
+        const auto rawSize = sqlite3_column_int64(existing.get(), 2);
+        if (rawSize >= 0) oldFileSize = static_cast<std::uint64_t>(rawSize);
+      }
+      std::optional<std::int64_t> oldModifiedAt;
+      if (sqlite3_column_type(existing.get(), 3) != SQLITE_NULL) {
+        oldModifiedAt = sqlite3_column_int64(existing.get(), 3);
+      }
+      std::optional<std::uint32_t> oldWidth;
+      if (sqlite3_column_type(existing.get(), 4) != SQLITE_NULL) {
+        const auto rawWidth = sqlite3_column_int64(existing.get(), 4);
+        if (rawWidth >= 0) oldWidth = static_cast<std::uint32_t>(rawWidth);
+      }
+      std::optional<std::uint32_t> oldHeight;
+      if (sqlite3_column_type(existing.get(), 5) != SQLITE_NULL) {
+        const auto rawHeight = sqlite3_column_int64(existing.get(), 5);
+        if (rawHeight >= 0) oldHeight = static_cast<std::uint32_t>(rawHeight);
+      }
+      std::optional<std::string> oldFileIdentity;
+      if (sqlite3_column_type(existing.get(), 6) != SQLITE_NULL) {
+        oldFileIdentity = std::string(columnText(existing.get(), 6));
+      }
       if (existing.step() != SQLITE_DONE) {
         fail(connection_.get(), "duplicate desktop asset identity");
       }
+      const bool contentChanged =
+          (oldFileIdentity && image.sourceAnalysisIdentity &&
+           *oldFileIdentity != *image.sourceAnalysisIdentity) ||
+          (oldFileSize != image.fileSize) ||
+          (oldModifiedAt != image.modifiedAt) ||
+          (oldWidth != image.width) ||
+          (oldHeight != image.height);
       Statement refresh(
           connection_.get(),
           "UPDATE images SET mime_type=?,file_size=?,width=?,height=?,modified_at=?,"
@@ -366,6 +398,32 @@ CatalogDatabase::importDesktopImageAssets(
       refresh.bindInteger(18, image.importedAt);
       refresh.bindInteger(19, result.imageId);
       if (refresh.step() != SQLITE_DONE) fail(connection_.get(), "failed to refresh imported image");
+      if (contentChanged) {
+        // File content at the same path was replaced: invalidate stale derived
+        // semantic vectors and fingerprints in the same transaction while
+        // preserving user-curated tags, favorites, ratings, notes, and collections.
+        Statement clearEmbeddings(
+            connection_.get(),
+            "DELETE FROM image_embeddings WHERE image_id=?");
+        clearEmbeddings.bindInteger(1, result.imageId);
+        if (clearEmbeddings.step() != SQLITE_DONE) {
+          fail(connection_.get(), "failed to invalidate stale image embeddings");
+        }
+        if (sqlite3_changes(connection_.get()) > 0) {
+          embeddingsInvalidated = true;
+        }
+        Statement clearFingerprint(
+            connection_.get(),
+            "UPDATE images SET exact_hash_algorithm=NULL,content_hash=NULL,"
+            "phash=NULL,dhash=NULL,center_phash=NULL,fingerprint_file_size=NULL,"
+            "fingerprint_modified_at=NULL,fingerprint_mean=NULL,"
+            "fingerprint_deviation=NULL,fingerprint_updated_at=NULL "
+            "WHERE id=?");
+        clearFingerprint.bindInteger(1, result.imageId);
+        if (clearFingerprint.step() != SQLITE_DONE) {
+          fail(connection_.get(), "failed to invalidate stale image fingerprint");
+        }
+      }
       if (image.sourceAnalysisIdentity || !image.dominantColors.empty()) {
         Statement clearSwatches(connection_.get(),
                                 "DELETE FROM image_color_swatches WHERE image_id=?");
@@ -428,6 +486,9 @@ CatalogDatabase::importDesktopImageAssets(
     results.push_back(std::move(result));
   }
   transaction.commit();
+  if (embeddingsInvalidated && semanticCache_) {
+    semanticCache_->invalidate();
+  }
   return results;
 }
 

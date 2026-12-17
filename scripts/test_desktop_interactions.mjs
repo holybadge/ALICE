@@ -1933,6 +1933,33 @@ try {
   assert(clusterCheck.clusterCalls >= 1 && clusterCheck.clusterCards >= 1, `semantic cluster check failed: ${JSON.stringify(clusterCheck)}`);
   await clickText(".semantic-cluster-card button", "在画廊中找相似");
   await waitUntil("!document.querySelector('.duplicate-review') && Boolean(document.querySelector('.search-result-banner'))", "jumping from semantic cluster to main gallery failed");
+
+  // P0-1 regression: select-all & invert inside result view stay scoped to result hits and physical delete shows scope + sample names.
+  await evaluate(`(() => {
+    const firstCheckbox = document.querySelector('.gallery-viewport .image-card .image-selector input');
+    if (!firstCheckbox) throw new Error('missing checkbox in semantic result view');
+    firstCheckbox.click();
+  })()`);
+  await waitUntil("document.querySelector('.selection-count-badge')?.textContent === '1 张'", "single selection in result view failed");
+  const resultHitCount = await evaluate("document.querySelectorAll('.gallery-viewport .image-card').length");
+  await click(".selection-toolbar button[aria-label='全选']");
+  await waitUntil(`document.querySelector('.selection-count-badge')?.textContent === '${resultHitCount} 张'`,
+    "select-all in result view leaked outside result hits");
+  await click(".selection-toolbar button[aria-label='反选']");
+  await waitUntil("!document.querySelector('.selection-count-badge')", "invert selection in result view did not clear to 0");
+  await evaluate(`(() => {
+    const firstCheckbox = document.querySelector('.gallery-viewport .image-card .image-selector input');
+    if (!firstCheckbox) throw new Error('missing checkbox for delete dialog check');
+    firstCheckbox.click();
+  })()`);
+  await waitUntil("document.querySelector('.selection-count-badge')?.textContent === '1 张'", "re-select in result view failed");
+  await click(".selection-toolbar button[aria-label='更多批量操作']");
+  await clickText(".selection-actions-menu button", "删除本地文件");
+  await waitUntil("Boolean(document.querySelector('.destructive-confirmation')) && document.querySelector('.destructive-confirmation')?.textContent.includes('当前语义搜索结果') && document.querySelectorAll('.destructive-file-samples li').length === 1",
+    "physical delete confirmation missing scope label or sample filename");
+  await clickText(".destructive-confirmation button", "取消");
+  await waitUntil("!document.querySelector('.destructive-confirmation')", "physical delete dialog did not cancel");
+
   await clickText('.search-result-banner button', '返回图库');
   await waitUntil("!document.querySelector('.search-result-banner')", "exiting search result banner failed");
 

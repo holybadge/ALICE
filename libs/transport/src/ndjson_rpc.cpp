@@ -343,6 +343,8 @@ std::string NdjsonRpcDispatcher::dispatchFrame(std::string_view line,
     } catch (const service::SeedNotIndexed&) {
       return errorResponse(responseId, "seed_not_indexed",
                            "reference image is not indexed for this model");
+    } catch (const catalog::SemanticClusterScopeTooLarge& error) {
+      return errorResponse(responseId, "cluster_scope_too_large", error.what());
     } catch (const std::domain_error& error) {
       if (std::string_view(error.what()) == "method_not_found") {
         return errorResponse(responseId, "method_not_found",

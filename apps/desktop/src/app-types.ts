@@ -302,6 +302,8 @@ export interface RemoveFromIndexResponse extends JsonObject {
 
 export interface PhysicalDeleteConfirmation {
   imageIds: string[];
+  scopeLabel: string;
+  sampleNames: string[];
 }
 
 export type CollectionTransferAction = "copy" | "move";

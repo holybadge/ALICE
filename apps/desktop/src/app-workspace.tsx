@@ -188,6 +188,7 @@ export default function AppWorkspace({
             onInstallModel={inference.installModel}
             indexingActive={Boolean(inference.activeEmbeddingJob)}
             onIndexCreated={() => void inference.refreshJobs()}
+            onSemanticModelsChanged={() => void unifiedSearch.loadModels()}
           />
         </Suspense>
       ) : (

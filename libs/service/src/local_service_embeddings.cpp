@@ -567,7 +567,7 @@ std::string LocalService::findSemanticClustersJson(
   requireObjectMembers(
       root,
       {"schemaVersion", "modelId", "modelRevision", "collectionId",
-       "minimumSimilarity", "maxGroupSize", "limit",
+       "minimumSimilarity", "maxGroupSize", "limit", "maxCandidateCount",
        "excludeExactDuplicates", "respectDuplicateExclusions"},
       {"schemaVersion", "modelId", "modelRevision"},
       "embeddings clusters request");
@@ -595,6 +595,10 @@ std::string LocalService::findSemanticClustersJson(
   if (root.isMember("limit")) {
     req.limit = static_cast<std::size_t>(
         requiredUnsigned(root, "limit", "embeddings clusters request"));
+  }
+  if (root.isMember("maxCandidateCount")) {
+    req.maxCandidateCount = static_cast<std::size_t>(
+        requiredUnsigned(root, "maxCandidateCount", "embeddings clusters request"));
   }
   if (root.isMember("excludeExactDuplicates")) {
     if (!root["excludeExactDuplicates"].isBool()) {

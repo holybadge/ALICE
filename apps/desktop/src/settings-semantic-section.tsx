@@ -32,6 +32,7 @@ interface Props {
   inferenceBackend: string;
   indexingActive: boolean;
   onIndexCreated: () => void;
+  onModelsChanged?: () => void;
 }
 
 const PRESET_OPTIONS = [
@@ -41,7 +42,7 @@ const PRESET_OPTIONS = [
   { value: "clip", label: "CLIP（英文 / 224px）" },
 ];
 
-export default function SettingsSemanticSection({ busy, inferenceBackend, indexingActive, onIndexCreated }: Props) {
+export default function SettingsSemanticSection({ busy, inferenceBackend, indexingActive, onIndexCreated, onModelsChanged }: Props) {
   const t = useUiText();
   const [models, setModels] = useState<EmbeddingModelEntry[]>([]);
   const [totalCatalogImages, setTotalCatalogImages] = useState(0);
@@ -84,6 +85,7 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
       const capability = installed.supportsTextSearch ? t("支持自然语言和以图搜图") : t("仅支持以图搜图");
       setStatusMessage(t("已导入 {0}，{1}。请在下方构建索引。", installed.displayName, capability));
       await loadModels();
+      onModelsChanged?.();
     } catch (reason) {
       setErrorMessage(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -126,6 +128,7 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
       setPendingDeleteKey(null);
       setStatusMessage(t("已清空 {0} 的向量索引（原图与标签不受影响）。", model.displayName || model.modelId));
       await loadModels();
+      onModelsChanged?.();
     } catch (reason) {
       setErrorMessage(reason instanceof Error ? reason.message : String(reason));
     } finally {

@@ -185,10 +185,10 @@ const parseHexColor = (value: string): number | undefined => {
 
 export const draftColors = (draft: FilterDraft): ColorFilter => {
   const colors = cloneColors(draft.colors ?? emptyColors());
-  // Upgrade saved legacy queries to the current conjunctive color model. The
-  // frontend no longer exposes OR/exclusion groups: every selected dominant
-  // color is required to be present.
-  colors.all.push(...colors.any, ...colors.none);
+  // Upgrade saved legacy queries to the current conjunctive color model.
+  // Legacy excluded colors ("none") are dropped rather than inverted into
+  // required ("all") matches.
+  colors.all.push(...colors.any);
   colors.any = [];
   colors.none = [];
   colors.all.push(...draft.colorBuckets.map((bucket) => ({ bucket })));

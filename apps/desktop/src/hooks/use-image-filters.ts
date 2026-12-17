@@ -111,10 +111,15 @@ export function useImageFilters({
     void resetImages(selectedCollectionRef.current, filters);
   };
 
-  const resetFilters = () => {
-    setFilterDraft({ ...defaultDraft, requiredTags: [], anyTags: [], excludedTags: [] });
+  const clearFiltersState = useCallback(() => {
+    setFilterDraft(cloneFilterDraft(defaultDraft));
     appliedFilterDraftRef.current = cloneFilterDraft(defaultDraft);
     appliedFiltersRef.current = defaultFilters;
+    setSelectedSavedQueryId("");
+  }, []);
+
+  const resetFilters = () => {
+    clearFiltersState();
     setError(null);
     void resetImages(selectedCollectionRef.current, defaultFilters);
   };
@@ -421,6 +426,7 @@ export function useImageFilters({
     refreshSavedQueries,
     applyFilters,
     applySort,
+    clearFiltersState,
     resetFilters,
     cancelFilterDraft,
     addTagFilter,

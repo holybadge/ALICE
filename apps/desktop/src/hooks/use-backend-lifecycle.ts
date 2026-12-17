@@ -18,6 +18,7 @@ interface UseBackendLifecycleArgs {
   refreshJobs: () => Promise<unknown>;
   refreshPendingThumbnails: () => void;
   resetImages: (collectionId: string | null, filters?: AppliedFilters) => Promise<void>;
+  onCatalogRestored?: () => Promise<void>;
   onImageAvailabilityChanged?: (imageId: string, availability: string) => void;
   setError: (message: string | null) => void;
   setNotice: (message: string) => void;
@@ -38,6 +39,7 @@ export function useBackendLifecycle({
   refreshJobs,
   refreshPendingThumbnails,
   resetImages,
+  onCatalogRestored,
   onImageAvailabilityChanged,
   setError,
   setNotice,
@@ -105,7 +107,11 @@ export function useBackendLifecycle({
       if (event.event === "backend.restarted") {
         const tasks: Array<Promise<unknown>> = [refreshHealth(), refreshModels(), refreshJobs()];
         if (event.data.reason === "catalog.restored") {
-          tasks.push(refreshCollections(), refreshSavedQueries(), resetImages(null));
+          if (onCatalogRestored) {
+            tasks.push(onCatalogRestored());
+          } else {
+            tasks.push(refreshCollections(), refreshSavedQueries(), resetImages(null));
+          }
         }
         void Promise.all(tasks).catch(() => undefined);
         return;
@@ -180,6 +186,8 @@ export function useBackendLifecycle({
     };
   }, [
     appliedFiltersRef,
+    onCatalogRestored,
+    onImageAvailabilityChanged,
     pendingModelRepositoryJob,
     refreshCollections,
     refreshHealth,

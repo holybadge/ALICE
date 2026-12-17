@@ -886,7 +886,29 @@ export default function BrowserPage(props: BrowserPageProps) {
               <div className="color-filter-presets">
                 <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumLightness: "", maximumLightness: "35" }))}>{t("暗色")}</button>
                 <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumLightness: "75", maximumLightness: "" }))}>{t("亮色")}</button>
-                <button type="button" className="secondary compact" disabled={colorGroups.reduce((n, [group]) => n + (filterDraft.colors?.[group].length ?? 0), 0) >= 24} onClick={() => onFilterDraftChange((current) => ({ ...current, minimumSaturation: "", maximumSaturation: "12", colors: { ...draftColors(current), all: [...draftColors(current).all.filter((term) => !("bucket" in term && term.bucket === 12)), { bucket: 12 }] }, colorBuckets: [], customColor: "" }))}>{t("黑白")}</button>
+                <button type="button" className="secondary compact" disabled={colorGroups.reduce((n, [group]) => n + (filterDraft.colors?.[group].length ?? 0), 0) >= 24} onClick={() => onFilterDraftChange((current) => {
+                  let baseColors = current.colors ?? { all: [], any: [], none: [] };
+                  try {
+                    baseColors = draftColors(current);
+                  } catch {
+                    baseColors = { all: [...(current.colors?.all ?? [])], any: [], none: [] };
+                  }
+                  const nextColors = {
+                    ...baseColors,
+                    all: [...baseColors.all.filter((term) => !("bucket" in term && term.bucket === 12)), { bucket: 12 }],
+                    any: [],
+                    none: [],
+                  };
+                  return {
+                    ...current,
+                    minimumSaturation: "",
+                    maximumSaturation: "12",
+                    colors: nextColors,
+                    colorBuckets: [],
+                    customColor: "",
+                    sortField: hasPositiveColors(nextColors) && !isColorSort(current.sortField) ? "colorWeight" : current.sortField,
+                  };
+                })}>{t("黑白")}</button>
                 <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumTransparentRatio: "1" }))}>{t("透明背景")}</button>
               </div>
               <div className="color-filter-ranges">
@@ -920,7 +942,7 @@ export default function BrowserPage(props: BrowserPageProps) {
         <div className="gallery-layout">
           <div className="selection-toolbar" aria-label={t("图片选择操作")}>
             {selectedImageIds.size === 0 ? (
-              <button type="button" className="secondary icon-text" disabled={batchBusy || images.length === 0} onClick={() => { if (inResultView) onSelectImages(images); else void onSelectAllQuery(); }}><CheckCheck size={16} />{t("全选")}</button>
+              <button type="button" className="secondary icon-text" disabled={batchBusy || images.length === 0} onClick={() => void onSelectAllQuery()}><CheckCheck size={16} />{t("全选")}</button>
             ) : <>
               <span className="selection-count-badge">{t("{0} 张", selectedImageIds.size)}</span>
               <button type="button" className="icon-button secondary" title={t("全选")} aria-label={t("全选")} disabled={batchBusy} onClick={() => void onSelectAllQuery()}><CheckCheck size={16} /></button>
@@ -969,7 +991,7 @@ export default function BrowserPage(props: BrowserPageProps) {
             onActivateImage={onActivateImage}
             onToggleSelection={onToggleImageSelection}
             onSelectImages={onSelectImages}
-            onSelectAll={() => { if (inResultView) onSelectImages(images); else void onSelectAllQuery(); }}
+            onSelectAll={() => void onSelectAllQuery()}
             onClearSelection={onClearImageSelection}
             onContextMenu={onOpenImageContextMenu}
             onPreviewImage={onOpenPreview}

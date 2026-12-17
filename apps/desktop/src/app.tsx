@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Sidebar from "./sidebar";
 import TitleBar from "./title-bar";
 import ResizeHandles from "./resize-handles";
@@ -128,9 +128,23 @@ export default function App() {
     setError,
   });
 
+  const inResultView = unifiedSearch.resultView !== "none";
+  const activeCollectionName =
+    collectionsState.collections.find((collection) => collection.id === session.selectedCollection)?.name ?? null;
+  const currentScopeLabel = unifiedSearch.resultView === "semantic"
+    ? "当前语义搜索结果"
+    : unifiedSearch.resultView === "fingerprint"
+      ? "当前相似图结果"
+      : activeCollectionName
+        ? `图库「${activeCollectionName}」`
+        : "全部图库";
+
   const actions = useImageActions({
     collections: collectionsState.collections,
-    images: unifiedSearch.resultView !== "none" ? unifiedSearch.resultImages : session.images,
+    images: inResultView ? unifiedSearch.resultImages : session.images,
+    inResultView,
+    scopeLabel: currentScopeLabel,
+    onRefreshActiveResult: unifiedSearch.refreshActiveResult,
     setImages: session.setImages,
     imagesRef: session.imagesRef,
     nextCursorRef: session.nextCursorRef,
@@ -201,6 +215,30 @@ export default function App() {
     setSelectionActionsExpanded,
   });
 
+  const prevResultViewForSelectionRef = useRef(unifiedSearch.resultView);
+  useEffect(() => {
+    if (prevResultViewForSelectionRef.current !== unifiedSearch.resultView) {
+      prevResultViewForSelectionRef.current = unifiedSearch.resultView;
+      actions.clearImageSelection();
+    }
+  }, [actions.clearImageSelection, unifiedSearch.resultView]);
+
+  const handleCatalogRestored = useCallback(async () => {
+    thumbnails.resetThumbnails();
+    actions.clearImageCatalogDetails();
+    unifiedSearch.clearResultView();
+    filters.clearFiltersState();
+    setFiltersExpanded(false);
+    setSelectionActionsExpanded(false);
+    setDuplicateReviewOpen(false);
+    await Promise.all([
+      collectionsState.refreshCollections(),
+      filters.refreshSavedQueries(),
+      session.resetAfterCatalogRestore(),
+      unifiedSearch.loadModels(),
+    ]);
+  }, [actions, collectionsState, filters, session, thumbnails, unifiedSearch]);
+
   useBackendLifecycle({
     selectedCollectionRef: session.selectedCollectionRef,
     appliedFiltersRef: filters.appliedFiltersRef,
@@ -216,6 +254,7 @@ export default function App() {
     refreshJobs: inference.refreshJobs,
     refreshPendingThumbnails: thumbnails.refreshPendingThumbnails,
     resetImages: session.resetImages,
+    onCatalogRestored: handleCatalogRestored,
     onImageAvailabilityChanged: actions.patchImageAvailability,
     setError,
     setNotice,

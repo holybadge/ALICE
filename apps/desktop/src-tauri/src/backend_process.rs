@@ -8,9 +8,12 @@ use std::{
     io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStdin, Command, Stdio},
-    sync::{mpsc, Arc, Condvar, Mutex, RwLock},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc, Arc, Condvar, Mutex, RwLock,
+    },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -55,7 +58,8 @@ pub(crate) struct BackendEvent {
 
 pub(crate) struct BackendProcess {
     child: Arc<Mutex<Child>>,
-    stdin: Mutex<ChildStdin>,
+    stdin: Mutex<Option<ChildStdin>>,
+    intentional_stop: Arc<AtomicBool>,
     pub(crate) requests: Arc<Mutex<BackendRequests>>,
     diagnostics: Arc<(Mutex<BackendDiagnostics>, Condvar)>,
 }
@@ -131,6 +135,7 @@ impl BackendProcess {
             .take()
             .ok_or("local backend stderr is unavailable")?;
         let child = Arc::new(Mutex::new(child));
+        let intentional_stop = Arc::new(AtomicBool::new(false));
         let requests = Arc::new(Mutex::new(BackendRequests::default()));
         let diagnostics = Arc::new((Mutex::new(BackendDiagnostics::default()), Condvar::new()));
         let stderr_diagnostics = Arc::clone(&diagnostics);
@@ -159,6 +164,7 @@ impl BackendProcess {
         let reader_requests = Arc::clone(&requests);
         let reader_diagnostics = Arc::clone(&diagnostics);
         let reader_child = Arc::clone(&child);
+        let reader_intentional_stop = Arc::clone(&intentional_stop);
         thread::Builder::new()
             .name("tagger-backend-reader".into())
             .spawn(move || {
@@ -166,11 +172,13 @@ impl BackendProcess {
                 let fail = |reason: &str| {
                     let message =
                         fail_backend(&reader_requests, &reader_diagnostics, &reader_child, reason);
-                    on_event(BackendEvent {
-                        v: PROTOCOL_VERSION,
-                        event: "backend.unavailable".into(),
-                        data: Map::from_iter([("message".into(), Value::String(message))]),
-                    });
+                    if !reader_intentional_stop.load(Ordering::SeqCst) {
+                        on_event(BackendEvent {
+                            v: PROTOCOL_VERSION,
+                            event: "backend.unavailable".into(),
+                            data: Map::from_iter([("message".into(), Value::String(message))]),
+                        });
+                    }
                 };
                 loop {
                     let mut line = String::new();
@@ -223,7 +231,8 @@ impl BackendProcess {
             .map_err(|error| format!("failed to start backend reader: {error}"))?;
         Ok(Self {
             child,
-            stdin: Mutex::new(stdin),
+            stdin: Mutex::new(Some(stdin)),
+            intentional_stop,
             requests,
             diagnostics,
         })
@@ -268,7 +277,10 @@ impl BackendProcess {
             .stdin
             .lock()
             .map_err(|_| "local backend input is unavailable".to_string())
-            .and_then(|mut stdin| {
+            .and_then(|mut stdin_guard| {
+                let stdin = stdin_guard
+                    .as_mut()
+                    .ok_or_else(|| "local backend stdin is closed".to_string())?;
                 stdin
                     .write_all(&encoded)
                     .and_then(|_| stdin.flush())
@@ -312,7 +324,62 @@ impl BackendProcess {
             error.code, error.message, error.retryable
         ))
     }
+    pub(crate) fn verify_catalog_ready(&self, timeout: Duration) -> Result<(), String> {
+        let health = self.request_with_timeout("health", Map::new(), Some(timeout))?;
+        let status = health
+            .get("status")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "local backend health response missing status".to_string())?;
+        if status != "ok" && status != "degraded" {
+            return Err(format!("local backend reported unhealthy status: {status}"));
+        }
+        if !health
+            .get("catalogSchemaVersion")
+            .and_then(Value::as_i64)
+            .is_some_and(|version| version >= 1)
+        {
+            return Err("local backend health response missing valid catalogSchemaVersion".into());
+        }
+        let collections =
+            self.request_with_timeout("collections.list", Map::new(), Some(timeout))?;
+        if !collections.get("collections").is_some_and(Value::is_array) {
+            return Err("local backend collections.list probe returned invalid payload".into());
+        }
+        Ok(())
+    }
+
+    /// Close stdin so the local backend exits its dispatch loop, flushes SQLite
+    /// WAL cleanly, and shuts down workers; falls back to force-kill after `timeout`.
+    pub(crate) fn graceful_stop(&self, timeout: Duration) -> bool {
+        self.intentional_stop.store(true, Ordering::SeqCst);
+        if let Ok(mut stdin_guard) = self.stdin.lock() {
+            drop(stdin_guard.take());
+        }
+        let deadline = Instant::now() + timeout;
+        loop {
+            if let Ok(mut child) = self.child.lock() {
+                match child.try_wait() {
+                    Ok(Some(_)) => return true,
+                    Ok(None) => {}
+                    Err(_) => break,
+                }
+            } else {
+                break;
+            }
+            if Instant::now() >= deadline {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        self.stop();
+        false
+    }
+
     pub(crate) fn stop(&self) {
+        self.intentional_stop.store(true, Ordering::SeqCst);
+        if let Ok(mut stdin_guard) = self.stdin.lock() {
+            drop(stdin_guard.take());
+        }
         if let Ok(mut child) = self.child.lock() {
             let _ = child.kill();
             let _ = child.wait();
@@ -396,6 +463,10 @@ impl BackendHandle {
         self.current().request(method, params)
     }
 
+    pub(crate) fn graceful_stop(&self, timeout: Duration) -> bool {
+        self.current().graceful_stop(timeout)
+    }
+
     pub(crate) fn stop(&self) {
         self.current().stop();
     }
@@ -405,7 +476,7 @@ pub(crate) struct BackendState {
     pub(crate) handle: BackendHandle,
     pub(crate) data_dir: PathBuf,
     pub(crate) bundled_runtime: Option<PathBuf>,
-    pub(crate) restart_lock: Mutex<()>,
+    pub(crate) restart_lock: Arc<Mutex<()>>,
 }
 
 pub(crate) fn allowed_methods() -> BTreeSet<&'static str> {
@@ -474,8 +545,9 @@ pub(crate) fn hot_restart_sidecar(
         .restart_lock
         .lock()
         .unwrap_or_else(|error| error.into_inner());
-    // Stop current sidecar first so SQLite locks, VRAM, and Windows DLL handles release cleanly.
-    backend_state.handle.stop();
+    // Gracefully stop current sidecar first so SQLite checkpoints WAL cleanly
+    // and releases file locks, VRAM, and Windows DLL handles.
+    backend_state.handle.graceful_stop(Duration::from_secs(5));
     runtime.prepare_startup();
     let runtime_library_dir = runtime
         .active_directory()

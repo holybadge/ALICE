@@ -263,6 +263,16 @@ export function useThumbnails({
     });
   }, [fetchThumbnails, setError]);
 
+  const resetThumbnails = useCallback(() => {
+    thumbnailProfileGeneration.current += 1;
+    thumbnailReads.current.clear();
+    thumbnailRequests.current.clear();
+    visibleImageIds.current = [];
+    semanticImageIds.current = [];
+    collectionCoverImageIds.current = [];
+    thumbnailStore.clear();
+  }, []);
+
   return {
     thumbnailProfile,
     setThumbnailProfile,
@@ -271,5 +281,6 @@ export function useThumbnails({
     watchCoverThumbnail,
     handleVisibleImages,
     refreshPendingThumbnails,
+    resetThumbnails,
   };
 }

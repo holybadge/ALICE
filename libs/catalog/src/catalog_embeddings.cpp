@@ -785,12 +785,48 @@ std::vector<SemanticCluster> CatalogDatabase::findSemanticNeighborClusters(
   if (request.limit == 0 || request.limit > 500) {
     throw std::invalid_argument("semantic cluster limit must be within [1, 500]");
   }
+  if (request.maxCandidateCount < 2 ||
+      request.maxCandidateCount > kMaxSemanticClusterCandidatesCap) {
+    throw std::invalid_argument(
+        "semantic cluster maxCandidateCount must be within [2, 10000]");
+  }
 
   std::optional<std::int64_t> collectionId;
   if (request.collectionUuid) {
     requireUuid(*request.collectionUuid, "semantic cluster collection UUID");
     collectionId =
         requireId(connection_.get(), "collections", *request.collectionUuid);
+  }
+
+  // Guard synchronous O(N^2 * D) clustering before loading vectors into memory
+  // so large libraries cannot stall the single-threaded RPC dispatch loop.
+  {
+    std::string countSql =
+        "SELECT COUNT(*) "
+        "FROM image_embeddings ie JOIN images i ON i.id=ie.image_id "
+        "WHERE ie.model_id=? AND ie.model_revision=? AND i.availability='available'";
+    if (collectionId) {
+      countSql += " AND EXISTS (SELECT 1 FROM collection_images ci "
+                  "WHERE ci.collection_id=? AND ci.image_id=i.id)";
+    }
+    Statement countStmt(connection_.get(), countSql.c_str());
+    int countBind = 1;
+    countStmt.bindText(countBind++, request.modelId);
+    countStmt.bindText(countBind++, request.modelRevision);
+    if (collectionId) {
+      countStmt.bindInteger(countBind++, *collectionId);
+    }
+    if (countStmt.step() == SQLITE_ROW) {
+      const auto candidateCount =
+          static_cast<std::size_t>(sqlite3_column_int64(countStmt.get(), 0));
+      if (candidateCount > request.maxCandidateCount) {
+        throw SemanticClusterScopeTooLarge(candidateCount,
+                                           request.maxCandidateCount);
+      }
+      if (candidateCount < 2) {
+        return {};
+      }
+    }
   }
 
   std::unordered_set<ImageIdPair, ImageIdPairHash> excludedPairs;
@@ -833,6 +869,10 @@ std::vector<SemanticCluster> CatalogDatabase::findSemanticNeighborClusters(
   std::size_t dimension = 0;
 
   while (statement.step() == SQLITE_ROW) {
+    if (items.size() >= request.maxCandidateCount) {
+      throw SemanticClusterScopeTooLarge(items.size() + 1,
+                                         request.maxCandidateCount);
+    }
     const auto rowDim =
         static_cast<std::size_t>(sqlite3_column_int64(statement.get(), 3));
     if (dimension == 0) {

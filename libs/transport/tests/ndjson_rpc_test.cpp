@@ -296,6 +296,37 @@ int main() {
                  "invalid_params");
     requireError(dispatcher, request(uuid(1010, 10), "images.deleteOriginals", "{}"),
                  "invalid_params");
+    // P0-4: embeddings.clusters maps SemanticClusterScopeTooLarge to cluster_scope_too_large
+    {
+      const std::string img2 = uuid(1011, 1);
+      const std::string img3 = uuid(1011, 2);
+      for (const auto& [id, assetId, p] : std::vector<std::tuple<std::string, std::string, std::string>>{
+               {img2, uuid(1011, 11), "/private/cluster-2.png"},
+               {img3, uuid(1011, 12), "/private/cluster-3.png"}}) {
+        tagger::catalog::NewImageAsset a;
+        a.imageUuid = id;
+        a.assetUuid = assetId;
+        a.providerAssetId = p;
+        a.normalizedPath = p;
+        a.displayName = "cluster.png";
+        a.normalizedName = "cluster.png";
+        a.importedAt = 101;
+        static_cast<void>(database.addDesktopImageAsset(a));
+      }
+      for (const auto& id : {imageId, img2, img3}) {
+        const auto upsert = parse(dispatcher.dispatchLine(request(
+            uuid(1011, 20), "embeddings.upsert",
+            "{\"schemaVersion\":1,\"items\":[{\"imageId\":\"" + id +
+                "\",\"modelId\":\"siglip2-test\",\"modelRevision\":\"r1\","
+                "\"quantization\":\"fp16\",\"vector\":[0.5,0.5,0.5,0.5]}]}")));
+        require(upsert["ok"].asBool(), "embeddings.upsert in rpc test failed");
+      }
+      requireError(
+          dispatcher,
+          request(uuid(1011, 30), "embeddings.clusters",
+                  R"({"schemaVersion":1,"modelId":"siglip2-test","modelRevision":"r1","maxCandidateCount":2})"),
+          "cluster_scope_too_large");
+    }
     requireError(dispatcher, "", "invalid_request", true);
     requireError(dispatcher, std::string(4097, 'x'), "frame_too_large", true);
 

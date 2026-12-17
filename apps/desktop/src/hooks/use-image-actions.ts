@@ -31,6 +31,9 @@ import type { GalleryImage } from "../virtual-gallery";
 export interface UseImageActionsParams {
   collections: Collection[];
   images: ImageSummary[];
+  inResultView: boolean;
+  scopeLabel: string;
+  onRefreshActiveResult?: () => void;
   setImages: Dispatch<SetStateAction<ImageSummary[]>>;
   imagesRef: MutableRefObject<ImageSummary[]>;
   nextCursorRef: MutableRefObject<string | null>;
@@ -59,6 +62,9 @@ export interface UseImageActionsParams {
 export function useImageActions({
   collections,
   images,
+  inResultView,
+  scopeLabel,
+  onRefreshActiveResult,
   setImages,
   imagesRef,
   nextCursorRef,
@@ -211,6 +217,12 @@ export function useImageActions({
 
   const selectAllQuery = useCallback(async () => {
     if (batchBusy) return;
+    if (inResultView) {
+      const known = new Set(images.map((image) => image.imageId));
+      setSelectedImageIds(known);
+      setSelectedImageDetails(Object.fromEntries(images.map((image) => [image.imageId, image])));
+      return;
+    }
     const scope = currentBrowserScopeRef.current;
     const generation = queryGeneration.current;
     setBatchBusy(true);
@@ -225,10 +237,16 @@ export function useImageActions({
     } finally {
       setBatchBusy(false);
     }
-  }, [batchBusy, currentBrowserScopeRef, loadAllQueryImages, queryGeneration, setBatchBusy, setError, setSelectedImageDetails, setSelectedImageIds]);
+  }, [batchBusy, currentBrowserScopeRef, images, inResultView, loadAllQueryImages, queryGeneration, setBatchBusy, setError, setSelectedImageDetails, setSelectedImageIds]);
 
   const invertQuerySelection = useCallback(async () => {
     if (batchBusy) return;
+    if (inResultView) {
+      const inverted = images.filter((image) => !selectedImageIds.has(image.imageId));
+      setSelectedImageIds(new Set(inverted.map((image) => image.imageId)));
+      setSelectedImageDetails(Object.fromEntries(inverted.map((image) => [image.imageId, image])));
+      return;
+    }
     const scope = currentBrowserScopeRef.current;
     const generation = queryGeneration.current;
     setBatchBusy(true);
@@ -243,7 +261,7 @@ export function useImageActions({
     } finally {
       setBatchBusy(false);
     }
-  }, [batchBusy, currentBrowserScopeRef, loadAllQueryImages, queryGeneration, selectedImageIds, setBatchBusy, setError, setSelectedImageDetails, setSelectedImageIds]);
+  }, [batchBusy, currentBrowserScopeRef, images, inResultView, loadAllQueryImages, queryGeneration, selectedImageIds, setBatchBusy, setError, setSelectedImageDetails, setSelectedImageIds]);
 
   const locateFocusedOrSelectedImage = useCallback(async () => {
     const target = selectedImage
@@ -251,6 +269,7 @@ export function useImageActions({
     if (!target) return;
     const token = ++locateSequenceRef.current;
     if (!images.some((image) => image.imageId === target.imageId)) {
+      if (inResultView) return;
       const scope = currentBrowserScopeRef.current;
       const generation = queryGeneration.current;
       const all = await loadAllQueryImages();
@@ -264,7 +283,7 @@ export function useImageActions({
       setNextCursor(null);
     }
     setLocateRequest({ imageId: target.imageId, token });
-  }, [currentBrowserScopeRef, images, loadAllQueryImages, nextCursorRef, queryGeneration, selectedImage, selectedImageDetails, selectedImageIds, setImages, setNextCursor]);
+  }, [currentBrowserScopeRef, images, inResultView, loadAllQueryImages, nextCursorRef, queryGeneration, selectedImage, selectedImageDetails, selectedImageIds, setImages, setNextCursor]);
 
   const removeImagesFromCollection = async (submittedIds: string[]) => {
     const collectionId = selectedCollectionRef.current;
@@ -304,7 +323,27 @@ export function useImageActions({
       setError("物理删除单批最多处理 100 张图片，请缩小选择范围。");
       return;
     }
-    setPhysicalDeleteConfirmation({ imageIds: submittedIds });
+    const nameLookup = new Map<string, string>();
+    for (const [id, detail] of Object.entries(selectedImageDetails)) {
+      nameLookup.set(id, detail.displayName);
+    }
+    for (const image of images) {
+      if (!nameLookup.has(image.imageId)) nameLookup.set(image.imageId, image.displayName);
+    }
+    for (const image of imagesRef.current) {
+      if (!nameLookup.has(image.imageId)) nameLookup.set(image.imageId, image.displayName);
+    }
+    if (selectedImage && !nameLookup.has(selectedImage.imageId)) {
+      nameLookup.set(selectedImage.imageId, selectedImage.displayName);
+    }
+    const sampleNames = submittedIds
+      .slice(0, 5)
+      .map((id) => nameLookup.get(id) ?? id);
+    setPhysicalDeleteConfirmation({
+      imageIds: submittedIds,
+      scopeLabel,
+      sampleNames,
+    });
   };
 
   const deleteSelectedOriginals = () => deleteOriginals([...selectedImageIds]);
@@ -335,6 +374,7 @@ export function useImageActions({
       setSelectedImageIds(new Set());
       setSelectedImageDetails({});
       await Promise.all([refreshCollections(), resetImages(selectedCollectionRef.current)]);
+      if (inResultView) onRefreshActiveResult?.();
       setNotice("已从索引删除 {0} 张图片；原文件保留原状。", removed);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -361,6 +401,7 @@ export function useImageActions({
         resetImages(selectedCollectionRef.current),
       ]);
       browserSessionsRef.current.clear();
+      if (inResultView) onRefreshActiveResult?.();
       if (response.complete) {
         setNotice("已永久删除 {0} 个原文件及其 catalog 记录。", response.deletedFileCount);
       } else {

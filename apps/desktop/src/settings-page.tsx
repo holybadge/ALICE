@@ -82,6 +82,7 @@ export default function SettingsPage({
   onInstallModel,
   indexingActive,
   onIndexCreated,
+  onSemanticModelsChanged,
 }: {
   colorScheme: ColorScheme;
   accentPalette: AccentPalette;
@@ -113,6 +114,7 @@ export default function SettingsPage({
   onInstallModel: () => Promise<void>;
   indexingActive: boolean;
   onIndexCreated: () => void;
+  onSemanticModelsChanged?: () => void;
 }) {
   const t = useUiText();
   const { uiLanguage } = useDesktopPreferences();
@@ -624,6 +626,7 @@ export default function SettingsPage({
             inferenceBackend={inferenceBackend}
             indexingActive={indexingActive}
             onIndexCreated={onIndexCreated}
+            onModelsChanged={onSemanticModelsChanged}
           />
         ) : null}
       </section>

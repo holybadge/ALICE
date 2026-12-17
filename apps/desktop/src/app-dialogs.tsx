@@ -295,10 +295,31 @@ export function PhysicalDeleteDialog({
   onConfirm: (imageIds: string[]) => void;
 }) {
   const t = useUiText();
+  const remainingCount = Math.max(0, confirmation.imageIds.length - confirmation.sampleNames.length);
   return (
     <Dialog className="destructive-confirmation" ariaLabel={t("永久删除本地文件")} alert busy={busy} onClose={onClose}>
       <h2>{t("永久删除文件")}</h2>
       <p>{t("确定永久删除 {0} 个本地文件？此操作无法撤销。", confirmation.imageIds.length)}</p>
+      <dl className="confirmation-details">
+        <div>
+          <dt>{t("操作范围")}</dt>
+          <dd>{t(confirmation.scopeLabel)}</dd>
+        </div>
+        <div>
+          <dt>{t("目标数量")}</dt>
+          <dd>{t("{0} 个文件", confirmation.imageIds.length)}</dd>
+        </div>
+      </dl>
+      {confirmation.sampleNames.length > 0 ? (
+        <ul className="destructive-file-samples" aria-label={t("待删除文件样例")}>
+          {confirmation.sampleNames.map((name, index) => (
+            <li key={`${index}-${name}`} title={name}>{name}</li>
+          ))}
+          {remainingCount > 0 ? (
+            <li className="destructive-file-samples-more">{t("… 以及另外 {0} 个文件", remainingCount)}</li>
+          ) : null}
+        </ul>
+      ) : null}
       <div className="modal-actions">
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("取消")}</button>
         <button type="button" className="danger" disabled={busy} onClick={() => onConfirm(confirmation.imageIds)}>{t("永久删除")}</button>

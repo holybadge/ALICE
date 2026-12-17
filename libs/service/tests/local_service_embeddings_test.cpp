@@ -169,6 +169,20 @@ int main() {
                   clusters["clusters"][0]["members"].size() == 2,
               "expected 1 semantic cluster with 2 members");
 
+      // L3 semantic clusters candidate cap protection
+      bool caughtScopeTooLarge = false;
+      try {
+        (void)service.findSemanticClustersJson(
+            "{\"schemaVersion\":1,\"modelId\":\"" + modelId +
+            "\",\"modelRevision\":\"" + rev +
+            "\",\"minimumSimilarity\":0.95,\"maxCandidateCount\":2}");
+      } catch (const tagger::catalog::SemanticClusterScopeTooLarge& err) {
+        caughtScopeTooLarge =
+            (err.candidateCount() == 4 && err.maxCandidateCount() == 2);
+      }
+      require(caughtScopeTooLarge,
+              "findSemanticClustersJson must enforce maxCandidateCount");
+
       // Delete model embeddings
       const auto deleted = parseJson(service.deleteModelEmbeddingsJson(
           "{\"schemaVersion\":1,\"modelId\":\"" + modelId +

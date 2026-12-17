@@ -236,9 +236,93 @@ int main() {
               "semantic cache did not invalidate after image deletion");
     }
 
+    // 3c. P0-4: Semantic clustering enforces maxCandidateCount before O(N^2) scan
+    {
+      SemanticClusterRequest cappedReq;
+      cappedReq.modelId = modelId;
+      cappedReq.modelRevision = rev;
+      cappedReq.minimumSimilarity = 0.90;
+      cappedReq.maxCandidateCount = 3;  // 5 images currently indexed
+      bool threwScopeTooLarge = false;
+      try {
+        static_cast<void>(db.findSemanticNeighborClusters(cappedReq));
+      } catch (const SemanticClusterScopeTooLarge& err) {
+        threwScopeTooLarge =
+            (err.candidateCount() == 5 && err.maxCandidateCount() == 3);
+      }
+      require(threwScopeTooLarge,
+              "findSemanticNeighborClusters must throw SemanticClusterScopeTooLarge when exceeding cap");
+
+      // Narrowing to colA (2 indexed images) succeeds under the same cap.
+      cappedReq.collectionUuid = colA;
+      const auto scopedClusters = db.findSemanticNeighborClusters(cappedReq);
+      static_cast<void>(scopedClusters);
+    }
+
+    // 3d. P0-3: Same-path overwrite invalidates stale embeddings & fingerprints
+    // while preserving user attributes, while unchanged re-import keeps embeddings.
+    {
+      // Attach user attributes + fingerprint to image 101 (forest-sunrise.png)
+      (void)db.updateImageUserAttributes(uuid(101), true, 5, "keep-my-note", 4100);
+      ImageFingerprint fp;
+      fp.imageUuid = uuid(101);
+      fp.exactHashAlgorithm = "sha256";
+      fp.contentHash.assign(32, 0xABU);
+      fp.perceptualHash = 0x123456789ABCDEF0ULL;
+      fp.differenceHash = 0x0FEDCBA987654321ULL;
+      fp.analysisVersion = 1;
+      fp.updatedAt = 4101;
+      db.updateImageFingerprint(fp);
+      require(db.findImageFingerprint(uuid(101)).has_value(),
+              "expected fingerprint before overwrite");
+
+      // Unchanged re-import at same path (same size/mtime/dims) keeps embedding & fingerprint
+      NewImageAsset unchanged = makeImage(1, "forest-sunrise.png", 1920, 1080, 3);
+      unchanged.imageUuid = uuid(901);
+      unchanged.assetUuid = uuid(902);
+      const auto unchangedRes = db.importDesktopImageAsset(unchanged, colA);
+      require(!unchangedRes.created && unchangedRes.imageUuid == uuid(101),
+              "unchanged re-import should reuse existing image");
+      require(db.findImageEmbedding(uuid(101), modelId, rev).has_value(),
+              "unchanged re-import must not invalidate embedding");
+      require(db.findImageFingerprint(uuid(101)).has_value(),
+              "unchanged re-import must not invalidate fingerprint");
+
+      // Overwrite at same path with changed fileSize & modifiedAt
+      NewImageAsset overwritten = makeImage(1, "forest-sunrise.png", 2560, 1440, 5);
+      overwritten.imageUuid = uuid(903);
+      overwritten.assetUuid = uuid(904);
+      overwritten.fileSize = 8192;
+      overwritten.modifiedAt = 9999;
+      const auto overwriteRes = db.importDesktopImageAsset(overwritten, colA);
+      require(!overwriteRes.created && overwriteRes.imageUuid == uuid(101),
+              "same-path overwrite should keep stable image UUID");
+      require(!db.findImageEmbedding(uuid(101), modelId, rev).has_value(),
+              "same-path overwrite must invalidate stale embedding");
+      require(!db.findImageFingerprint(uuid(101)).has_value(),
+              "same-path overwrite must invalidate stale fingerprint");
+
+      // SemanticIndexCache must reflect the invalidation immediately
+      SemanticSearchRequest afterOverwriteReq;
+      afterOverwriteReq.modelId = modelId;
+      afterOverwriteReq.modelRevision = rev;
+      afterOverwriteReq.queryVector = {0.95F, 0.30F, 0.05F, 0.02F};
+      afterOverwriteReq.limit = 10;
+      const auto afterOverwriteSearch = db.searchSemanticEmbeddings(afterOverwriteReq);
+      require(afterOverwriteSearch.totalIndexedCount == 4,
+              "semantic cache must drop overwritten image immediately");
+
+      // User attributes & collection membership must be preserved
+      const auto summaryAfter = db.findImageSummaries({uuid(101)});
+      require(summaryAfter.size() == 1 && summaryAfter[0].favorite &&
+                  summaryAfter[0].rating == 5 &&
+                  summaryAfter[0].note == "keep-my-note",
+              "same-path overwrite must preserve user favorite/rating/note");
+    }
+
     // 4. Delete embeddings for model
-    require(db.deleteImageEmbeddingsForModel(modelId, rev) == 5,
-            "expected 5 embeddings deleted");
+    require(db.deleteImageEmbeddingsForModel(modelId, rev) == 4,
+            "expected 4 embeddings deleted");
     require(db.listEmbeddingModels().empty(),
             "embedding models should be empty after delete");
     {

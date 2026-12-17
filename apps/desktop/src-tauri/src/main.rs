@@ -407,7 +407,7 @@ fn main() {
                 handle: backend.clone(),
                 data_dir: data_dir.clone(),
                 bundled_runtime,
-                restart_lock: Mutex::new(()),
+                restart_lock: Arc::new(Mutex::new(())),
             });
             app.manage(DataExchangeState {
                 backend,

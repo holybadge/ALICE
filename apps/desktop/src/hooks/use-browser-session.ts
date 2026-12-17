@@ -337,6 +337,16 @@ export function useBrowserSession({ desktopPreferences, setError }: UseBrowserSe
     if (session) session.scrollTop = scrollTop;
   }, []);
 
+  const resetAfterCatalogRestore = useCallback(async () => {
+    browserSessionsRef.current.clear();
+    currentBrowserScopeRef.current = "overview";
+    selectedCollectionRef.current = null;
+    lastGalleryRouteRef.current = { kind: "collections" };
+    setSelectedCollection(null);
+    setView("overview");
+    await resetImages(null, defaultFilters);
+  }, [resetImages]);
+
   return {
     view,
     setView,
@@ -382,6 +392,7 @@ export function useBrowserSession({ desktopPreferences, setError }: UseBrowserSe
     handleScrollToTop,
     handleScrollToTopHandled,
     resetImages,
+    resetAfterCatalogRestore,
     loadMoreImages,
     saveCurrentBrowserSession,
     chooseCollection,

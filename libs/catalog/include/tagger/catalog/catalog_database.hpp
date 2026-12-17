@@ -541,6 +541,34 @@ struct SemanticCluster {
   double averageSimilarity = 0.0;
 };
 
+inline constexpr std::size_t kDefaultMaxSemanticClusterCandidates = 4000;
+inline constexpr std::size_t kMaxSemanticClusterCandidatesCap = 10000;
+
+class SemanticClusterScopeTooLarge final : public std::runtime_error {
+ public:
+  SemanticClusterScopeTooLarge(std::size_t candidateCount,
+                               std::size_t maxCandidateCount)
+      : std::runtime_error(
+            "semantic clustering candidate count (" +
+            std::to_string(candidateCount) +
+            ") exceeds synchronous limit (" +
+            std::to_string(maxCandidateCount) +
+            "); filter to a smaller collection and try again"),
+        candidateCount_(candidateCount),
+        maxCandidateCount_(maxCandidateCount) {}
+
+  [[nodiscard]] std::size_t candidateCount() const noexcept {
+    return candidateCount_;
+  }
+  [[nodiscard]] std::size_t maxCandidateCount() const noexcept {
+    return maxCandidateCount_;
+  }
+
+ private:
+  std::size_t candidateCount_ = 0;
+  std::size_t maxCandidateCount_ = 0;
+};
+
 struct SemanticClusterRequest {
   std::string modelId;
   std::string modelRevision;
@@ -548,6 +576,7 @@ struct SemanticClusterRequest {
   double minimumSimilarity = 0.90;
   std::size_t maxGroupSize = 20;
   std::size_t limit = 100;
+  std::size_t maxCandidateCount = kDefaultMaxSemanticClusterCandidates;
   bool excludeExactDuplicates = true;
   bool respectDuplicateExclusions = true;
 };

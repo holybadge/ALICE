@@ -708,20 +708,25 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
     }
 
     const auto preprocessStart = std::chrono::steady_clock::now();
-    std::vector<std::string> validIds;
+    struct PreparedEmbeddingItem {
+      std::string imageId;
+      std::string sourceIdentity;
+    };
+    std::vector<PreparedEmbeddingItem> validItems;
     std::vector<inference::OwnedTensorInput> ownedTensors;
-    validIds.reserve(chunkIds.size());
+    validItems.reserve(chunkIds.size());
     ownedTensors.reserve(chunkIds.size());
     for (const auto& imageId : chunkIds) {
       try {
         const auto asset = database.findDesktopImageAsset(imageId);
-        if (!asset) {
-          throw std::runtime_error("image asset missing");
+        if (!asset || !desktopAssetMatchesCurrentFile(*asset)) {
+          throw std::runtime_error("image asset missing or changed after catalog import");
         }
+        const std::string expectedIdentity = desktopAssetSourceIdentity(*asset);
         const auto decoded = imageDecoder_.decodeFirstFrame(asset->normalizedPath);
         ownedTensors.push_back(inference::preprocessEmbeddingImage(
             decoded, *info.imageInput, package.manifest.preprocess));
-        validIds.push_back(imageId);
+        validItems.push_back({imageId, expectedIdentity});
       } catch (const std::exception&) {
         skippedFailedIds.insert(imageId);
         ++failedCount;
@@ -731,7 +736,7 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
     timing["preprocessingMilliseconds"] =
         timing["preprocessingMilliseconds"].asDouble() + elapsedMilliseconds(preprocessStart);
 
-    if (!validIds.empty()) {
+    if (!validItems.empty()) {
       std::vector<inference::TensorInput> views;
       views.reserve(ownedTensors.size());
       for (const auto& tensor : ownedTensors) {
@@ -739,28 +744,37 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
       }
 
       const auto inferStart = std::chrono::steady_clock::now();
-      std::vector<std::pair<std::string, inference::EmbeddingVector>> succeededVectors;
-      succeededVectors.reserve(validIds.size());
+      struct SucceededEmbeddingItem {
+        std::string imageId;
+        std::string sourceIdentity;
+        inference::EmbeddingVector vector;
+      };
+      std::vector<SucceededEmbeddingItem> succeededVectors;
+      succeededVectors.reserve(validItems.size());
       try {
         auto batchEmbeddings = opened.engine->embedImages(views);
-        if (batchEmbeddings.size() != validIds.size()) {
+        if (batchEmbeddings.size() != validItems.size()) {
           throw std::runtime_error("embedding batch output count mismatch");
         }
-        for (std::size_t idx = 0; idx < validIds.size(); ++idx) {
-          succeededVectors.emplace_back(validIds[idx], std::move(batchEmbeddings[idx]));
+        for (std::size_t idx = 0; idx < validItems.size(); ++idx) {
+          succeededVectors.push_back(
+              {validItems[idx].imageId, validItems[idx].sourceIdentity,
+               std::move(batchEmbeddings[idx])});
         }
       } catch (const std::exception&) {
         // Fallback to per-image inference so one bad item does not poison the batch.
-        for (std::size_t idx = 0; idx < validIds.size(); ++idx) {
+        for (std::size_t idx = 0; idx < validItems.size(); ++idx) {
           try {
             const std::array<inference::TensorInput, 1> single{views[idx]};
             auto singleOut = opened.engine->embedImages(single);
             if (singleOut.size() != 1) {
               throw std::runtime_error("singleton embedding output mismatch");
             }
-            succeededVectors.emplace_back(validIds[idx], std::move(singleOut.front()));
+            succeededVectors.push_back(
+                {validItems[idx].imageId, validItems[idx].sourceIdentity,
+                 std::move(singleOut.front())});
           } catch (const std::exception&) {
-            skippedFailedIds.insert(validIds[idx]);
+            skippedFailedIds.insert(validItems[idx].imageId);
             ++failedCount;
             ++completed;
           }
@@ -774,10 +788,20 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
         const std::int64_t now = nowMilliseconds();
         std::vector<catalog::ImageEmbeddingInput> batchInputs;
         batchInputs.reserve(succeededVectors.size());
-        for (const auto& [imageId, vector] : succeededVectors) {
-          auto encoded = inference::encodeEmbedding(vector, quantization);
+        for (const auto& item : succeededVectors) {
+          // Guard against same-path file overwrite while decoding/inferring:
+          // do not stamp stale vectors onto a replaced file.
+          const auto currentAsset = database.findDesktopImageAsset(item.imageId);
+          if (!currentAsset || !desktopAssetMatchesCurrentFile(*currentAsset) ||
+              desktopAssetSourceIdentity(*currentAsset) != item.sourceIdentity) {
+            skippedFailedIds.insert(item.imageId);
+            ++failedCount;
+            ++completed;
+            continue;
+          }
+          auto encoded = inference::encodeEmbedding(item.vector, quantization);
           catalog::ImageEmbeddingInput entry;
-          entry.imageUuid = imageId;
+          entry.imageUuid = item.imageId;
           entry.modelId = modelId;
           entry.modelRevision = modelRevision;
           entry.quantization = encoded.quantization;
@@ -788,11 +812,13 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
           entry.updatedAt = now;
           batchInputs.push_back(std::move(entry));
         }
-        static_cast<void>(database.upsertImageEmbeddings(batchInputs));
+        if (!batchInputs.empty()) {
+          static_cast<void>(database.upsertImageEmbeddings(batchInputs));
+          processedCount += batchInputs.size();
+          completed += batchInputs.size();
+        }
         timing["persistenceMilliseconds"] =
             timing["persistenceMilliseconds"].asDouble() + elapsedMilliseconds(persistStart);
-        processedCount += succeededVectors.size();
-        completed += succeededVectors.size();
       }
     }
 
