@@ -52,6 +52,7 @@ htmlcov/
 .env.local
 
 # Local agent/session artifacts
+/CONTEXT.md
 /HANDOFF.md
 /TEMP_HANDOFF.md
 /tests.txt

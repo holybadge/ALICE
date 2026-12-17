@@ -72,6 +72,7 @@ ALICE decouples its desktop shell, GPU viewer, local catalog service, and infere
 | [Windows Build Guide](docs/build-windows.md) | MSVC/vcpkg (`x64-windows-alice`), Windows ML NuGet staging, NSIS packaging |
 | [Testing & Verification](docs/testing.md) | CTest, Cargo tests, Python tests, CDP/WebKit UI tests, regression tooling |
 | [Licensing & Compliance](docs/licensing-and-compliance.md) | `GPL-3.0-only`, `WINDOWS-ML-EXCEPTION.txt` v1.1, dynamic FFmpeg, notices |
+| [Roadmap](docs/roadmap.md) | Product guardrails, milestone backbone (`0.2.2`–`0.5.0+`), and release quality gates |
 
 ### Building from Source
 

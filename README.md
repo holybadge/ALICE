@@ -72,6 +72,7 @@
 | [Windows 构建指南](docs/build-windows.md) | MSVC/vcpkg（`x64-windows-alice`）、Windows ML NuGet 暂存与 NSIS 打包 |
 | [测试与验证](docs/testing.md) | CTest、Cargo、Python、CDP/WebKit 界面测试与推理回归工具 |
 | [许可与合规](docs/licensing-and-compliance.md) | `GPL-3.0-only`、`WINDOWS-ML-EXCEPTION.txt` v1.1、动态 FFmpeg 与声明 |
+| [路线图](docs/roadmap.md) | 产品边界、阶段里程碑主干（`0.2.2`–`0.5.0+`）与发布质量门禁 |
 
 ### 从源码构建
 

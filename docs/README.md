@@ -17,6 +17,7 @@ For end-user installation, quick start, model import, and everyday usage in Engl
 | [Windows Build Guide](build-windows.md) | MSVC/vcpkg (`x64-windows-alice`), Windows ML NuGet staging, NSIS installer packaging, and code signing |
 | [Testing & Verification](testing.md) | Automated C++, Rust, Python, CDP/WebKit UI, Windows bundle, and inference regression suites |
 | [Licensing & Compliance](licensing-and-compliance.md) | `GPL-3.0-only`, `WINDOWS-ML-EXCEPTION.txt` v1.1, dynamic FFmpeg (LGPL-2.1-or-later), notices, and corresponding source |
+| [Roadmap](roadmap.md) | Product positioning, explicit non-goals, milestone backbone (`0.2.2`–`0.5.0+`), and release quality gates |
 
 ## SQLite Schema Migrations
 
