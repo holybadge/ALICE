@@ -177,6 +177,7 @@ export default function AppWorkspace({
             installingWindowsMl={inference.installingWindowsMl}
             busy={busy}
             models={inference.models}
+            collections={collectionsState.collections}
             diagnosticsReport={inference.diagnosticsReport}
             onColorSchemeChange={onColorSchemeChange}
             onAccentPaletteChange={onAccentPaletteChange}
@@ -266,6 +267,12 @@ export default function AppWorkspace({
           onCancelFilterDraft={filters.cancelFilterDraft}
           onWarning={onWarning}
           onAddTagFilter={filters.addTagFilter}
+          onApplyTagFilterImmediate={(tag, kind) => {
+            if (unifiedSearch.resultView !== "none") {
+              unifiedSearch.clearResultView();
+            }
+            filters.applyTagFilterImmediate(tag, kind);
+          }}
           onRemoveTagFilter={filters.removeTagFilter}
           onToggleSetFilter={filters.toggleSetFilter}
           onLoadSavedQuery={async () => {

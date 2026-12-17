@@ -141,6 +141,7 @@ export interface BrowserPageProps {
   onCancelFilterDraft: () => void;
   onWarning: (message: string) => void;
   onAddTagFilter: (tag: TagSearchItem, kind: TagFilterKind) => void;
+  onApplyTagFilterImmediate: (tag: TagSearchItem, kind: TagFilterKind) => void;
   onRemoveTagFilter: (tagId: string, kind: TagFilterKind) => void;
   onToggleSetFilter: (field: "availability" | "duplicateStatuses", value: string) => void;
   onLoadSavedQuery: () => Promise<void>;
@@ -252,6 +253,7 @@ export default function BrowserPage(props: BrowserPageProps) {
     onCancelFilterDraft,
     onWarning,
     onAddTagFilter,
+    onApplyTagFilterImmediate,
     onRemoveTagFilter,
     onToggleSetFilter,
     onLoadSavedQuery,
@@ -530,17 +532,39 @@ export default function BrowserPage(props: BrowserPageProps) {
                   <Search size={14} className="omni-input-icon" aria-hidden="true" />
                   <TagSearch
                     ariaLabel={t("筛选标签搜索")}
-                    placeholder={t("输入中英文标签加入筛选…")}
+                    placeholder={t("输入中英文标签，点击或按 Enter 立即筛选…")}
                     inline
                     floatingResults
                     disabled={!health}
                     closeOnAction={false}
                     onWarning={onWarning}
+                    onPrimarySelect={(tag) => onApplyTagFilterImmediate(tag, "required")}
                     renderActions={(tag) => (
                       <div className="tag-actions">
-                        <button type="button" className="tag-action-required" disabled={filterDraft.requiredTags.some((item) => item.tagId === tag.tagId)} onClick={() => onAddTagFilter(tag, "required")}>{t("全部")}</button>
-                        <button type="button" className="secondary tag-action-any" disabled={filterDraft.anyTags.some((item) => item.tagId === tag.tagId)} onClick={() => onAddTagFilter(tag, "any")}>{t("任一")}</button>
-                        <button type="button" className="secondary tag-action-excluded" disabled={filterDraft.excludedTags.some((item) => item.tagId === tag.tagId)} onClick={() => onAddTagFilter(tag, "excluded")}>{t("排除")}</button>
+                        <button
+                          type="button"
+                          className="tag-action-required"
+                          disabled={appliedFilters.requiredTagIds.includes(tag.tagId)}
+                          onClick={() => onApplyTagFilterImmediate(tag, "required")}
+                        >
+                          {t("包含")}
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary tag-action-any"
+                          disabled={appliedFilters.anyTagIds.includes(tag.tagId)}
+                          onClick={() => onApplyTagFilterImmediate(tag, "any")}
+                        >
+                          {t("任一")}
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary tag-action-excluded"
+                          disabled={appliedFilters.excludedTagIds.includes(tag.tagId)}
+                          onClick={() => onApplyTagFilterImmediate(tag, "excluded")}
+                        >
+                          {t("排除")}
+                        </button>
                       </div>
                     )}
                   />

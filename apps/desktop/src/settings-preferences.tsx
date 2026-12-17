@@ -15,8 +15,10 @@ import {
   resetCustomTagDictionaryFile,
   useTagTranslations,
 } from "./tag-translations";
+import SettingsWatchedDirectories from "./settings-watched-directories";
+import type { Collection } from "./app-types";
 
-export default function SettingsPreferences() {
+export default function SettingsPreferences({ collections }: { collections: Collection[] }) {
   const t = useUiText();
   const preferences = useDesktopPreferences();
   const locale = preferences.uiLanguage;
@@ -68,9 +70,8 @@ export default function SettingsPreferences() {
       <h2 id="browsing-settings-title">{t("浏览与导入")}</h2>
       <div className="setting-row">
         <span className="setting-icon"><Columns3 size={19} /></span>
-        <div className="setting-title">
+        <div className="setting-copy">
           <strong>{t("默认浏览布局")}</strong>
-          <SettingsHelp label={t("默认浏览布局说明")}>{t("首次打开图库时使用此布局。已打开的图库保留各自的布局。")}</SettingsHelp>
         </div>
         <div className="segmented" role="group" aria-label={t("默认浏览布局")}>
           {([["masonry", t("瀑布流")], ["grid", t("网格")], ["list", t("列表")]] as Array<[DefaultGalleryMode, string]>).map(([value, label]) => (
@@ -83,9 +84,8 @@ export default function SettingsPreferences() {
       </div>
       <div className="setting-row">
         <span className="setting-icon"><Languages size={19} /></span>
-        <div className="setting-title">
+        <div className="setting-copy">
           <strong>{t("标签显示语言")}</strong>
-          <SettingsHelp label={t("标签显示语言说明")}>{t("仅影响标签显示。存储与导出仍使用英文标准标签。")}</SettingsHelp>
         </div>
         <div className="segmented" role="group" aria-label={t("标签显示语言")}>
           {([["zh", t("中文优先")], ["bilingual", t("中英双语")], ["en", t("仅英文")]] as Array<[TagDisplayLanguage, string]>).map(([value, label]) => (
@@ -123,26 +123,25 @@ export default function SettingsPreferences() {
       </div>
       <div className="setting-row">
         <span className="setting-icon"><Gauge size={19} /></span>
-        <div className="setting-title">
+        <div className="setting-copy">
           <strong>{t("减少界面动画")}</strong>
-          <SettingsHelp label={t("减少界面动画说明")}>{t("减少界面过渡、按钮涟漪和滚动动画。系统的减少动态效果偏好始终优先。")}</SettingsHelp>
         </div>
-        <label className="setting-checkboxes" title={t("减少界面动画")}>
+        <label className="setting-checkboxes">
           <input type="checkbox" aria-label={t("减少界面动画")} checked={preferences.reducedMotion}
             onChange={(event) => setDesktopPreferences({ reducedMotion: event.target.checked })} />
         </label>
       </div>
       <div className="setting-row">
         <span className="setting-icon"><FolderSearch size={19} /></span>
-        <div className="setting-title">
+        <div className="setting-copy">
           <strong>{t("新导入目录自动监控")}</strong>
-          <SettingsHelp label={t("新导入目录自动监控说明")}>{t("关闭后新目录仅扫描一次，不再跟踪后续变化。已监控的目录不受影响。")}</SettingsHelp>
         </div>
-        <label className="setting-checkboxes" title={t("新导入目录自动监控")}>
+        <label className="setting-checkboxes">
           <input type="checkbox" aria-label={t("新导入目录自动监控")} checked={preferences.autoWatchDirectories}
             onChange={(event) => setDesktopPreferences({ autoWatchDirectories: event.target.checked })} />
         </label>
       </div>
+      <SettingsWatchedDirectories collections={collections} />
     </section>
   );
 }

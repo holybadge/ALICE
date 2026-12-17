@@ -112,6 +112,25 @@ declare global {
   }
 }
 let progress = { completed: 12, type: "inference", updatedAt: Date.now() };
+const watchedDirectories: Array<{
+  path: string;
+  collectionId: string | null;
+  paused: boolean;
+  exists: boolean;
+  pendingSync: boolean;
+  lastSyncedAt: number | null;
+  lastError: string | null;
+}> = [
+  {
+    path: "/fixture/watched-gallery",
+    collectionId: collections[0]?.id ?? null,
+    paused: false,
+    exists: true,
+    pendingSync: false,
+    lastSyncedAt: 1733500000000,
+    lastError: null,
+  },
+];
 window.__taggerHarness = {
   progress: (completed, type = "inference") => {
     progress = { completed, type, updatedAt: progress.updatedAt + 2000 };
@@ -240,9 +259,70 @@ mockIPC(async (command, args) => {
     window.__taggerHarness.lastClipboardText = String((args as { text?: unknown }).text ?? "");
     return null;
   }
+  if (command === "plugin:app|version") {
+    return "0.2.1";
+  }
+  if (command === "list_watched_directories") {
+    await recordRequest(command, {});
+    return watchedDirectories.map((item) => ({ ...item }));
+  }
   if (command === "watch_directory") {
     await recordRequest(command, args as Record<string, unknown>);
+    const path = String((args as { path?: unknown }).path ?? "/fixture/new-directory");
+    const collectionId = ((args as { collectionId?: string | null }).collectionId ?? null);
+    const existing = watchedDirectories.find((item) => item.path === path);
+    if (existing) {
+      existing.collectionId = collectionId;
+      existing.paused = false;
+      return { ...existing };
+    }
+    const created = {
+      path,
+      collectionId,
+      paused: false,
+      exists: true,
+      pendingSync: false,
+      lastSyncedAt: null,
+      lastError: null,
+    };
+    watchedDirectories.push(created);
+    return { ...created };
+  }
+  if (command === "unwatch_directory") {
+    await recordRequest(command, args as Record<string, unknown>);
+    const path = String((args as { path?: unknown }).path ?? "");
+    const idx = watchedDirectories.findIndex((item) => item.path === path);
+    if (idx >= 0) watchedDirectories.splice(idx, 1);
     return null;
+  }
+  if (command === "set_watched_directory_paused") {
+    await recordRequest(command, args as Record<string, unknown>);
+    const path = String((args as { path?: unknown }).path ?? "");
+    const paused = Boolean((args as { paused?: unknown }).paused);
+    const found = watchedDirectories.find((item) => item.path === path);
+    if (!found) throw new Error("directory is not currently watched");
+    found.paused = paused;
+    return { ...found };
+  }
+  if (command === "sync_watched_directory_now") {
+    await recordRequest(command, args as Record<string, unknown>);
+    const path = String((args as { path?: unknown }).path ?? "");
+    const found = watchedDirectories.find((item) => item.path === path);
+    if (!found) throw new Error("directory is not currently watched");
+    found.lastSyncedAt = Date.now();
+    return { ...found };
+  }
+  if (command === "check_for_updates") {
+    await recordRequest(command, {});
+    return {
+      currentVersion: "0.2.1",
+      latestVersion: "0.3.0",
+      updateAvailable: true,
+      releaseUrl: "https://github.com/holybadge/ALICE/releases/tag/v0.3.0",
+      releaseName: "ALICE 0.3.0",
+      publishedAt: "2026-12-20T00:00:00Z",
+      status: "update_available",
+    };
   }
   if (command === "plugin:dialog|open" || command === "plugin:dialog|save") {
     await recordRequest(command, args as Record<string, unknown>);

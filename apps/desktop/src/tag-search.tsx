@@ -11,6 +11,7 @@ interface Props {
   disabled?: boolean;
   placeholder?: string;
   renderActions: (tag: TagSearchItem) => ReactNode;
+  onPrimarySelect?: (tag: TagSearchItem) => void;
   floatingResults?: boolean;
   inline?: boolean;
   closeOnAction?: boolean;
@@ -28,6 +29,7 @@ export default function TagSearch({
   disabled = false,
   placeholder,
   renderActions,
+  onPrimarySelect,
   floatingResults = false,
   inline = false,
   closeOnAction = true,
@@ -201,9 +203,24 @@ export default function TagSearch({
     }, 240);
   };
 
+  const selectPrimary = useCallback((tag: TagSearchItem) => {
+    if (!onPrimarySelect) return;
+    onPrimarySelect(tag);
+    dismiss();
+    setQuery("");
+    setResults([]);
+    setSearched(false);
+    setError(null);
+    inputRef.current?.focus({ preventScroll: true });
+  }, [dismiss, onPrimarySelect]);
+
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (disabled || composing.current) return;
+    if (onPrimarySelect && resultsOpen && results.length > 0) {
+      selectPrimary(results[0]);
+      return;
+    }
     dismiss();
     setResultsOpen(true);
     void executeSearch(query, true);
@@ -251,16 +268,33 @@ export default function TagSearch({
                 : null;
               return (
                 <li key={tag.tagId}>
-                  <div className="tag-search-item-copy">
-                    <div className="tag-search-item-title">
-                      <strong title={hasDistinctTranslation ? `${primary} (${tag.name})` : tag.name}>{heading}</strong>
-                      {secondaryTag ? <code className="tag-raw-name">{secondaryTag}</code> : null}
+                  {onPrimarySelect ? (
+                    <button
+                      type="button"
+                      className="tag-search-item-primary"
+                      onClick={() => selectPrimary(tag)}
+                    >
+                      <div className="tag-search-item-title">
+                        <strong title={hasDistinctTranslation ? `${primary} (${tag.name})` : tag.name}>{heading}</strong>
+                        {secondaryTag ? <code className="tag-raw-name">{secondaryTag}</code> : null}
+                      </div>
+                      <div className="tag-search-item-meta">
+                        <span className="tag-search-category">{tagCategoryLabel(tag.category, t)}</span>
+                        <span className="tag-search-count">{tag.sourceCount.toLocaleString()}</span>
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="tag-search-item-copy">
+                      <div className="tag-search-item-title">
+                        <strong title={hasDistinctTranslation ? `${primary} (${tag.name})` : tag.name}>{heading}</strong>
+                        {secondaryTag ? <code className="tag-raw-name">{secondaryTag}</code> : null}
+                      </div>
+                      <div className="tag-search-item-meta">
+                        <span className="tag-search-category">{tagCategoryLabel(tag.category, t)}</span>
+                        <span className="tag-search-count">{tag.sourceCount.toLocaleString()}</span>
+                      </div>
                     </div>
-                    <div className="tag-search-item-meta">
-                      <span className="tag-search-category">{tagCategoryLabel(tag.category, t)}</span>
-                      <span className="tag-search-count">{tag.sourceCount.toLocaleString()}</span>
-                    </div>
-                  </div>
+                  )}
                   {renderActions(tag)}
                 </li>
               );

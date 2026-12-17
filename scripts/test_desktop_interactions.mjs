@@ -318,6 +318,16 @@ try {
     if (!button) throw new Error('control was not found: ' + ${JSON.stringify(text)});
     button.click();
   })()`);
+  const selectSearchMode = async (label) => {
+    await click(".omni-search .search-mode-trigger");
+    await waitUntil("Boolean(document.querySelector('.search-mode-menu'))", `search mode menu did not open for ${label}`);
+    await evaluate(`(() => {
+      const option = [...document.querySelectorAll('.search-mode-menu [role="menuitemradio"]')]
+        .find((item) => item.querySelector('strong')?.textContent?.trim() === ${JSON.stringify(label)});
+      if (!option) throw new Error('search mode option was not found: ' + ${JSON.stringify(label)});
+      option.click();
+    })()`);
+  };
   const setValue = (selector, value) => evaluate(`(() => {
     const input = document.querySelector(${JSON.stringify(selector)});
     const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -1127,7 +1137,7 @@ try {
   assert(await evaluate("document.activeElement === document.querySelector('[aria-label=\"编辑 图库 A\"]')"), "modal did not restore focus to its opener");
 
   await loadApp("tag-search-query-identity");
-  await clickText(".omni-search .search-modes button", "标签");
+  await selectSearchMode("标签");
   await setValue('input[aria-label="筛选标签搜索"]', "cat");
   await waitUntil("Boolean(document.querySelector('.search-results strong'))", "tag search fixture returned no results");
   await setValue('input[aria-label="筛选标签搜索"]', "dog");
@@ -1336,7 +1346,7 @@ try {
   await evaluate("document.querySelector('.advanced-filters').open = true");
   await assertHeaderAbove('.filters .filter-criteria-grid');
   await evaluate("document.querySelector('.filters').scrollTop = 0");
-  await clickText(".omni-search .search-modes button", "标签");
+  await selectSearchMode("标签");
   await setValue('input[aria-label="筛选标签搜索"]', 'cat');
   await waitUntil("Boolean(document.querySelector('.inline-tag-results-portal .search-results'))", "inline tag results did not open for stacking check");
   assert(await evaluate(`(() => {
@@ -1445,7 +1455,7 @@ try {
   await clickText('.tag-context-menu button', '复制标签');
   await waitUntil("window.__taggerHarness.lastClipboardText === 'hatsune_miku'", 'copy tag did not preserve canonical English tag name');
   await click('.query-console-trigger');
-  await clickText(".omni-search .search-modes button", "标签");
+  await selectSearchMode("标签");
   await setValue('input[aria-label="筛选标签搜索"]', '初音');
   await waitUntil("Boolean(document.querySelector('.inline-tag-results-portal .search-results strong'))", 'Chinese tag search returned no results');
   const chineseSearchCheck = await evaluate(`(() => {
@@ -1472,13 +1482,15 @@ try {
       && chineseSearchCheck.listOnTop,
     `Chinese alias search or footer stability failed: ${JSON.stringify(chineseSearchCheck)}`,
   );
-  await clickText('.search-results li:first-child button', '全部');
+  await clickText('.search-results li:first-child button', '包含');
   await waitUntil("document.querySelector('.selected-filter-tags')?.textContent.includes('初音未来')", 'selected filter chip did not display translated Chinese tag');
   await clickText('.sidebar button', '设置');
   await waitUntil("Boolean(document.querySelector('[aria-label=\"标签显示语言\"]'))", 'tag display language setting was not rendered');
   await clickText('[aria-label="标签显示语言"] button', '仅英文');
   await waitUntil("window.__taggerHarness.requests.some((item) => item.method === 'tag_translations_set_language' && item.params.language === 'en')", 'tag language switch did not sync to Rust host');
   await clickText('.sidebar button', '总览');
+  await waitUntil("Boolean(document.querySelector('.image-card .image-card-action'))", 'filtered image cards did not render');
+  await click('.image-card .image-card-action');
   await waitUntil("document.querySelector('.tag-editor')?.textContent.includes('hatsune_miku')", 'switching tag language to English did not update detail sidebar');
   await clickText('.sidebar button', '设置');
   await waitUntil(`Boolean(document.querySelector('[aria-label="标签显示语言"] button'))`, 'tag language controls did not remount');
@@ -1676,7 +1688,7 @@ try {
   //    inference progress bar with EP/hardware model, and power_lines translation.
   await loadApp("filter-results-below-click");
   await click('.query-console-trigger');
-  await clickText(".omni-search .search-modes button", "标签");
+  await selectSearchMode("标签");
   await waitUntil("Boolean(document.querySelector('.filters.expanded'))", 'filters panel did not open');
   const emptyFiltersHeight = await evaluate("document.querySelector('.filters').offsetHeight");
   await setValue('input[aria-label="筛选标签搜索"]', 'cat');
@@ -1695,15 +1707,13 @@ try {
   assert(await evaluate("Boolean(document.querySelector('.filters.expanded')) && !document.querySelector('.inline-tag-results-portal')"), 'late tag response reopened candidates or closed filters');
   await setValue('input[aria-label="筛选标签搜索"]', 'cat');
   await waitUntil("Boolean(document.querySelector('.inline-tag-results-portal .search-results li'))", 'editing did not reopen candidates');
+  const queriesBeforeTagClick = await evaluate("window.__taggerHarness.requests.filter((item) => item.method === 'images.query').length");
   await pointerClick('.inline-tag-results-portal .search-results li:first-child button.tag-action-required', true);
-  await waitUntil("document.querySelectorAll('.selected-filter-tags .tag-chip').length === 1 && Boolean(document.querySelector('.inline-tag-results-portal .search-results li'))", 'adding tag filter closed results or failed');
+  await waitUntil(`document.querySelectorAll('.selected-filter-tags .tag-chip').length === 1 && Boolean(document.querySelector('.inline-tag-results-portal .search-results li')) && window.__taggerHarness.requests.filter((item) => item.method === 'images.query').length > ${queriesBeforeTagClick}`, 'adding tag filter from omni-search did not apply immediately or closed results');
   await key('Escape');
   await waitUntil("Boolean(document.querySelector('.filters.expanded')) && !document.querySelector('.inline-tag-results-portal .search-results')", 'Escape should close only the floating result list');
   await pointerClick('.saved-query-panel > summary', true);
   await waitUntil("Boolean(document.querySelector('.saved-query-panel')?.open)", 'saved queries did not open after dismissing results');
-  const queriesBeforeApply = await evaluate("window.__taggerHarness.requests.filter((item) => item.method === 'images.query').length");
-  await pointerClick('.filter-actions button:last-child', true);
-  await waitUntil(`window.__taggerHarness.requests.filter((item) => item.method === 'images.query').length > ${queriesBeforeApply} && Boolean(document.querySelector('.filters.expanded'))`, 'applying tag filters failed');
   await pointerClick('.filter-actions button:first-child', true);
   await waitUntil("Boolean(document.querySelector('.filters.expanded')) && document.querySelectorAll('.selected-filter-tags .tag-chip').length === 0", 'resetting filters failed');
   await pointerClick('.filter-actions button:first-child', true);
@@ -1806,12 +1816,33 @@ try {
   await loadApp('unified-search');
   await setValue('input[name="filter-filename"]', 'keep-draft');
   await click('.query-console-trigger');
-  await clickText('.omni-search .search-modes button', '标签');
+  await selectSearchMode('标签');
   await waitUntil(`document.activeElement.name === 'tag-query' && document.querySelector('.selected-filter-tags').textContent.includes('keep-draft')`, 'tag mode lost the filename condition or focus');
-  await clickText('.omni-search .search-modes button', '语义');
+  await selectSearchMode('语义');
   await waitUntil("document.activeElement.matches('.semantic-text-input')", 'semantic mode did not focus unified semantic input');
-  await clickText('.omni-search .search-modes button', '文件名');
+  await selectSearchMode('文件名');
   await waitUntil(`document.activeElement.name === 'filter-filename' && document.activeElement.value === 'keep-draft'`, 'returning to filename mode lost filter draft');
+
+  // Phase 1 Slice 1: One-step tag search (primary click + Enter apply), Settings watched directories, About update check, and declutter.
+  await selectSearchMode('标签');
+  await setValue('input[aria-label="筛选标签搜索"]', 'cat');
+  await waitUntil("Boolean(document.querySelector('.inline-tag-results-portal .tag-search-item-primary'))", 'primary clickable tag candidate row did not render');
+  const queriesBeforePrimary = await evaluate("window.__taggerHarness.requests.filter((item) => item.method === 'images.query').length");
+  await pointerClick('.inline-tag-results-portal .tag-search-item-primary', true);
+  await waitUntil(`window.__taggerHarness.requests.filter((item) => item.method === 'images.query').length > ${queriesBeforePrimary} && !document.querySelector('.inline-tag-results-portal')`, 'clicking primary tag row did not immediately apply and dismiss');
+  assert(await evaluate("window.__taggerHarness.requests.findLast((item) => item.method === 'images.query')?.params?.query?.tags?.all?.length === 1"), 'primary tag click did not send tags.all immediately');
+
+  await clickText('.sidebar button', '设置');
+  await waitUntil("Boolean(document.querySelector('.watched-dir-item')) && Boolean(document.querySelector('.about-settings'))", 'Settings watched directories or About section did not render');
+  assert(await evaluate("document.querySelectorAll('.settings-help[aria-label=\"默认浏览布局说明\"], .settings-help[aria-label=\"标签显示语言说明\"], .settings-help[aria-label=\"减少界面动画说明\"], .settings-help[aria-label=\"新导入目录自动监控说明\"], .settings-help[aria-label=\"主题色说明\"], .settings-help[aria-label=\"缩略图质量说明\"]').length === 0"), 'redundant SettingsHelp icons were not removed');
+  await clickText('.watched-dir-actions button', '暂停');
+  await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'set_watched_directory_paused' && r.params.paused === true) && document.querySelector('.watched-dir-item')?.textContent.includes('已暂停')", 'pausing watched directory failed');
+  await clickText('.watched-dir-actions button', '立即同步');
+  await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'sync_watched_directory_now')", 'manual watched directory sync failed');
+  await clickText('.watched-dir-actions button', '移除');
+  await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'unwatch_directory') && !document.querySelector('.watched-dir-item')", 'removing watched directory failed');
+  await clickText('.about-settings button', '检查新版本');
+  await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'check_for_updates') && document.querySelector('.about-update-feedback.available')?.textContent.includes('0.3.0')", 'Settings About manual update check failed');
 
   // Verify power_lines Chinese dictionary fix.
   const powerLinesEntry = await evaluate("fetch('/tag-translations-zh.json').then((r) => r.json()).then((d) => d.entries?.power_lines ?? null)");

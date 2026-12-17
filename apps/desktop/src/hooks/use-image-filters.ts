@@ -150,6 +150,37 @@ export function useImageFilters({
     }));
   };
 
+  const applyTagFilterImmediate = (tag: TagSearchItem, kind: TagFilterKind) => {
+    const selected: SelectedTag = {
+      tagId: tag.tagId,
+      name: tag.name,
+      category: tag.category,
+    };
+    const base = appliedFilterDraftRef.current;
+    const nextDraft: FilterDraft = {
+      ...cloneFilterDraft(base),
+      requiredTags: kind === "required"
+        ? [...base.requiredTags.filter((item) => item.tagId !== tag.tagId), selected]
+        : base.requiredTags.filter((item) => item.tagId !== tag.tagId),
+      anyTags: kind === "any"
+        ? [...base.anyTags.filter((item) => item.tagId !== tag.tagId), selected]
+        : base.anyTags.filter((item) => item.tagId !== tag.tagId),
+      excludedTags: kind === "excluded"
+        ? [...base.excludedTags.filter((item) => item.tagId !== tag.tagId), selected]
+        : base.excludedTags.filter((item) => item.tagId !== tag.tagId),
+    };
+    setError(null);
+    setFilterDraft(nextDraft);
+    try {
+      const normalized = normalizeFilters(nextDraft);
+      appliedFilterDraftRef.current = cloneFilterDraft(nextDraft);
+      appliedFiltersRef.current = normalized;
+      void resetImages(selectedCollectionRef.current, normalized);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
   const addInspectorTagsToQuery = (tags: InspectorTag[], kind: InspectorQueryKind) => {
     if (tags.length === 0) return;
     const selected = tags.map((tag): SelectedTag => ({ ...tag }));
@@ -430,6 +461,7 @@ export function useImageFilters({
     resetFilters,
     cancelFilterDraft,
     addTagFilter,
+    applyTagFilterImmediate,
     addInspectorTagsToQuery,
     toggleSetFilter,
     removeTagFilter,

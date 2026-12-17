@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type {
   AccentPalette,
+  Collection,
   ColorScheme,
   Health,
   InstalledModel,
@@ -30,6 +31,7 @@ import type { InferenceRuntimeStatus } from "./backend";
 import SettingsPreferences, { SettingsDiagnostics } from "./settings-preferences";
 import SettingsBackupSection from "./settings-backup-section";
 import SettingsSemanticSection from "./settings-semantic-section";
+import SettingsAboutSection from "./settings-about-section";
 import CudaSetupGuide from "./cuda-setup-guide";
 
 interface BackendStatus {
@@ -71,6 +73,7 @@ export default function SettingsPage({
   installingWindowsMl,
   busy,
   models,
+  collections,
   diagnosticsReport,
   onColorSchemeChange,
   onAccentPaletteChange,
@@ -103,6 +106,7 @@ export default function SettingsPage({
   installingWindowsMl?: boolean;
   busy: boolean;
   models: InstalledModel[];
+  collections: Collection[];
   diagnosticsReport: string;
   onColorSchemeChange: (scheme: ColorScheme) => void;
   onAccentPaletteChange: (palette: AccentPalette) => void;
@@ -188,11 +192,8 @@ export default function SettingsPage({
 
         <div className="setting-row">
           <span className="setting-icon"><Languages size={19} /></span>
-          <div className="setting-title">
+          <div className="setting-copy">
             <strong>{t("界面语言")}</strong>
-            <SettingsHelp label={t("界面语言说明")}>
-              {t("英文界面仍在完善，未翻译的内容显示为中文。标签语言单独设置。")}
-            </SettingsHelp>
           </div>
           <div className="segmented ui-language" role="group" aria-label={t("界面语言")}>
             {(["zh-CN", "en"] as const).map((language) => (
@@ -237,7 +238,6 @@ export default function SettingsPage({
             <div className="setting-title">
               <strong>{t("主题色")}</strong>
               <span className="setting-badge">{t(activePaletteLabel)}</span>
-              <SettingsHelp label={t("主题色说明")}>{t("主题色会同步应用于主界面与原图查看器。")}</SettingsHelp>
             </div>
           </div>
           <div className="palette-options" role="group" aria-label={t("主题色")}>
@@ -265,12 +265,7 @@ export default function SettingsPage({
         <div className="setting-row">
           <span className="setting-icon"><ImageIcon size={19} /></span>
           <div className="setting-copy">
-            <div className="setting-title">
-              <strong>{t("缩略图质量")}</strong>
-              <SettingsHelp label={t("缩略图质量说明")}>
-                {t("低耗：384 px，JPEG 50；均衡：640 px，JPEG 58；高画质：768 px，JPEG 70。网格布局会按列数自动选择，瀑布流会优先保证清晰度。")}
-              </SettingsHelp>
-            </div>
+            <strong>{t("缩略图质量")}</strong>
           </div>
           <div className="segmented thumbnail-profile-segment" role="group" aria-label={t("缩略图质量")}>
             <button
@@ -301,7 +296,7 @@ export default function SettingsPage({
         </div>
       </section>
 
-      <SettingsPreferences />
+      <SettingsPreferences collections={collections} />
 
       <section className="settings-group" aria-labelledby="runtime-settings-title">
         <h2 id="runtime-settings-title">{t("本地服务与 AI 加速")}</h2>
@@ -429,10 +424,7 @@ export default function SettingsPage({
             <div className="ai-control-panel">
               <div className="ai-control-row">
                 <div className="ai-control-meta">
-                  <div className="setting-title">
-                    <strong>{t("推理模式")}</strong>
-                    <SettingsHelp label={t("推理模式说明")}>{t("自动模式会选择可用的加速后端。指定后端后，若该后端不可用，任务将无法启动。")}</SettingsHelp>
-                  </div>
+                  <strong>{t("推理模式")}</strong>
                 </div>
                 <div className="backend-options" role="group" aria-label={t("推理后端")}>
                   <button
@@ -449,13 +441,13 @@ export default function SettingsPage({
                       selectedModel.backendPreference.length === 0 ||
                       selectedModel.backendPreference.includes(backend.id);
                     const disabled = !backend.available || !modelSupports;
-                    const reason = !backend.available
+                    const disabledReason = !backend.available
                       ? backend.reason
                         ? t("不可用：{0}", backend.reason)
                         : t("不可用")
                       : !modelSupports
                         ? t("当前模型不支持")
-                        : backend.name;
+                        : undefined;
                     return (
                       <button
                         type="button"
@@ -463,7 +455,7 @@ export default function SettingsPage({
                         className={inferenceBackend === backend.id ? "active" : ""}
                         aria-pressed={inferenceBackend === backend.id}
                         disabled={disabled}
-                        title={reason}
+                        title={disabledReason}
                         onClick={() => onInferenceBackendChange(backend.id)}
                       >
                         {backend.name}
@@ -634,6 +626,8 @@ export default function SettingsPage({
       <SettingsBackupSection busy={busy} />
 
       <SettingsDiagnostics report={diagnosticsReport} />
+
+      <SettingsAboutSection />
     </main>
   );
 }

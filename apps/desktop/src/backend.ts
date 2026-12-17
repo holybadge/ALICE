@@ -1,4 +1,5 @@
 import { getDesktopPreferences } from "./preferences";
+import { getVersion } from "@tauri-apps/api/app";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
@@ -202,8 +203,62 @@ export function syncNativePreviewTheme(
   return invoke<void>("native_preview_theme", { colorScheme, accentPalette });
 }
 
-export function watchDirectory(path: string, collectionId: string | null): Promise<void> {
-  return invoke<void>("watch_directory", { path, collectionId });
+export interface WatchedDirectoryStatus {
+  path: string;
+  collectionId: string | null;
+  paused: boolean;
+  exists: boolean;
+  pendingSync: boolean;
+  lastSyncedAt: number | null;
+  lastError: string | null;
+}
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  releaseUrl: string;
+  releaseName: string | null;
+  publishedAt: string | null;
+  status: "up_to_date" | "update_available" | "no_releases";
+}
+
+export function watchDirectory(
+  path: string,
+  collectionId: string | null,
+): Promise<WatchedDirectoryStatus> {
+  return invoke<WatchedDirectoryStatus>("watch_directory", { path, collectionId });
+}
+
+export function listWatchedDirectories(): Promise<WatchedDirectoryStatus[]> {
+  return invoke<WatchedDirectoryStatus[]>("list_watched_directories");
+}
+
+export function unwatchDirectory(path: string): Promise<void> {
+  return invoke<void>("unwatch_directory", { path });
+}
+
+export function setWatchedDirectoryPaused(
+  path: string,
+  paused: boolean,
+): Promise<WatchedDirectoryStatus> {
+  return invoke<WatchedDirectoryStatus>("set_watched_directory_paused", { path, paused });
+}
+
+export function syncWatchedDirectoryNow(path: string): Promise<WatchedDirectoryStatus> {
+  return invoke<WatchedDirectoryStatus>("sync_watched_directory_now", { path });
+}
+
+export function checkForUpdates(): Promise<UpdateCheckResult> {
+  return invoke<UpdateCheckResult>("check_for_updates");
+}
+
+export async function getAppVersion(): Promise<string> {
+  try {
+    return await getVersion();
+  } catch {
+    return "0.2.1";
+  }
 }
 
 export interface CustomTagDictionaryPayload {
