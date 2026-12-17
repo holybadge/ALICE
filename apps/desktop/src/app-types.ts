@@ -327,6 +327,9 @@ export interface FilterDraft {
   orientation: OrientationFilter;
   hasAlpha: BooleanFilter;
   animated: BooleanFilter;
+  favorite: BooleanFilter;
+  minimumRating: string;
+  hasNote: BooleanFilter;
   modifiedFrom: string;
   modifiedThrough: string;
   colorBuckets: number[];
@@ -356,6 +359,10 @@ export interface AppliedFilters {
   orientation?: Exclude<OrientationFilter, "">;
   hasAlpha?: boolean;
   animated?: boolean;
+  favorite?: boolean;
+  minimumRating?: number;
+  maximumRating?: number;
+  hasNote?: boolean;
   modifiedAfter?: number;
   modifiedBefore?: number;
   colorBuckets: number[];

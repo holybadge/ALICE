@@ -241,6 +241,7 @@ export default function AppWorkspace({
             unifiedSearch.clearResultView();
             session.showCollections();
           }}
+          onCreateCollection={() => collectionsState.openCreateCollection()}
           onToggleFilters={() => setFiltersExpanded((current) => !current)}
           onOpenEditCollection={(id) => void collectionsState.openEditCollection(id)}
           onOpenDuplicateReview={onOpenDuplicateReview}

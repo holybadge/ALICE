@@ -4,7 +4,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { callBackend, createUuidV7 } from "../backend";
+import { callBackend, createUuidV7, trashCatalogImages } from "../backend";
 import { batchesOf, hasAppliedTagFilters, imageQuery } from "../filter-model";
 import type { ImageTagsResponse, ImageUserAttributes } from "../tag-editor";
 import type {
@@ -383,6 +383,35 @@ export function useImageActions({
     }
   };
 
+  const executeTrashDelete = async (submittedIds: string[]) => {
+    if (submittedIds.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    setError(null);
+    try {
+      const response = await trashCatalogImages(submittedIds);
+      await Promise.all([
+        refreshCollections(),
+        resetImages(selectedCollectionRef.current),
+      ]);
+      browserSessionsRef.current.clear();
+      if (inResultView) onRefreshActiveResult?.();
+      if (response.complete) {
+        setNotice("已将 {0} 个原文件移至系统回收站并移除索引记录。", response.trashedFileCount);
+      } else {
+        setError(
+          "已移至回收站 {0} 个文件，另有 {1} 个文件失败：{2}",
+          response.trashedFileCount,
+          response.failedImageCount,
+          response.failures[0]?.message ?? "未知原因",
+        );
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
   const executePhysicalDelete = async (submittedIds: string[]) => {
     if (submittedIds.length === 0 || batchBusy) return;
     setBatchBusy(true);
@@ -706,6 +735,7 @@ export function useImageActions({
     deleteOriginals,
     deleteSelectedOriginals,
     removeImagesFromIndex,
+    executeTrashDelete,
     executePhysicalDelete,
     openCollectionTransfer,
     submitCollectionTransfer,

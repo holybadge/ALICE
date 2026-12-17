@@ -287,19 +287,26 @@ export function PhysicalDeleteDialog({
   confirmation,
   busy,
   onClose,
+  onTrash,
   onConfirm,
 }: {
   confirmation: PhysicalDeleteConfirmation;
   busy: boolean;
   onClose: () => void;
+  onTrash: (imageIds: string[]) => void;
   onConfirm: (imageIds: string[]) => void;
 }) {
   const t = useUiText();
+  const [permanent, setPermanent] = useState(false);
   const remainingCount = Math.max(0, confirmation.imageIds.length - confirmation.sampleNames.length);
   return (
-    <Dialog className="destructive-confirmation" ariaLabel={t("永久删除本地文件")} alert busy={busy} onClose={onClose}>
-      <h2>{t("永久删除文件")}</h2>
-      <p>{t("确定永久删除 {0} 个本地文件？此操作无法撤销。", confirmation.imageIds.length)}</p>
+    <Dialog className="destructive-confirmation" ariaLabel={t("删除本地文件")} alert busy={busy} onClose={onClose}>
+      <h2>{permanent ? t("永久删除文件") : t("移至系统回收站")}</h2>
+      <p>
+        {permanent
+          ? t("确定永久删除 {0} 个本地文件？此操作跳过回收站且无法撤销。", confirmation.imageIds.length)
+          : t("将 {0} 个本地文件移至系统回收站，并从 ALICE 索引中移除。你可以在系统回收站中还原这些文件。", confirmation.imageIds.length)}
+      </p>
       <dl className="confirmation-details">
         <div>
           <dt>{t("操作范围")}</dt>
@@ -320,9 +327,42 @@ export function PhysicalDeleteDialog({
           ) : null}
         </ul>
       ) : null}
+      <label className="permanent-delete-optin">
+        <input
+          type="checkbox"
+          checked={permanent}
+          disabled={busy}
+          onChange={(event) => setPermanent(event.target.checked)}
+        />
+        <span>{t("跳过回收站，永久删除（不可恢复）")}</span>
+      </label>
       <div className="modal-actions">
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("取消")}</button>
-        <button type="button" className="danger" disabled={busy} onClick={() => onConfirm(confirmation.imageIds)}>{t("永久删除")}</button>
+        {permanent ? (
+          <button
+            type="button"
+            className="danger"
+            disabled={busy}
+            onClick={() => {
+              onClose();
+              onConfirm(confirmation.imageIds);
+            }}
+          >
+            {t("永久删除")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="danger"
+            disabled={busy}
+            onClick={() => {
+              onClose();
+              onTrash(confirmation.imageIds);
+            }}
+          >
+            {t("移至回收站")}
+          </button>
+        )}
       </div>
     </Dialog>
   );

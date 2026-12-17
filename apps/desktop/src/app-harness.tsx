@@ -312,6 +312,26 @@ mockIPC(async (command, args) => {
     found.lastSyncedAt = Date.now();
     return { ...found };
   }
+  if (command === "trash_catalog_images") {
+    await recordRequest(command, args as Record<string, unknown>);
+    const ids = new Set(Array.isArray((args as { imageIds?: unknown }).imageIds)
+      ? ((args as { imageIds: unknown[] }).imageIds.map(String))
+      : []);
+    let trashed = 0;
+    for (let i = allImages.length - 1; i >= 0; i -= 1) {
+      if (ids.has(allImages[i].imageId)) {
+        allImages.splice(i, 1);
+        trashed += 1;
+      }
+    }
+    return {
+      trashedFileCount: trashed,
+      removedImageCount: trashed,
+      failedImageCount: 0,
+      complete: true,
+      failures: [],
+    };
+  }
   if (command === "check_for_updates") {
     await recordRequest(command, {});
     return {
@@ -529,7 +549,16 @@ mockIPC(async (command, args) => {
       ? allImages.filter((image) => memberships[collectionIndex].has(image.imageId))
       : allImages;
     const filename = (query.filename as { value?: string } | undefined)?.value ?? "";
-    const filtered = filename ? source.filter((image) => image.displayName.includes(filename)) : source;
+    const favorite = typeof query.favorite === "boolean" ? query.favorite : undefined;
+    const minimumRating = typeof query.minimumRating === "number" ? query.minimumRating : undefined;
+    const hasNote = typeof query.hasNote === "boolean" ? query.hasNote : undefined;
+    const filtered = source.filter((image) => {
+      if (filename && !image.displayName.includes(filename)) return false;
+      if (favorite !== undefined && Boolean(image.favorite) !== favorite) return false;
+      if (minimumRating !== undefined && (image.rating ?? 0) < minimumRating) return false;
+      if (hasNote !== undefined && Boolean(image.note?.trim()) !== hasNote) return false;
+      return true;
+    });
     const offset = typeof params.cursor === "string" ? Number(params.cursor) : 0;
     const limit = Number(query.limit ?? 60);
     return {

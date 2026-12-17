@@ -17,6 +17,7 @@ import {
   Filter,
   FolderInput,
   FolderOutput,
+  FolderPlus,
   Database,
   FolderSearch,
   Image as ImageIcon,
@@ -120,6 +121,7 @@ export interface BrowserPageProps {
   onFilterDraftChange: Dispatch<SetStateAction<FilterDraft>>;
   onSavedQuerySelectionChange: (id: string) => void;
   onShowCollections: () => void;
+  onCreateCollection: () => void;
   onToggleFilters: () => void;
   onOpenEditCollection: (id: string) => void;
   onOpenDuplicateReview: () => void;
@@ -232,6 +234,7 @@ export default function BrowserPage(props: BrowserPageProps) {
     onFilterDraftChange,
     onSavedQuerySelectionChange,
     onShowCollections,
+    onCreateCollection,
     onToggleFilters,
     onOpenEditCollection,
     onOpenDuplicateReview,
@@ -437,7 +440,37 @@ export default function BrowserPage(props: BrowserPageProps) {
         description: t("勾选待比较图片并运行指纹检测，或点击上方「语义相似」切换至语义检索。"),
       };
     }
-    return { title: undefined, description: undefined };
+    if (appliedFilterCount > 0) {
+      return {
+        title: t("当前筛选结果为空"),
+        description: t("可以尝试放宽或清除筛选条件以查看更多图片。"),
+        action: (
+          <button type="button" className="secondary" onClick={onResetFilters}>
+            {t("清除全部筛选")}
+          </button>
+        ),
+      };
+    }
+    return {
+      title: activeCollection ? t("当前图库还没有图片") : t("还没有导入任何图片"),
+      description: t("ALICE 原地索引本地目录，不会复制或移动你的原文件。先添加一个目录开始浏览，AI 模型可按需在设置中导入。"),
+      action: (
+        <>
+          <button
+            type="button"
+            onClick={() => (activeCollection ? onOpenEditCollection(activeCollection.id) : onCreateCollection())}
+            disabled={busy}
+          >
+            <FolderPlus size={15} aria-hidden="true" />
+            <span>{activeCollection ? t("向当前图库扫描目录") : t("新建图库并扫描目录")}</span>
+          </button>
+          <button type="button" className="secondary" onClick={() => void onImportData()} disabled={busy}>
+            <FolderInput size={15} aria-hidden="true" />
+            <span>{t("导入数据或图库包")}</span>
+          </button>
+        </>
+      ),
+    };
   })();
 
   return (
@@ -879,6 +912,40 @@ export default function BrowserPage(props: BrowserPageProps) {
                 onChange={(animated) => onFilterDraftChange((current) => ({ ...current, animated }))}
               />
             </div>
+            <div className="filter-field">
+              <span>{t("收藏状态")}</span>
+              <ChoiceMenu
+                ariaLabel={t("收藏状态")}
+                value={filterDraft.favorite}
+                options={[{ value: "", label: t("不限") }, { value: "true", label: t("仅已收藏") }, { value: "false", label: t("未收藏") }] as const}
+                onChange={(favorite) => onFilterDraftChange((current) => ({ ...current, favorite }))}
+              />
+            </div>
+            <div className="filter-field">
+              <span>{t("最低评分")}</span>
+              <ChoiceMenu
+                ariaLabel={t("最低评分")}
+                value={filterDraft.minimumRating}
+                options={[
+                  { value: "", label: t("不限") },
+                  { value: "1", label: t("1★ 及以上") },
+                  { value: "2", label: t("2★ 及以上") },
+                  { value: "3", label: t("3★ 及以上") },
+                  { value: "4", label: t("4★ 及以上") },
+                  { value: "5", label: t("仅 5★") },
+                ] as const}
+                onChange={(minimumRating) => onFilterDraftChange((current) => ({ ...current, minimumRating }))}
+              />
+            </div>
+            <div className="filter-field">
+              <span>{t("备注")}</span>
+              <ChoiceMenu
+                ariaLabel={t("备注")}
+                value={filterDraft.hasNote}
+                options={[{ value: "", label: t("不限") }, { value: "true", label: t("含备注") }, { value: "false", label: t("无备注") }] as const}
+                onChange={(hasNote) => onFilterDraftChange((current) => ({ ...current, hasNote }))}
+              />
+            </div>
             <label className="filter-field">
               <span>{t("修改日期起点")}</span>
               <DateFilter ariaLabel={t("修改日期起点")} value={filterDraft.modifiedFrom} onChange={(value) => onFilterDraftChange((current) => ({ ...current, modifiedFrom: value }))} />
@@ -1027,6 +1094,7 @@ export default function BrowserPage(props: BrowserPageProps) {
             onAddSemanticSeed={unifiedSearch.resultView === "semantic" ? unifiedSearch.addSemanticSeed : undefined}
             emptyTitle={galleryEmptyState.title}
             emptyDescription={galleryEmptyState.description}
+            emptyAction={"action" in galleryEmptyState ? galleryEmptyState.action : undefined}
           />
         </div>
         <div className="inspector-stack" aria-label={t("图片选择与详情")} aria-hidden={!inspectorExpanded} inert={!inspectorExpanded ? true : undefined}>

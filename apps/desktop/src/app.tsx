@@ -277,7 +277,21 @@ export default function App() {
     >
       <TitleBar />
       <ResizeHandles />
-      <Sidebar view={session.view} hidden={browserFullscreen} onNavigate={session.navigate} />
+      <Sidebar
+        view={session.view}
+        hidden={browserFullscreen}
+        savedQueries={filters.savedQueries}
+        appliedFilters={filters.appliedFiltersRef.current}
+        onNavigate={session.navigate}
+        onApplySmartPreset={(override, label) => {
+          unifiedSearch.clearResultView();
+          void filters.applySmartPreset(override, label);
+        }}
+        onSelectSavedQuery={(id) => {
+          unifiedSearch.clearResultView();
+          void filters.loadSavedQueryById(id);
+        }}
+      />
       <AppWorkspace
         session={session}
         collectionsState={collectionsState}

@@ -136,6 +136,7 @@ export default function AppDialogsLayer({
           confirmation={actions.physicalDeleteConfirmation}
           busy={batchBusy}
           onClose={() => actions.setPhysicalDeleteConfirmation(null)}
+          onTrash={(imageIds) => void actions.executeTrashDelete(imageIds)}
           onConfirm={(imageIds) => void actions.executePhysicalDelete(imageIds)}
         />
       )}

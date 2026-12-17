@@ -6,6 +6,7 @@ import type { AppliedFilters, FilterDraft } from "./app-types";
 export function countAppliedFilters(filters: AppliedFilters): number {
   return [filters.filename, filters.minimumWidth, filters.maximumWidth, filters.minimumHeight,
     filters.maximumHeight, filters.orientation, filters.hasAlpha, filters.animated,
+    filters.favorite, filters.minimumRating, filters.maximumRating, filters.hasNote,
     filters.modifiedAfter, filters.modifiedBefore, filters.minimumLightness, filters.maximumLightness,
     filters.minimumSaturation, filters.maximumSaturation, filters.minimumTransparentRatio]
     .filter((value) => value !== undefined && value !== "").length + filters.colorBuckets.length +
@@ -39,6 +40,10 @@ export function useAppliedFilterSummaries(
   filters.duplicateStatuses.forEach((value) => summaries.push({ key: `duplicate:${value}`, label: t({ candidate: "重复待审核", confirmed: "重复已确认", ignored: "重复已忽略" }[value]) }));
   if (filters.hasAlpha !== undefined) summaries.push({ key: "hasAlpha", label: filters.hasAlpha ? t("含透明") : t("无透明") });
   if (filters.animated !== undefined) summaries.push({ key: "animated", label: filters.animated ? t("动态图") : t("静态图") });
+  if (filters.favorite !== undefined) summaries.push({ key: "favorite", label: filters.favorite ? t("已收藏") : t("未收藏") });
+  if (filters.minimumRating !== undefined) summaries.push({ key: "minimumRating", label: t("评分 ≥{0}★", filters.minimumRating) });
+  if (filters.maximumRating !== undefined) summaries.push({ key: "maximumRating", label: t("评分 ≤{0}★", filters.maximumRating) });
+  if (filters.hasNote !== undefined) summaries.push({ key: "hasNote", label: filters.hasNote ? t("含备注") : t("无备注") });
   filters.colorBuckets.forEach((value) => {
     const label = colorBucketOptions.find(([bucket]) => bucket === value)?.[1];
     summaries.push({ key: `color:${value}`, label: label ? t(label) : t("颜色 {0}", value) });

@@ -311,6 +311,10 @@ export function useImageFilters({
         modifiedBefore: ["modifiedBefore", "modifiedThrough", ""],
         hasAlpha: ["hasAlpha", "hasAlpha", ""],
         animated: ["animated", "animated", ""],
+        favorite: ["favorite", "favorite", ""],
+        minimumRating: ["minimumRating", "minimumRating", ""],
+        maximumRating: ["maximumRating", "minimumRating", ""],
+        hasNote: ["hasNote", "hasNote", ""],
         minimumLightness: ["minimumLightness", "minimumLightness", ""],
         maximumLightness: ["maximumLightness", "maximumLightness", ""],
         minimumSaturation: ["minimumSaturation", "minimumSaturation", ""],
@@ -360,9 +364,10 @@ export function useImageFilters({
     }
   };
 
-  const loadSavedQuery = async () => {
-    const saved = savedQueries.find((item) => item.id === selectedSavedQueryId);
+  const loadSavedQueryById = async (id: string) => {
+    const saved = savedQueries.find((item) => item.id === id);
     if (!saved) return;
+    setSelectedSavedQueryId(id);
     setError(null);
     try {
       if (saved.queryVersion !== 1 || !isRecord(saved.query) ||
@@ -391,6 +396,31 @@ export function useImageFilters({
       appliedFilterDraftRef.current = cloneFilterDraft(draft);
       await resetImages(saved.query.collectionId, filters);
       setNotice("已载入查询“{0}”。", saved.name);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
+  const loadSavedQuery = async () => loadSavedQueryById(selectedSavedQueryId);
+
+  const applySmartPreset = async (
+    override: Partial<FilterDraft>,
+    label?: string,
+  ) => {
+    setError(null);
+    try {
+      const draft = cloneFilterDraft({ ...defaultDraft, ...override });
+      const filters = normalizeFilters(draft);
+      saveCurrentBrowserSession();
+      currentBrowserScopeRef.current = "overview";
+      selectedCollectionRef.current = null;
+      setSelectedCollection(null);
+      setView("overview");
+      setFilterDraft(draft);
+      appliedFiltersRef.current = filters;
+      appliedFilterDraftRef.current = cloneFilterDraft(draft);
+      await resetImages(null, filters);
+      if (label) setNotice("已切换到智能合集“{0}”。", label);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     }
@@ -468,6 +498,8 @@ export function useImageFilters({
     removeAppliedFilter,
     saveCurrentQuery,
     loadSavedQuery,
+    loadSavedQueryById,
+    applySmartPreset,
     renameSavedQuery,
     deleteSavedQuery,
   };

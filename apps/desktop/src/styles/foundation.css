@@ -434,6 +434,80 @@ button.icon-button {
   margin-top: auto;
 }
 
+.sidebar-smart-collections {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sidebar-section-label {
+  margin: 0;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ui-text-subtle);
+  text-transform: uppercase;
+}
+
+.sidebar-smart-list {
+  display: grid;
+  gap: 2px;
+}
+
+.sidebar button.smart-item {
+  height: 32px;
+  padding: 0 10px;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.sidebar button.smart-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.gallery-empty-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.permanent-delete-optin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding: 8px 10px;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-tint);
+  font-size: 0.84rem;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.permanent-delete-optin input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--ui-danger);
+}
+
 .section-page,
 .browser-main {
   width: 100%;

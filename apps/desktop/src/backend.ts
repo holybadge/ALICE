@@ -245,6 +245,26 @@ export function setWatchedDirectoryPaused(
   return invoke<WatchedDirectoryStatus>("set_watched_directory_paused", { path, paused });
 }
 
+export interface TrashFailure {
+  imageId: string;
+  path: string | null;
+  message: string;
+}
+
+export interface TrashCatalogImagesResult {
+  trashedFileCount: number;
+  removedImageCount: number;
+  failedImageCount: number;
+  complete: boolean;
+  failures: TrashFailure[];
+}
+
+export function trashCatalogImages(
+  imageIds: string[],
+): Promise<TrashCatalogImagesResult> {
+  return invoke<TrashCatalogImagesResult>("trash_catalog_images", { imageIds });
+}
+
 export function syncWatchedDirectoryNow(path: string): Promise<WatchedDirectoryStatus> {
   return invoke<WatchedDirectoryStatus>("sync_watched_directory_now", { path });
 }

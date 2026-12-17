@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, ImageOff, Minus, Plus } from "lucide-react";
 import { currentMonitor } from "@tauri-apps/api/window";
@@ -83,6 +83,7 @@ interface Props {
   onAddSemanticSeed?: (image: GalleryImage, polarity: "positive" | "negative") => void;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyAction?: ReactNode;
 }
 
 interface PositionedImage {
@@ -322,6 +323,7 @@ export default function VirtualGallery({
   onAddSemanticSeed,
   emptyTitle,
   emptyDescription,
+  emptyAction,
 }: Props) {
   const t = useUiText();
   const viewport = useRef<HTMLDivElement>(null);
@@ -904,6 +906,7 @@ export default function VirtualGallery({
       <section className="gallery-empty" aria-label={t("图片列表")}>
         <strong>{emptyTitle ?? t("当前筛选结果为空")}</strong>
         {emptyDescription && <p>{emptyDescription}</p>}
+        {emptyAction && <div className="gallery-empty-actions">{emptyAction}</div>}
       </section>
     );
   }

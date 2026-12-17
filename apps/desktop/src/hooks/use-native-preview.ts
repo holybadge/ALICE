@@ -41,6 +41,7 @@ export function useNativePreview({
 }: UseNativePreviewOptions) {
   const nativePreviewNavigationBusy = useRef(new Set<string>());
   const nativePreviewSessions = useRef(new Map<string, NativePreviewSession>());
+  const lastViewerIdRef = useRef<string | null>(null);
 
   const openPreview = useCallback(async (
     image: ImageSummary,
@@ -54,8 +55,13 @@ export function useNativePreview({
       return;
     }
     const navigationImages = navigationOverride ?? queue ?? imagesRef.current;
-    const existingSession = nativeViewerId ? nativePreviewSessions.current.get(nativeViewerId) : undefined;
-    // A viewer keeps the query that opened it even when the browser changes scope.
+    // Reuse an already-open viewer window when clicking another gallery item,
+    // while preserving the *navigation* session scope only when navigating inside that viewer.
+    const isInternalNavigation = Boolean(nativeViewerId);
+    const targetViewerId = nativeViewerId ?? lastViewerIdRef.current ?? undefined;
+    const existingSession = isInternalNavigation && nativeViewerId
+      ? nativePreviewSessions.current.get(nativeViewerId)
+      : undefined;
     const collectionId = existingSession ? existingSession.collectionId : selectedCollectionRef.current;
     const filters = cloneAppliedFilters(existingSession?.filters ?? appliedFiltersRef.current);
     const nextCursor = queue !== null ? null : existingSession ? existingSession.nextCursor : nextCursorRef.current;
@@ -90,8 +96,9 @@ export function useNativePreview({
         image.imageId,
         colorScheme,
         accentPalette,
-        nativeViewerId,
+        targetViewerId,
       );
+      lastViewerIdRef.current = viewerId;
       nativePreviewSessions.current.set(viewerId, {
         viewerId,
         navigationImages,
@@ -102,7 +109,10 @@ export function useNativePreview({
         nextCursor,
       });
     } catch (reason) {
-      if (nativeViewerId) nativePreviewSessions.current.delete(nativeViewerId);
+      if (targetViewerId) {
+        nativePreviewSessions.current.delete(targetViewerId);
+        if (lastViewerIdRef.current === targetViewerId) lastViewerIdRef.current = null;
+      }
       const detail = reason instanceof Error ? reason.message : String(reason);
       if (detail.includes("image original source is unavailable")) {
         onImageMissingRef?.current(image.imageId);
@@ -127,6 +137,28 @@ export function useNativePreview({
       void (async () => {
         try {
           const targetIndex = currentIndex + event.direction;
+          // Proactively extend the viewer queue when stepping near or past the end.
+          if (
+            event.direction > 0 &&
+            session.queue === null &&
+            session.nextCursor &&
+            targetIndex >= session.navigationImages.length - 2
+          ) {
+            while (session.nextCursor && targetIndex >= session.navigationImages.length - 1) {
+              const response: ImageQueryResponse = await callBackend<ImageQueryResponse>(
+                "images.query",
+                imageQuery(session.collectionId, session.filters, session.nextCursor),
+              );
+              if (!active || nativePreviewSessions.current.get(event.viewerId) !== session) return;
+              session.nextCursor = response.nextCursor;
+              const known = new Set(session.navigationImages.map((item) => item.imageId));
+              const appended = response.items.filter((item: ImageSummary) => !known.has(item.imageId));
+              if (appended.length > 0) {
+                session.navigationImages = [...session.navigationImages, ...appended];
+              }
+              if (targetIndex < session.navigationImages.length) break;
+            }
+          }
           if (targetIndex >= 0 && targetIndex < session.navigationImages.length) {
             await openPreview(
               session.navigationImages[targetIndex],
@@ -136,25 +168,6 @@ export function useNativePreview({
               event.viewerId,
             );
             return;
-          }
-          if (event.direction < 0 || session.queue !== null) return;
-          while (session.nextCursor) {
-            const response = await callBackend<ImageQueryResponse>(
-              "images.query",
-              imageQuery(session.collectionId, session.filters, session.nextCursor),
-            );
-            if (!active || nativePreviewSessions.current.get(event.viewerId) !== session) return;
-            session.nextCursor = response.nextCursor;
-            const known = new Set(session.navigationImages.map((item) => item.imageId));
-            session.navigationImages = [
-              ...session.navigationImages,
-              ...response.items.filter((item) => !known.has(item.imageId)),
-            ];
-            const next = session.navigationImages[currentIndex + 1];
-            if (next) {
-              await openPreview(next, null, session.commonTagIds, session.navigationImages, event.viewerId);
-              return;
-            }
           }
         } catch (reason) {
           setError(reason instanceof Error ? reason.message : String(reason));

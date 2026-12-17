@@ -1988,11 +1988,33 @@ try {
   await clickText(".selection-actions-menu button", "删除本地文件");
   await waitUntil("Boolean(document.querySelector('.destructive-confirmation')) && document.querySelector('.destructive-confirmation')?.textContent.includes('当前语义搜索结果') && document.querySelectorAll('.destructive-file-samples li').length === 1",
     "physical delete confirmation missing scope label or sample filename");
+  // Phase 1 Slice 2: Trash delete is the default, permanent delete requires explicit opt-in.
+  assert(
+    await evaluate("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '移至回收站')"),
+    "delete dialog did not default to OS Trash action",
+  );
+  await click(".destructive-confirmation .permanent-delete-optin input");
+  await waitUntil("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '永久删除')",
+    "permanent delete opt-in checkbox did not switch primary button to permanent delete");
+  await click(".destructive-confirmation .permanent-delete-optin input");
+  await waitUntil("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '移至回收站')",
+    "unchecking permanent delete opt-in did not restore OS Trash button");
   await clickText(".destructive-confirmation button", "取消");
   await waitUntil("!document.querySelector('.destructive-confirmation')", "physical delete dialog did not cancel");
 
   await clickText('.search-result-banner button', '返回图库');
   await waitUntil("!document.querySelector('.search-result-banner')", "exiting search result banner failed");
+
+  // Phase 1 Slice 2: Sidebar Smart Collections apply favorite / rating / note filters in one click.
+  await clickText('.sidebar-smart-collections button', '已收藏');
+  await waitUntil("document.querySelector('.applied-filter-summary')?.textContent.includes('已收藏')",
+    "clicking Smart Collection '已收藏' did not apply favorite filter chip");
+  await clickText('.sidebar-smart-collections button', '高评分 4★+');
+  await waitUntil("document.querySelector('.applied-filter-summary')?.textContent.includes('评分 ≥4★')",
+    "clicking Smart Collection '高评分 4★+' did not apply minimumRating filter chip");
+  await click('.applied-filter-summary .clear-all-filters');
+  await waitUntil("!document.querySelector('.applied-filter-summary')",
+    "clearing Smart Collection filter did not reset active filter bar");
 
   // A slow second IPC batch must not block rendering the first 24 thumbnails.
   await cdp.call("Emulation.setDeviceMetricsOverride", { width: 1800, height: 960, deviceScaleFactor: 1, mobile: false });

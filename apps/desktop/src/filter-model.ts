@@ -31,6 +31,9 @@ export const defaultDraft: FilterDraft = {
   orientation: "",
   hasAlpha: "",
   animated: "",
+  favorite: "",
+  minimumRating: "",
+  hasNote: "",
   modifiedFrom: "",
   modifiedThrough: "",
   colorBuckets: [],
@@ -107,6 +110,9 @@ export const isFilterDraft = (value: unknown): value is FilterDraft => {
   if (value.customColor !== undefined && typeof value.customColor !== "string") return false;
   if (value.colorTolerance !== undefined && typeof value.colorTolerance !== "string") return false;
   if (value.colors !== undefined && !isColorFilter(value.colors)) return false;
+  if (value.favorite !== undefined && !["", "true", "false"].includes(value.favorite as string)) return false;
+  if (value.hasNote !== undefined && !["", "true", "false"].includes(value.hasNote as string)) return false;
+  if (value.minimumRating !== undefined && !["", "1", "2", "3", "4", "5"].includes(value.minimumRating as string)) return false;
   const sortFields = ["importedAt", "modifiedAt", "filename", "width", "height", "fileSize", "hue", "lightness", "random", "colorSimilarity", "colorWeight"];
   const orientations = ["", "landscape", "portrait", "square"];
   const booleans = ["", "true", "false"];
@@ -125,6 +131,9 @@ export const isFilterDraft = (value: unknown): value is FilterDraft => {
 
 export const cloneFilterDraft = (draft: FilterDraft): FilterDraft => ({
   ...draft,
+  favorite: draft.favorite ?? "",
+  minimumRating: draft.minimumRating ?? "",
+  hasNote: draft.hasNote ?? "",
   customColor: "",
   colorTolerance: "10",
   colorBuckets: [],
@@ -222,6 +231,9 @@ export const normalizeFilters = (draft: FilterDraft): AppliedFilters => {
     orientation: draft.orientation || undefined,
     hasAlpha: draft.hasAlpha === "" ? undefined : draft.hasAlpha === "true",
     animated: draft.animated === "" ? undefined : draft.animated === "true",
+    favorite: (draft.favorite ?? "") === "" ? undefined : draft.favorite === "true",
+    minimumRating: (draft.minimumRating ?? "") === "" ? undefined : Number(draft.minimumRating),
+    hasNote: (draft.hasNote ?? "") === "" ? undefined : draft.hasNote === "true",
     modifiedAfter: modifiedFrom === undefined ? undefined : modifiedFrom - 1,
     modifiedBefore,
     colorBuckets: [],
@@ -290,6 +302,10 @@ export const imageQuery = (
     ...(filters.orientation ? { orientation: filters.orientation } : {}),
     ...(filters.hasAlpha !== undefined ? { hasAlpha: filters.hasAlpha } : {}),
     ...(filters.animated !== undefined ? { animated: filters.animated } : {}),
+    ...(filters.favorite !== undefined ? { favorite: filters.favorite } : {}),
+    ...(filters.minimumRating !== undefined ? { minimumRating: filters.minimumRating } : {}),
+    ...(filters.maximumRating !== undefined ? { maximumRating: filters.maximumRating } : {}),
+    ...(filters.hasNote !== undefined ? { hasNote: filters.hasNote } : {}),
     ...(filters.modifiedAfter !== undefined ? { modifiedAfter: filters.modifiedAfter } : {}),
     ...(filters.modifiedBefore !== undefined ? { modifiedBefore: filters.modifiedBefore } : {}),
     ...(filters.colorBuckets.length > 0 ? { colorBuckets: filters.colorBuckets } : {}),
