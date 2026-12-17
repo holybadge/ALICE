@@ -320,9 +320,47 @@ int main() {
               "same-path overwrite must preserve user favorite/rating/note");
     }
 
+    // 3b. External SQLite writes to non-embedding tables must NOT discard the
+    // hot SemanticIndexCache; external writes to image_embeddings MUST reload.
+    {
+      SemanticSearchRequest warmReq;
+      warmReq.modelId = modelId;
+      warmReq.modelRevision = rev;
+      warmReq.queryVector = {0.0F, 1.0F, 0.0F, 0.0F};
+      warmReq.limit = 10;
+      static_cast<void>(db.searchSemanticEmbeddings(warmReq));
+      const std::uint64_t loadsBefore = db.semanticCacheLoadCountForTesting();
+      require(loadsBefore >= 1, "expected semantic cache to be loaded");
+
+      // Open a separate connection (simulating CLI tagging/favorite update)
+      {
+        auto external = CatalogDatabase::open(dbPath);
+        static_cast<void>(external.updateImageUserAttributes(
+            uuid(102), true, 4, "cli-note", 9999));
+      }
+      const auto afterMetaWrite = db.searchSemanticEmbeddings(warmReq);
+      require(afterMetaWrite.totalIndexedCount == 4,
+              "external metadata write should preserve indexed count");
+      require(db.semanticCacheLoadCountForTesting() == loadsBefore,
+              "external non-embedding write must not reload semantic cache");
+
+      // Now an external connection inserts a new embedding -> must reload
+      {
+        auto external = CatalogDatabase::open(dbPath);
+        external.upsertImageEmbedding(makeEmbedding(
+            uuid(101), modelId, rev, {0.0F, 1.0F, 0.0F, 0.0F},
+            EmbeddingQuantization::fp16, 10001));
+      }
+      const auto afterEmbWrite = db.searchSemanticEmbeddings(warmReq);
+      require(afterEmbWrite.totalIndexedCount == 5,
+              "external embedding write must be visible on next search");
+      require(db.semanticCacheLoadCountForTesting() == loadsBefore + 1,
+              "external embedding write must trigger semantic cache reload");
+    }
+
     // 4. Delete embeddings for model
-    require(db.deleteImageEmbeddingsForModel(modelId, rev) == 4,
-            "expected 4 embeddings deleted");
+    require(db.deleteImageEmbeddingsForModel(modelId, rev) == 5,
+            "expected 5 embeddings deleted");
     require(db.listEmbeddingModels().empty(),
             "embedding models should be empty after delete");
     {

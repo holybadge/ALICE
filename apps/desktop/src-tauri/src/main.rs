@@ -10,7 +10,9 @@ mod directory_watch;
 mod inference_runtime;
 mod native_viewer;
 mod native_viewer_host;
+mod single_instance;
 mod tag_translations;
+mod trash_delete;
 mod update_check;
 #[cfg(target_os = "windows")]
 mod windows_startup;
@@ -30,6 +32,7 @@ use directory_watch::parse_watched_directories;
 use directory_watch::{DirectoryWatchState, WatchedDirectoryStatus};
 use native_viewer_host::{native_preview_open, native_preview_theme, NativeViewerState};
 use serde_json::{Map, Value};
+use single_instance::SingleInstanceGuard;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -39,6 +42,7 @@ use tag_translations::{
     tag_translations_set_language, TagTranslationState,
 };
 use tauri::{AppHandle, Manager, State};
+use trash_delete::trash_catalog_images;
 use update_check::UpdateCheckResult;
 
 struct DataExchangeState {
@@ -412,6 +416,8 @@ fn main() {
             );
             runtime.prepare_startup();
             let runtime_library_dir = runtime.active_directory().or_else(|| bundled_runtime.clone());
+            let instance_guard =
+                SingleInstanceGuard::acquire(&data_dir).map_err(std::io::Error::other)?;
             let backend = BackendHandle::new(Arc::new(
                 BackendProcess::start(
                     app.handle().clone(),
@@ -426,6 +432,7 @@ fn main() {
                 backend.clone(),
             )
             .map_err(std::io::Error::other)?;
+            app.manage(instance_guard);
             app.manage(BackendState {
                 handle: backend.clone(),
                 data_dir: data_dir.clone(),
@@ -457,6 +464,7 @@ fn main() {
             set_watched_directory_paused,
             sync_watched_directory_now,
             check_for_updates,
+            trash_catalog_images,
             export_catalog_data,
             import_catalog_data,
             preview_catalog_import,

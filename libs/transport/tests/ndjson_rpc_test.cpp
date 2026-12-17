@@ -326,6 +326,31 @@ int main() {
           request(uuid(1011, 30), "embeddings.clusters",
                   R"({"schemaVersion":1,"modelId":"siglip2-test","modelRevision":"r1","maxCandidateCount":2})"),
           "cluster_scope_too_large");
+
+      // Phase 1: favorite / rating / hasNote query filters via RPC
+      static_cast<void>(
+          database.updateImageUserAttributes(img2, true, 5, "masterpiece", 200));
+      static_cast<void>(
+          database.updateImageUserAttributes(img3, false, 2, "", 201));
+      const auto favQuery = parse(dispatcher.dispatchLine(request(
+          uuid(1011, 31), "images.query",
+          R"({"schemaVersion":1,"query":{"favorite":true,"minimumRating":4,"hasNote":true,"sort":{"field":"importedAt","direction":"desc"},"limit":10}})")));
+      require(favQuery["ok"].asBool() &&
+                  favQuery["result"]["items"].size() == 1 &&
+                  favQuery["result"]["items"][0]["imageId"].asString() == img2,
+              "favorite/minimumRating/hasNote query did not match expected image");
+      const auto lowRatedQuery = parse(dispatcher.dispatchLine(request(
+          uuid(1011, 32), "images.query",
+          R"({"schemaVersion":1,"query":{"favorite":false,"maximumRating":2,"hasNote":false,"sort":{"field":"importedAt","direction":"desc"},"limit":10}})")));
+      require(lowRatedQuery["ok"].asBool() &&
+                  lowRatedQuery["result"]["items"].size() == 1 &&
+                  lowRatedQuery["result"]["items"][0]["imageId"].asString() == img3,
+              "favorite=false/maximumRating=2/hasNote=false query did not match img3");
+      requireError(
+          dispatcher,
+          request(uuid(1011, 33), "images.query",
+                  R"({"schemaVersion":1,"query":{"minimumRating":5,"maximumRating":3,"sort":{"field":"importedAt","direction":"desc"},"limit":10}})"),
+          "invalid_params");
     }
     requireError(dispatcher, "", "invalid_request", true);
     requireError(dispatcher, std::string(4097, 'x'), "frame_too_large", true);

@@ -153,5 +153,5 @@ jobs:
       - name: Check Rust formatting
         run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
 
-      - name: Check Rust
-        run: cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Run Rust unit tests
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml

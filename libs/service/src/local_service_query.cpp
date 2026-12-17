@@ -173,6 +173,10 @@ Json::Value canonicalQuery(const catalog::CatalogImageQuery& query) {
   if (query.modifiedBefore) value["modifiedBefore"] = Json::Int64(*query.modifiedBefore);
   if (query.hasAlpha) value["hasAlpha"] = *query.hasAlpha;
   if (query.animated) value["animated"] = *query.animated;
+  if (query.favorite) value["favorite"] = *query.favorite;
+  if (query.minimumRating) value["minimumRating"] = *query.minimumRating;
+  if (query.maximumRating) value["maximumRating"] = *query.maximumRating;
+  if (query.hasNote) value["hasNote"] = *query.hasNote;
   value["availability"] = sortedStrings(query.availability);
   value["duplicateStatuses"] = sortedStrings(query.duplicateStatuses);
   value["sortField"] = sortFieldName(query.sortField);
@@ -258,8 +262,9 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
          "colorSimilarity", "colors", "minimumHue", "maximumHue",
          "minimumLightness", "maximumLightness", "minimumSaturation",
          "maximumSaturation", "minimumTransparentRatio", "modifiedAfter",
-         "modifiedBefore", "hasAlpha", "animated", "availability",
-         "duplicateStatuses", "sort", "limit"},
+         "modifiedBefore", "hasAlpha", "animated", "favorite", "minimumRating",
+         "maximumRating", "hasNote", "availability", "duplicateStatuses",
+         "sort", "limit"},
         {"sort", "limit"}, "query");
   } else {
     requireObjectMembers(
@@ -269,8 +274,8 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
          "colorSimilarity", "colors", "minimumHue", "maximumHue",
          "minimumLightness", "maximumLightness", "minimumSaturation",
          "maximumSaturation", "minimumTransparentRatio", "modifiedAfter",
-         "modifiedBefore", "hasAlpha", "animated", "availability",
-         "duplicateStatuses"},
+         "modifiedBefore", "hasAlpha", "animated", "favorite", "minimumRating",
+         "maximumRating", "hasNote", "availability", "duplicateStatuses"},
         {}, "filter");
   }
   catalog::CatalogImageQuery result;
@@ -411,6 +416,10 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
   };
   optionalBool("hasAlpha", result.hasAlpha);
   optionalBool("animated", result.animated);
+  optionalBool("favorite", result.favorite);
+  optionalUInt("minimumRating", result.minimumRating);
+  optionalUInt("maximumRating", result.maximumRating);
+  optionalBool("hasNote", result.hasNote);
   if (value.isMember("availability")) {
     result.availability = stringArray(value, "availability", "query");
   }

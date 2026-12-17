@@ -338,6 +338,10 @@ struct CatalogImageQuery {
   std::optional<std::int64_t> modifiedBefore;
   std::optional<bool> hasAlpha;
   std::optional<bool> animated;
+  std::optional<bool> favorite;
+  std::optional<std::uint32_t> minimumRating;
+  std::optional<std::uint32_t> maximumRating;
+  std::optional<bool> hasNote;
   std::vector<std::string> availability;
   std::vector<std::string> duplicateStatuses;
   CatalogSortField sortField = CatalogSortField::importedAt;
@@ -854,6 +858,7 @@ class CatalogDatabase {
       std::string_view modelId, std::string_view modelRevision);
   [[nodiscard]] SemanticSearchResult searchSemanticEmbeddings(
       const SemanticSearchRequest& request) const;
+  [[nodiscard]] std::uint64_t semanticCacheLoadCountForTesting() const noexcept;
   [[nodiscard]] std::vector<SemanticCluster> findSemanticNeighborClusters(
       const SemanticClusterRequest& request) const;
 

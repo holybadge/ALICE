@@ -263,6 +263,40 @@ CatalogImageFilterSql buildCatalogImageFilterSql(
   if (query.animated) {
     sql += *query.animated ? " AND i.frame_count>1" : " AND i.frame_count=1";
   }
+  if (query.favorite) {
+    sql += *query.favorite
+               ? " AND EXISTS (SELECT 1 FROM image_user_attributes iua WHERE "
+                 "iua.image_id=i.id AND iua.favorite=1)"
+               : " AND NOT EXISTS (SELECT 1 FROM image_user_attributes iua WHERE "
+                 "iua.image_id=i.id AND iua.favorite=1)";
+  }
+  if (query.minimumRating && (*query.minimumRating < 1 || *query.minimumRating > 5)) {
+    throw std::invalid_argument("minimum rating must be within [1, 5]");
+  }
+  if (query.maximumRating && (*query.maximumRating < 1 || *query.maximumRating > 5)) {
+    throw std::invalid_argument("maximum rating must be within [1, 5]");
+  }
+  if (query.minimumRating && query.maximumRating &&
+      *query.minimumRating > *query.maximumRating) {
+    throw std::invalid_argument("minimum rating exceeds maximum rating");
+  }
+  if (query.minimumRating) {
+    sql += " AND EXISTS (SELECT 1 FROM image_user_attributes iua WHERE "
+           "iua.image_id=i.id AND iua.rating>=?)";
+    values.emplace_back(static_cast<std::int64_t>(*query.minimumRating));
+  }
+  if (query.maximumRating) {
+    sql += " AND EXISTS (SELECT 1 FROM image_user_attributes iua WHERE "
+           "iua.image_id=i.id AND iua.rating IS NOT NULL AND iua.rating<=?)";
+    values.emplace_back(static_cast<std::int64_t>(*query.maximumRating));
+  }
+  if (query.hasNote) {
+    sql += *query.hasNote
+               ? " AND EXISTS (SELECT 1 FROM image_user_attributes iua WHERE "
+                 "iua.image_id=i.id AND iua.note<>'')"
+               : " AND NOT EXISTS (SELECT 1 FROM image_user_attributes iua WHERE "
+                 "iua.image_id=i.id AND iua.note<>'')";
+  }
   if (query.orientation) {
     switch (*query.orientation) {
       case ImageOrientation::landscape:
