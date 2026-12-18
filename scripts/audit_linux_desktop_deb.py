@@ -23,15 +23,28 @@ sha256 = _bundle_audit.sha256
 REQUIRED_DEPENDENCIES = {
     "libc6",
     "libgcc-s1",
-    "libjsoncpp26",
-    "libopencv-core410",
-    "libopencv-imgcodecs410",
-    "libopencv-imgproc410",
-    "libopencv-videoio410",
     "libsqlite3-0",
     "libstdc++6",
     "libwebkit2gtk-4.1-0",
 }
+
+REQUIRED_DEPENDENCY_FAMILIES = {
+    "GTK 3": re.compile(r"^libgtk-3-0(?:t64)?$"),
+    "jsoncpp": re.compile(r"^libjsoncpp\d+(?:t64)?$"),
+    "OpenCV core": re.compile(r"^libopencv-core\d+(?:t64)?$"),
+    "OpenCV imgcodecs": re.compile(r"^libopencv-imgcodecs\d+(?:t64)?$"),
+    "OpenCV imgproc": re.compile(r"^libopencv-imgproc\d+(?:t64)?$"),
+    "OpenCV videoio": re.compile(r"^libopencv-videoio\d+(?:t64)?$"),
+}
+
+
+def missing_required_dependencies(dependency_names: list[str]) -> list[str]:
+    present = set(dependency_names)
+    missing = sorted(REQUIRED_DEPENDENCIES - present)
+    for label, pattern in REQUIRED_DEPENDENCY_FAMILIES.items():
+        if not any(pattern.match(name) for name in present):
+            missing.append(label)
+    return missing
 
 
 def parse_dependencies(value: str) -> list[str]:
@@ -98,9 +111,7 @@ def audit_deb(package: Path) -> dict[str, object]:
         if fields[name] != expected:
             raise ValueError(f"Debian package {name} field is incorrect")
     dependency_names = parse_dependencies(fields["Depends"])
-    missing = sorted(REQUIRED_DEPENDENCIES - set(dependency_names))
-    if not {"libgtk-3-0", "libgtk-3-0t64"}.intersection(dependency_names):
-        missing.append("GTK 3")
+    missing = missing_required_dependencies(dependency_names)
     duplicates = sorted(
         name for name in set(dependency_names) if dependency_names.count(name) > 1
     )

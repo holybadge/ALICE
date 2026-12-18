@@ -4,7 +4,10 @@ from tempfile import TemporaryDirectory
 
 from scripts.linux_bundle_audit import notice_hashes
 
-from scripts.audit_linux_desktop_deb import parse_dependencies
+from scripts.audit_linux_desktop_deb import (
+    missing_required_dependencies,
+    parse_dependencies,
+)
 from scripts.patch_linux_desktop_deb import patch_control
 
 
@@ -15,6 +18,23 @@ class LinuxDesktopDebAuditTest(unittest.TestCase):
                 "libc6 (>= 2.39), libopencv-core410,\n libstdc++6 (>= 14)"
             ),
             ["libc6", "libopencv-core410", "libstdc++6"],
+        )
+
+    def test_accepts_ubuntu_2404_and_debian_13_soname_dependencies(self):
+        base = ["libc6", "libgcc-s1", "libsqlite3-0", "libstdc++6", "libwebkit2gtk-4.1-0"]
+        noble = base + [
+            "libgtk-3-0t64", "libjsoncpp25", "libopencv-core406t64",
+            "libopencv-imgcodecs406t64", "libopencv-imgproc406t64", "libopencv-videoio406t64",
+        ]
+        trixie = base + [
+            "libgtk-3-0", "libjsoncpp26", "libopencv-core410",
+            "libopencv-imgcodecs410", "libopencv-imgproc410", "libopencv-videoio410",
+        ]
+        self.assertEqual(missing_required_dependencies(noble), [])
+        self.assertEqual(missing_required_dependencies(trixie), [])
+        self.assertEqual(
+            missing_required_dependencies(base + ["libgtk-3-0t64"]),
+            ["jsoncpp", "OpenCV core", "OpenCV imgcodecs", "OpenCV imgproc", "OpenCV videoio"],
         )
 
     def test_adds_legacy_package_compatibility(self):
