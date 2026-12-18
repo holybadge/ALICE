@@ -7,6 +7,7 @@
 
 #include "tagger/inference/image_decoder.hpp"
 #include "tagger/inference/inference_engine.hpp"
+#include "tagger/inference/inference_runtime.hpp"
 
 namespace tagger::inference {
 
@@ -46,6 +47,15 @@ struct InferenceRunResult {
     const ImageDecoder& decoder,
     const InputTensorSpec& inputSpec,
     ImagePreprocessMode mode = ImagePreprocessMode::legacyExact,
+    int threadCount = 0);
+
+// Manifest-driven image preprocessing: preserves exact legacy WD v3 behavior
+// for preprocessVersion == 1, and applies NCHW/NHWC + RGB/BGR + rescale/mean/std
+// normalization for preprocessVersion == 2 (e.g., PixAI Tagger v0.9).
+[[nodiscard]] PreparedImageBatch prepareOpenCvImagesForManifest(
+    std::span<const std::filesystem::path> paths,
+    const ImageDecoder& decoder,
+    const ModelManifest& manifest,
     int threadCount = 0);
 
 [[nodiscard]] InferenceRunResult runPreparedInference(

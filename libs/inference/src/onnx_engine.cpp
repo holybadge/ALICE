@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -261,12 +262,20 @@ class OnnxEngine::Impl {
                   imageElements * sizeof(float));
     }
 
-    const std::array<std::int64_t, 4> shape{
-        static_cast<std::int64_t>(inputs.size()),
-        static_cast<std::int64_t>(modelInfo_.input.height),
-        static_cast<std::int64_t>(modelInfo_.input.width),
-        static_cast<std::int64_t>(modelInfo_.input.channels),
-    };
+    const std::array<std::int64_t, 4> shape =
+        modelInfo_.input.layout == TensorLayout::nchw
+            ? std::array<std::int64_t, 4>{
+                  static_cast<std::int64_t>(inputs.size()),
+                  static_cast<std::int64_t>(modelInfo_.input.channels),
+                  static_cast<std::int64_t>(modelInfo_.input.height),
+                  static_cast<std::int64_t>(modelInfo_.input.width),
+              }
+            : std::array<std::int64_t, 4>{
+                  static_cast<std::int64_t>(inputs.size()),
+                  static_cast<std::int64_t>(modelInfo_.input.height),
+                  static_cast<std::int64_t>(modelInfo_.input.width),
+                  static_cast<std::int64_t>(modelInfo_.input.channels),
+              };
     auto memoryInfo = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     Ort::Value input = Ort::Value::CreateTensor<float>(
         memoryInfo, batchBuffer_.data(), batchBuffer_.size(), shape.data(), shape.size());
@@ -289,8 +298,15 @@ class OnnxEngine::Impl {
       const float* data = outputs.front().GetTensorData<float>();
       BatchConfidences result(inputs.size(), ImageConfidences(modelInfo_.outputCount));
       for (std::size_t index = 0; index < result.size(); ++index) {
-        std::copy_n(data + index * modelInfo_.outputCount, modelInfo_.outputCount,
-                    result[index].begin());
+        const float* row = data + index * modelInfo_.outputCount;
+        if (applySigmoid_) {
+          for (std::size_t col = 0; col < modelInfo_.outputCount; ++col) {
+            const float logit = std::clamp(row[col], -88.0F, 88.0F);
+            result[index][col] = 1.0F / (1.0F + std::exp(-logit));
+          }
+        } else {
+          std::copy_n(row, modelInfo_.outputCount, result[index].begin());
+        }
       }
       validateBatchConfidences(result, inputs.size(), modelInfo_.outputCount);
       return result;
@@ -301,6 +317,7 @@ class OnnxEngine::Impl {
 
  private:
   void initializeModelInfo(OnnxEngineOptions options) {
+    applySigmoid_ = options.applySigmoid;
     if (session_.GetInputCount() != 1 || session_.GetOutputCount() != 1) {
       throw std::runtime_error("ONNX engine requires exactly one input and one output");
     }
@@ -311,9 +328,16 @@ class OnnxEngine::Impl {
     requireFloatTensor(session_.GetOutputTypeInfo(0), "output");
     const auto inputShape = session_.GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
     const auto outputShape = session_.GetOutputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
-    if (inputShape.size() != 4 || inputShape[3] != 3) {
-      throw std::runtime_error("ONNX engine requires NHWC input shaped [batch, height, width, 3]");
+    if (inputShape.size() != 4 || (inputShape[3] != 3 && inputShape[1] != 3)) {
+      throw std::runtime_error(
+          "ONNX engine requires NHWC [batch, height, width, 3] or NCHW [batch, 3, height, width] input");
     }
+    const bool isNhwc = inputShape[3] == 3;
+    const TensorLayout inputLayout = isNhwc ? TensorLayout::nhwc : TensorLayout::nchw;
+    const std::size_t inputHeight =
+        positiveDimension(isNhwc ? inputShape[1] : inputShape[2], "input height");
+    const std::size_t inputWidth =
+        positiveDimension(isNhwc ? inputShape[2] : inputShape[3], "input width");
     if (outputShape.size() != 2) {
       throw std::runtime_error("ONNX engine requires output shaped [batch, tags]");
     }
@@ -337,8 +361,7 @@ class OnnxEngine::Impl {
         std::move(options.revision),
         inputName.get(),
         outputName.get(),
-        {TensorLayout::nhwc, positiveDimension(inputShape[1], "input height"),
-         positiveDimension(inputShape[2], "input width"), 3},
+        {inputLayout, inputHeight, inputWidth, 3},
         positiveDimension(outputShape[1], "output"),
         maximumBatchSize,
     };
@@ -350,6 +373,7 @@ class OnnxEngine::Impl {
   Ort::SessionOptions sessionOptions_;
   Ort::Session session_;
   ModelInfo modelInfo_;
+  bool applySigmoid_ = false;
   std::vector<float> batchBuffer_;
 };
 

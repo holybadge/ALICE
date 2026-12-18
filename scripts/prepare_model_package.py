@@ -84,8 +84,34 @@ def manifest_document(
     height: int,
     semantic_filename: str = "model-semantic.onnx",
     artifact_filename: str = "model-artifact.onnx",
+    layout: str = "nhwc",
+    channel_order: str = "bgr",
+    preprocess_version: int = 1,
+    fit: str = "containSquare",
+    padding: str = "center",
+    resize: str = "bicubic",
+    rescale: float | None = None,
+    mean: list[float] | None = None,
+    std: list[float] | None = None,
+    output_activation: str = "none",
+    general_threshold: float = 0.35,
+    character_threshold: float = 0.85,
 ) -> dict[str, object]:
-    return {
+    preprocess: dict[str, object] = {
+        "version": preprocess_version,
+        "orientation": "applyExif",
+        "alphaComposite": "white",
+        "fit": fit,
+        "padding": padding,
+        "resize": resize,
+        "acceptedUploadEncodings": ["image/webp", "image/png"],
+    }
+    if preprocess_version >= 2:
+        preprocess["rescale"] = rescale if rescale is not None else (1.0 / 255.0)
+        preprocess["mean"] = mean if mean is not None else [0.5, 0.5, 0.5]
+        preprocess["std"] = std if std is not None else [0.5, 0.5, 0.5]
+
+    document: dict[str, object] = {
         "schemaVersion": 1,
         "id": model_id,
         "revision": f"sha256:{semantic_hash}",
@@ -103,30 +129,22 @@ def manifest_document(
         "input": {
             "width": width,
             "height": height,
-            "layout": "nhwc",
+            "layout": layout,
             "tensorType": "float32",
-            "channelOrder": "bgr",
+            "channelOrder": channel_order,
         },
-        "preprocess": {
-            "version": 1,
-            "orientation": "applyExif",
-            "alphaComposite": "white",
-            "fit": "containSquare",
-            "padding": "center",
-            "resize": "bicubic",
-            "acceptedUploadEncodings": ["image/webp", "image/png"],
-        },
+        "preprocess": preprocess,
         "categories": {
             "0": {
                 "name": "general",
-                "threshold": 0.35,
+                "threshold": general_threshold,
                 "candidateLimit": 64,
                 "displayLimit": 8,
                 "selection": "topConfidence",
             },
             "4": {
                 "name": "character",
-                "threshold": 0.85,
+                "threshold": character_threshold,
                 "candidateLimit": 32,
                 "displayLimit": 8,
                 "selection": "topConfidence",
@@ -139,6 +157,9 @@ def manifest_document(
             },
         },
     }
+    if output_activation != "none":
+        document["output"] = {"activation": output_activation}
+    return document
 
 
 def validate_existing(
@@ -168,6 +189,16 @@ def prepare_package(
     width: int,
     height: int,
     mode: MaterializeMode,
+    preset: str = "wd-v3",
+    layout: str | None = None,
+    channel_order: str | None = None,
+    preprocess_version: int | None = None,
+    fit: str | None = None,
+    padding: str | None = None,
+    resize: str | None = None,
+    output_activation: str | None = None,
+    general_threshold: float | None = None,
+    character_threshold: float | None = None,
 ) -> tuple[Path, bool]:
     if not output_root.is_absolute():
         raise ValueError("output root must be an absolute path")
@@ -175,6 +206,35 @@ def prepare_package(
     vocabulary_id = safe_identifier(vocabulary_id, "vocabulary ID")
     if width <= 0 or height <= 0:
         raise ValueError("input width and height must be positive")
+    if preset == "pixai-v0.9":
+        resolved_layout = layout or "nchw"
+        resolved_channel_order = channel_order or "rgb"
+        resolved_preprocess_version = preprocess_version or 2
+        resolved_fit = fit or "stretch"
+        resolved_padding = padding or "none"
+        resolved_resize = resize or "bicubic"
+        resolved_output_activation = output_activation or "sigmoid"
+        resolved_general_threshold = (
+            general_threshold if general_threshold is not None else 0.30
+        )
+        resolved_character_threshold = (
+            character_threshold if character_threshold is not None else 0.85
+        )
+    else:
+        resolved_layout = layout or "nhwc"
+        resolved_channel_order = channel_order or "bgr"
+        resolved_preprocess_version = preprocess_version or 1
+        resolved_fit = fit or "containSquare"
+        resolved_padding = padding or "center"
+        resolved_resize = resize or "bicubic"
+        resolved_output_activation = output_activation or "none"
+        resolved_general_threshold = (
+            general_threshold if general_threshold is not None else 0.35
+        )
+        resolved_character_threshold = (
+            character_threshold if character_threshold is not None else 0.85
+        )
+
     semantic_model = regular_source(semantic_model, "semantic model")
     source_artifact = regular_source(source_artifact, "source artifact")
     vocabulary = regular_source(vocabulary, "vocabulary")
@@ -197,6 +257,15 @@ def prepare_package(
         height=height,
         semantic_filename=semantic_filename,
         artifact_filename=artifact_filename,
+        layout=resolved_layout,
+        channel_order=resolved_channel_order,
+        preprocess_version=resolved_preprocess_version,
+        fit=resolved_fit,
+        padding=resolved_padding,
+        resize=resolved_resize,
+        output_activation=resolved_output_activation,
+        general_threshold=resolved_general_threshold,
+        character_threshold=resolved_character_threshold,
     )
     manifest_bytes = (
         json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -267,6 +336,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--width", type=int, default=448)
     parser.add_argument("--height", type=int, default=448)
     parser.add_argument(
+        "--preset",
+        choices=("wd-v3", "pixai-v0.9"),
+        default="wd-v3",
+        help="manifest contract preset (wd-v3: NHWC BGR [0,255]; pixai-v0.9: NCHW RGB [-1,1] + sigmoid)",
+    )
+    parser.add_argument("--layout", choices=("nhwc", "nchw"), default=None)
+    parser.add_argument("--channel-order", choices=("bgr", "rgb"), default=None)
+    parser.add_argument("--preprocess-version", type=int, choices=(1, 2), default=None)
+    parser.add_argument("--fit", choices=("containSquare", "stretch", "centerCrop"), default=None)
+    parser.add_argument("--padding", choices=("center", "none"), default=None)
+    parser.add_argument("--resize", choices=("bicubic", "bilinear"), default=None)
+    parser.add_argument("--output-activation", choices=("none", "sigmoid"), default=None)
+    parser.add_argument("--general-threshold", type=float, default=None)
+    parser.add_argument("--character-threshold", type=float, default=None)
+    parser.add_argument(
         "--materialize",
         choices=("copy", "hardlink"),
         default="copy",
@@ -287,6 +371,16 @@ def main() -> None:
         width=args.width,
         height=args.height,
         mode=args.materialize,
+        preset=args.preset,
+        layout=args.layout,
+        channel_order=args.channel_order,
+        preprocess_version=args.preprocess_version,
+        fit=args.fit,
+        padding=args.padding,
+        resize=args.resize,
+        output_activation=args.output_activation,
+        general_threshold=args.general_threshold,
+        character_threshold=args.character_threshold,
     )
     print(f"state={'reused' if reused else 'prepared'}")
     print(f"directory={target}")

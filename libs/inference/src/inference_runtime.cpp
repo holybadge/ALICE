@@ -3,6 +3,8 @@
 #include <json/json.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <fstream>
 #include <limits>
 #include <set>
@@ -40,6 +42,53 @@ void requireMembers(const Json::Value& object,
       throw std::invalid_argument(std::string(role) + " is missing field: " + name);
     }
   }
+}
+
+void requireMembersWithOptional(const Json::Value& object,
+                                std::initializer_list<const char*> required,
+                                std::initializer_list<const char*> optional,
+                                std::string_view role) {
+  if (!object.isObject()) {
+    throw std::invalid_argument(std::string(role) + " must be a JSON object");
+  }
+  for (const std::string& name : object.getMemberNames()) {
+    const bool inRequired = std::ranges::any_of(
+        required, [&](const char* candidate) { return name == candidate; });
+    const bool inOptional = std::ranges::any_of(
+        optional, [&](const char* candidate) { return name == candidate; });
+    if (!inRequired && !inOptional) {
+      throw std::invalid_argument(std::string(role) + " contains unknown field: " + name);
+    }
+  }
+  for (const char* name : required) {
+    if (!object.isMember(name)) {
+      throw std::invalid_argument(std::string(role) + " is missing field: " + name);
+    }
+  }
+}
+
+std::array<float, 3> floatTripleField(const Json::Value& object, const char* name,
+                                      std::string_view role, bool requirePositive) {
+  const Json::Value& value = object[name];
+  if (!value.isArray() || value.size() != 3) {
+    throw std::invalid_argument(std::string(role) + "." + name +
+                                " must be a 3-element numeric array");
+  }
+  std::array<float, 3> result{};
+  for (Json::ArrayIndex i = 0; i < 3; ++i) {
+    if (!value[i].isNumeric()) {
+      throw std::invalid_argument(std::string(role) + "." + name +
+                                  " entries must be numeric");
+    }
+    const float v = static_cast<float>(value[i].asDouble());
+    if (!std::isfinite(v) || (requirePositive && v <= 0.0F)) {
+      throw std::invalid_argument(std::string(role) + "." + name +
+                                  " entries must be finite" +
+                                  (requirePositive ? " and positive" : ""));
+    }
+    result[i] = v;
+  }
+  return result;
 }
 
 std::string stringField(const Json::Value& object, const char* name,
@@ -249,10 +298,11 @@ ManifestModelPackage loadInferenceModelManifest(
   if (!Json::parseFromStream(builder, stream, &root, &errors)) {
     throw std::invalid_argument("model manifest JSON is invalid: " + errors);
   }
-  requireMembers(root,
-                 {"schemaVersion", "id", "revision", "artifactRevision", "files",
-                  "vocabulary", "input", "preprocess", "categories"},
-                 "manifest");
+  requireMembersWithOptional(
+      root,
+      {"schemaVersion", "id", "revision", "artifactRevision", "files",
+       "vocabulary", "input", "preprocess", "categories"},
+      {"output"}, "manifest");
   if (!root["schemaVersion"].isInt() || root["schemaVersion"].asInt() != 1) {
     throw std::invalid_argument("unsupported model manifest schemaVersion");
   }
@@ -284,21 +334,25 @@ ManifestModelPackage loadInferenceModelManifest(
   requireMembers(input, {"width", "height", "layout", "tensorType", "channelOrder"},
                  "input");
   const std::string layout = stringField(input, "layout", "input");
+  if (layout != "nhwc" && layout != "nchw") {
+    throw std::invalid_argument("model manifest input layout is unsupported");
+  }
   manifest.input = {layout == "nhwc" ? TensorLayout::nhwc : TensorLayout::nchw,
                     sizeField(input, "height", "input"),
                     sizeField(input, "width", "input"), 3};
   manifest.tensorType = stringField(input, "tensorType", "input");
   manifest.channelOrder = stringField(input, "channelOrder", "input");
-  if (layout != "nhwc" || manifest.tensorType != "float32" ||
-      manifest.channelOrder != "bgr") {
+  if (manifest.tensorType != "float32" ||
+      (manifest.channelOrder != "bgr" && manifest.channelOrder != "rgb")) {
     throw std::invalid_argument("model manifest input format is unsupported");
   }
 
   const Json::Value& preprocess = root["preprocess"];
-  requireMembers(preprocess,
-                 {"version", "orientation", "alphaComposite", "fit", "padding",
-                  "resize", "acceptedUploadEncodings"},
-                 "preprocess");
+  requireMembersWithOptional(
+      preprocess,
+      {"version", "orientation", "alphaComposite", "fit", "padding",
+       "resize", "acceptedUploadEncodings"},
+      {"rescale", "mean", "std"}, "preprocess");
   manifest.preprocessVersion = positiveIntField(preprocess, "version", "preprocess");
   manifest.orientation = stringField(preprocess, "orientation", "preprocess");
   manifest.alphaComposite = stringField(preprocess, "alphaComposite", "preprocess");
@@ -320,10 +374,55 @@ ManifestModelPackage loadInferenceModelManifest(
     }
     manifest.acceptedUploadEncodings.push_back(encoding.asString());
   }
-  if (manifest.preprocessVersion != 1 || manifest.orientation != "applyExif" ||
-      manifest.alphaComposite != "white" || manifest.fit != "containSquare" ||
-      manifest.padding != "center" || manifest.resize != "bicubic") {
+  if (manifest.preprocessVersion == 1) {
+    if (layout != "nhwc" || manifest.channelOrder != "bgr" ||
+        manifest.orientation != "applyExif" ||
+        manifest.alphaComposite != "white" || manifest.fit != "containSquare" ||
+        manifest.padding != "center" || manifest.resize != "bicubic" ||
+        preprocess.isMember("rescale") || preprocess.isMember("mean") ||
+        preprocess.isMember("std")) {
+      throw std::invalid_argument("model manifest preprocessing is unsupported");
+    }
+  } else if (manifest.preprocessVersion == 2) {
+    if (manifest.orientation != "applyExif" || manifest.alphaComposite != "white" ||
+        (manifest.fit != "containSquare" && manifest.fit != "stretch" &&
+         manifest.fit != "centerCrop") ||
+        (manifest.padding != "center" && manifest.padding != "none") ||
+        (manifest.resize != "bicubic" && manifest.resize != "bilinear")) {
+      throw std::invalid_argument("model manifest preprocessing is unsupported");
+    }
+    manifest.rescale = 1.0F / 255.0F;
+    if (preprocess.isMember("rescale")) {
+      if (!preprocess["rescale"].isNumeric()) {
+        throw std::invalid_argument("preprocess.rescale must be numeric");
+      }
+      const float r = static_cast<float>(preprocess["rescale"].asDouble());
+      if (!std::isfinite(r) || r <= 0.0F) {
+        throw std::invalid_argument("preprocess.rescale must be finite and positive");
+      }
+      manifest.rescale = r;
+    }
+    if (preprocess.isMember("mean")) {
+      manifest.mean = floatTripleField(preprocess, "mean", "preprocess", false);
+    } else {
+      manifest.mean = std::array<float, 3>{0.5F, 0.5F, 0.5F};
+    }
+    if (preprocess.isMember("std")) {
+      manifest.std = floatTripleField(preprocess, "std", "preprocess", true);
+    } else {
+      manifest.std = std::array<float, 3>{0.5F, 0.5F, 0.5F};
+    }
+  } else {
     throw std::invalid_argument("model manifest preprocessing is unsupported");
+  }
+
+  if (root.isMember("output")) {
+    const Json::Value& output = root["output"];
+    requireMembers(output, {"activation"}, "output");
+    manifest.outputActivation = stringField(output, "activation", "output");
+    if (manifest.outputActivation != "none" && manifest.outputActivation != "sigmoid") {
+      throw std::invalid_argument("model manifest output.activation is unsupported");
+    }
   }
 
   const Json::Value& categories = root["categories"];

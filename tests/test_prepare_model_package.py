@@ -122,6 +122,31 @@ class PrepareModelPackageTest(unittest.TestCase):
             )
         self.assertFalse(self.output.exists())
 
+    def test_pixai_v09_preset_generates_nchw_rgb_sigmoid_manifest(self) -> None:
+        target, reused = MODULE.prepare_package(
+            output_root=self.output,
+            model_id="pixai-tagger-v0.9",
+            semantic_model=self.semantic,
+            source_artifact=self.semantic,
+            vocabulary=self.vocabulary,
+            vocabulary_id="pixai-v0.9-tags",
+            width=448,
+            height=448,
+            mode="copy",
+            preset="pixai-v0.9",
+        )
+        self.assertFalse(reused)
+        manifest = json.loads((target / "manifest.json").read_text())
+        self.assertEqual(manifest["input"]["layout"], "nchw")
+        self.assertEqual(manifest["input"]["channelOrder"], "rgb")
+        self.assertEqual(manifest["preprocess"]["version"], 2)
+        self.assertEqual(manifest["preprocess"]["fit"], "stretch")
+        self.assertEqual(manifest["preprocess"]["padding"], "none")
+        self.assertEqual(manifest["preprocess"]["mean"], [0.5, 0.5, 0.5])
+        self.assertEqual(manifest["preprocess"]["std"], [0.5, 0.5, 0.5])
+        self.assertEqual(manifest["output"]["activation"], "sigmoid")
+        self.assertAlmostEqual(manifest["categories"]["0"]["threshold"], 0.30)
+
 
 if __name__ == "__main__":
     unittest.main()

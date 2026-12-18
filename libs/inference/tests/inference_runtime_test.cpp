@@ -241,6 +241,44 @@ int main() {
       std::cout << "symlink rejection checks skipped: Windows privilege unavailable\n";
     }
 
+    // Verify PixAI Tagger v0.9-style NCHW + RGB + preprocess v2 + sigmoid manifest.
+    {
+      const std::string& semanticHash = modelPackage.identity.semanticModelSha256;
+      const std::string& vocabularyHash = modelPackage.identity.vocabularySha256;
+      const fs::path pixaiDir = modelRoot / "pixai-tagger-v0.9" / semanticHash;
+      fs::create_directories(pixaiDir);
+      fs::copy_file(modelPackage.config.semanticModelPath, pixaiDir / "model.onnx");
+      fs::copy_file(modelPackage.config.vocabularyPath, pixaiDir / "selected_tags.csv");
+      const fs::path pixaiManifest = pixaiDir / "manifest.json";
+      write(
+          pixaiManifest,
+          "{"
+          "\"schemaVersion\":1,"
+          "\"id\":\"pixai-tagger-v0.9\","
+          "\"revision\":\"sha256:" + semanticHash + "\","
+          "\"artifactRevision\":\"sha256:" + semanticHash + "\","
+          "\"files\":{\"semanticModel\":\"model.onnx\",\"sourceArtifact\":\"model.onnx\",\"vocabulary\":\"selected_tags.csv\"},"
+          "\"vocabulary\":{\"id\":\"pixai-v0.9-vocab\",\"revision\":\"sha256:" + vocabularyHash + "\",\"tagCount\":2},"
+          "\"input\":{\"width\":448,\"height\":448,\"layout\":\"nchw\",\"tensorType\":\"float32\",\"channelOrder\":\"rgb\"},"
+          "\"preprocess\":{\"version\":2,\"orientation\":\"applyExif\",\"alphaComposite\":\"white\",\"fit\":\"stretch\",\"padding\":\"none\",\"resize\":\"bicubic\",\"rescale\":0.00392156862745098,\"mean\":[0.5,0.5,0.5],\"std\":[0.5,0.5,0.5],\"acceptedUploadEncodings\":[\"image/webp\",\"image/png\"]},"
+          "\"output\":{\"activation\":\"sigmoid\"},"
+          "\"categories\":{"
+          "\"0\":{\"name\":\"general\",\"threshold\":0.30,\"candidateLimit\":64,\"displayLimit\":8,\"selection\":\"topConfidence\"},"
+          "\"4\":{\"name\":\"character\",\"threshold\":0.85,\"candidateLimit\":32,\"displayLimit\":8,\"selection\":\"topConfidence\"},"
+          "\"9\":{\"name\":\"rating\",\"candidateLimit\":4,\"displayLimit\":1,\"selection\":\"argmax\"}"
+          "}"
+          "}");
+      const auto pixaiLoaded =
+          loadInferenceModelManifest(pixaiManifest, {InferenceBackend::onnxCpu});
+      require(pixaiLoaded.manifest.input.layout == TensorLayout::nchw &&
+                  pixaiLoaded.manifest.channelOrder == "rgb" &&
+                  pixaiLoaded.manifest.preprocessVersion == 2 &&
+                  pixaiLoaded.manifest.outputActivation == "sigmoid" &&
+                  pixaiLoaded.manifest.mean.has_value() &&
+                  pixaiLoaded.manifest.std.has_value(),
+              "PixAI v0.9 NCHW/RGB/sigmoid manifest did not load cleanly");
+    }
+
     EngineRegistry registry;
     registry.registerFactory(InferenceBackend::onnxCpu, [] {
       return std::make_unique<FakeEngine>(info());

@@ -101,12 +101,38 @@ void testInvalidOptions() {
   requireInvalid([&] { static_cast<void>(runPreparedInference(engine, prepared, {1, -1, 1})); });
 }
 
+void testManifestDrivenPixaiPreprocess() {
+  const FakeDecoder decoder;
+  ModelManifest manifest;
+  manifest.preprocessVersion = 2;
+  manifest.input = {TensorLayout::nchw, 2, 2, 3};
+  manifest.channelOrder = "rgb";
+  manifest.fit = "stretch";
+  manifest.padding = "none";
+  manifest.resize = "bicubic";
+  manifest.rescale = 1.0F / 255.0F;
+  manifest.mean = std::array<float, 3>{0.5F, 0.5F, 0.5F};
+  manifest.std = std::array<float, 3>{0.5F, 0.5F, 0.5F};
+  const std::vector<std::filesystem::path> paths{"255"};
+  const PreparedImageBatch batch =
+      prepareOpenCvImagesForManifest(paths, decoder, manifest, 1);
+  require(batch.tensors.size() == 1 &&
+              batch.tensors[0].spec().layout == TensorLayout::nchw &&
+              batch.tensors[0].values().size() == 12,
+          "manifest-driven PixAI NCHW preprocess produced wrong shape");
+  // FakeDecoder emits BGR = (255, 0, 0) -> RGB = (0, 0, 255) -> normalized (-1, -1, +1)
+  const auto vals = batch.tensors[0].values();
+  require(vals[0] < -0.95F && vals[4] < -0.95F && vals[8] > 0.95F,
+          "manifest-driven PixAI RGB [-1,1] normalization values mismatch");
+}
+
 }  // namespace
 
 int main() {
   try {
     testPrepareAndRun();
     testInvalidOptions();
+    testManifestDrivenPixaiPreprocess();
     std::cout << "image_pipeline_test passed\n";
     return 0;
   } catch (const std::exception& error) {

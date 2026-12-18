@@ -32,6 +32,7 @@ struct OnnxEngineOptions {
   int intraOpThreads = 0;
   bool cudaPreferNhwc = false;
   bool cudaTunableOp = false;
+  bool applySigmoid = false;
   std::filesystem::path profilePath;
   std::filesystem::path windowsMlCacheDir;
 };

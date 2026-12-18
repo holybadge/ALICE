@@ -219,7 +219,10 @@ inference::InferenceRuntime createRuntime(const inference::ManifestModelPackage&
       } else {
         options.provider = inference::OnnxExecutionProvider::cpu;
       }
-      options.cudaPreferNhwc = backend == inference::InferenceBackend::onnxCuda;
+      options.cudaPreferNhwc =
+          backend == inference::InferenceBackend::onnxCuda &&
+          installed.manifest.input.layout == inference::TensorLayout::nhwc;
+      options.applySigmoid = installed.manifest.outputActivation == "sigmoid";
       inference::registerOnnxEngineFactory(engines, modelPackage.config.sourceArtifactPath,
                                            std::move(options));
     } else {
@@ -423,9 +426,8 @@ void InferenceWorker::process(catalog::CatalogDatabase& database, const catalog:
         } else {
           try {
             const std::array paths = {executionSource.resolve(input)};
-            auto prepared = inference::prepareOpenCvImages(
-              paths, imageDecoder_, runtime.engine().modelInfo().input,
-              inference::ImagePreprocessMode::legacyExact, 1);
+            auto prepared = inference::prepareOpenCvImagesForManifest(
+              paths, imageDecoder_, installed.manifest, 1);
             timing["preprocessingMilliseconds"] =
               timing["preprocessingMilliseconds"].asDouble() + prepared.preprocessingMilliseconds;
             item.tensor.emplace(std::move(prepared.tensors.front()));
@@ -566,8 +568,7 @@ void InferenceWorker::process(catalog::CatalogDatabase& database, const catalog:
       paths.push_back(asset->normalizedPath);
     }
     const auto prepared =
-      inference::prepareOpenCvImages(paths, imageDecoder_, runtime.engine().modelInfo().input,
-                                     inference::ImagePreprocessMode::legacyExact, 0);
+      inference::prepareOpenCvImagesForManifest(paths, imageDecoder_, installed.manifest, 0);
     const auto run = inference::runPreparedInference(runtime.engine(), prepared, {batchSize, 0, 1});
     for (std::size_t offset = 0; offset < chunkSize; ++offset) {
       const auto beforePersist = database.findJob(job.uuid);

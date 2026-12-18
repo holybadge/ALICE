@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -64,6 +65,10 @@ struct ModelManifest {
   std::string fit;
   std::string padding;
   std::string resize;
+  float rescale = 1.0F;
+  std::optional<std::array<float, 3>> mean;
+  std::optional<std::array<float, 3>> std;
+  std::string outputActivation = "none";
   std::vector<std::string> acceptedUploadEncodings;
   ModelCategoryPolicy general;
   ModelCategoryPolicy character;

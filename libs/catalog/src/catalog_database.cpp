@@ -424,12 +424,31 @@ std::string serializeManifest(const inference::ModelManifest& manifest) {
   preprocess["fit"] = manifest.fit;
   preprocess["padding"] = manifest.padding;
   preprocess["resize"] = manifest.resize;
+  if (manifest.preprocessVersion >= 2) {
+    preprocess["rescale"] = manifest.rescale;
+    if (manifest.mean) {
+      Json::Value meanArr(Json::arrayValue);
+      for (float v : *manifest.mean) meanArr.append(v);
+      preprocess["mean"] = std::move(meanArr);
+    }
+    if (manifest.std) {
+      Json::Value stdArr(Json::arrayValue);
+      for (float v : *manifest.std) stdArr.append(v);
+      preprocess["std"] = std::move(stdArr);
+    }
+  }
   Json::Value encodings(Json::arrayValue);
   for (const std::string& encoding : manifest.acceptedUploadEncodings) {
     encodings.append(encoding);
   }
   preprocess["acceptedUploadEncodings"] = std::move(encodings);
   root["preprocess"] = std::move(preprocess);
+
+  if (manifest.outputActivation != "none") {
+    Json::Value output(Json::objectValue);
+    output["activation"] = manifest.outputActivation;
+    root["output"] = std::move(output);
+  }
 
   Json::Value categories(Json::objectValue);
   categories["0"] = categoryJson(manifest.general, true);

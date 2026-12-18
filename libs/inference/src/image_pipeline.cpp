@@ -31,13 +31,38 @@ OwnedTensorInput preprocess(const DecodedImage& decoded, const InputTensorSpec& 
   throw std::invalid_argument("unsupported image preprocessing mode");
 }
 
-}  // namespace
+OwnedTensorInput preprocessForManifest(const DecodedImage& decoded,
+                                       const ModelManifest& manifest) {
+  if (manifest.preprocessVersion == kLegacyExactPreprocessVersion) {
+    return preprocessEvaLegacyWhiteSquare(decoded, manifest.input);
+  }
+  if (manifest.preprocessVersion == 2) {
+    EmbeddingImagePreprocess spec;
+    spec.colorOrder = manifest.channelOrder == "bgr"
+                          ? EmbeddingColorOrder::bgr
+                          : EmbeddingColorOrder::rgb;
+    if (manifest.fit == "stretch") {
+      spec.resizeMode = manifest.resize == "bilinear"
+                            ? EmbeddingResizeMode::stretchBilinear
+                            : EmbeddingResizeMode::stretch;
+    } else if (manifest.fit == "centerCrop") {
+      spec.resizeMode = EmbeddingResizeMode::centerCrop;
+    } else {
+      spec.resizeMode = EmbeddingResizeMode::letterbox;
+    }
+    spec.rescale = manifest.rescale;
+    spec.mean = manifest.mean.value_or(std::array<float, 3>{0.5F, 0.5F, 0.5F});
+    spec.std = manifest.std.value_or(std::array<float, 3>{0.5F, 0.5F, 0.5F});
+    return preprocessEmbeddingImage(decoded, manifest.input, spec);
+  }
+  throw std::invalid_argument("unsupported manifest preprocessVersion");
+}
 
-PreparedImageBatch prepareOpenCvImages(std::span<const std::filesystem::path> paths,
-                                       const ImageDecoder& decoder,
-                                       const InputTensorSpec& inputSpec,
-                                       ImagePreprocessMode mode,
-                                       int threadCount) {
+template <typename Fn>
+PreparedImageBatch runParallelPreprocess(std::span<const std::filesystem::path> paths,
+                                         const InputTensorSpec& inputSpec,
+                                         int threadCount,
+                                         Fn&& processOne) {
   if (paths.empty()) throw std::invalid_argument("image path batch must not be empty");
   if (threadCount < 0) throw std::invalid_argument("preprocessing thread count must not be negative");
   static_cast<void>(tensorElementCount(inputSpec));
@@ -46,7 +71,6 @@ PreparedImageBatch prepareOpenCvImages(std::span<const std::filesystem::path> pa
   result.paths.assign(paths.begin(), paths.end());
   std::vector<std::optional<OwnedTensorInput>> slots(paths.size());
 
-
   const unsigned int hardwareThreads = std::max(1U, std::thread::hardware_concurrency());
   const unsigned int automaticThreads = std::min(8U, hardwareThreads);
   const std::size_t workers = std::min(
@@ -54,7 +78,7 @@ PreparedImageBatch prepareOpenCvImages(std::span<const std::filesystem::path> pa
   const auto start = std::chrono::steady_clock::now();
   if (workers == 1) {
     for (std::size_t index = 0; index < paths.size(); ++index) {
-      slots[index] = preprocess(decoder.decodeFirstFrame(paths[index]), inputSpec, mode);
+      slots[index] = processOne(paths[index]);
     }
   } else {
     std::atomic<std::size_t> next{0};
@@ -69,7 +93,7 @@ PreparedImageBatch prepareOpenCvImages(std::span<const std::filesystem::path> pa
           const std::size_t index = next.fetch_add(1, std::memory_order_relaxed);
           if (index >= paths.size()) break;
           try {
-            slots[index] = preprocess(decoder.decodeFirstFrame(paths[index]), inputSpec, mode);
+            slots[index] = processOne(paths[index]);
           } catch (...) {
             std::lock_guard<std::mutex> lock(errorMutex);
             if (!error) error = std::current_exception();
@@ -88,6 +112,28 @@ PreparedImageBatch prepareOpenCvImages(std::span<const std::filesystem::path> pa
     result.tensors.push_back(std::move(*slot));
   }
   return result;
+}
+
+}  // namespace
+
+PreparedImageBatch prepareOpenCvImages(std::span<const std::filesystem::path> paths,
+                                       const ImageDecoder& decoder,
+                                       const InputTensorSpec& inputSpec,
+                                       ImagePreprocessMode mode,
+                                       int threadCount) {
+  return runParallelPreprocess(paths, inputSpec, threadCount, [&](const std::filesystem::path& p) {
+    return preprocess(decoder.decodeFirstFrame(p), inputSpec, mode);
+  });
+}
+
+PreparedImageBatch prepareOpenCvImagesForManifest(std::span<const std::filesystem::path> paths,
+                                                  const ImageDecoder& decoder,
+                                                  const ModelManifest& manifest,
+                                                  int threadCount) {
+  return runParallelPreprocess(
+      paths, manifest.input, threadCount, [&](const std::filesystem::path& p) {
+        return preprocessForManifest(decoder.decodeFirstFrame(p), manifest);
+      });
 }
 
 InferenceRunResult runPreparedInference(InferenceEngine& engine,
