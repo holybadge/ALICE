@@ -1,0 +1,256 @@
+name: Release Build & Draft
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      create_draft_release:
+        description: Create or update a Draft GitHub Release with the built artifacts
+        type: boolean
+        default: true
+      tag_name:
+        description: Optional release tag override (defaults to v<package.json version>)
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Windows x64 NSIS Installer (Windows ML)
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-windows-alice
+      VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+      ORT_ROOT: ${{ github.workspace }}\.ci\onnxruntime-windows
+      ALICE_BUILD_DIR: C:\b\alice
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgGitCommitId: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+
+      - name: Verify repository version sync and docs
+        shell: pwsh
+        run: |
+          node scripts/check_version_sync.mjs
+          node scripts/check_docs.mjs
+
+      - name: Prepare pinned Windows ML ONNX Runtime
+        shell: pwsh
+        run: scripts/prepare_windows_onnxruntime.ps1 -OutputRoot $env:ORT_ROOT
+
+      - name: Install desktop frontend dependencies
+        shell: pwsh
+        run: npm ci --prefix apps/desktop
+
+      - name: Configure MSVC Release sidecar
+        shell: pwsh
+        run: >-
+          cmake -S . -B "$env:ALICE_BUILD_DIR" -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows-alice
+          -DVCPKG_HOST_TRIPLET=x64-windows-static
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DONNXRUNTIME_ROOT_DIR="$env:ORT_ROOT"
+          -DTAGGER_ENABLE_STANDALONE_TENSORRT=OFF
+          -DTAGGER_ENABLE_VIPS_THUMBNAILS=OFF
+
+      - name: Build sidecar and Windows boundary tests
+        shell: pwsh
+        run: >-
+          cmake --build "$env:ALICE_BUILD_DIR" --target
+          alice-gallery tagger_inference_worker
+          tagger_portable_path_tests tagger_catalog_database_tests tagger_image_decoder_tests
+          tagger_agent_cli_tests
+
+      - name: Run Windows boundary tests and sidecar smoke test
+        shell: pwsh
+        run: |
+          ctest --test-dir "$env:ALICE_BUILD_DIR" --output-on-failure -R "tagger_((portable_path|catalog_database|image_decoder)_unit|agent_cli_(unit|entrypoint))"
+          scripts/test_windows_sidecar.ps1 -Sidecar "$env:ALICE_BUILD_DIR/alice-gallery.exe" -OnnxRuntimeRoot "$env:ORT_ROOT"
+
+      - name: Build and audit Online Evergreen Windows ML NSIS installer
+        shell: pwsh
+        run: |
+          scripts/build_windows_installer.ps1 `
+            -Installer nsis `
+            -WebView2Mode Online `
+            -VcpkgShareDirectory "$env:ALICE_BUILD_DIR/vcpkg_installed/x64-windows-alice/share" `
+            -OnnxRuntimeRoot "$env:ORT_ROOT" `
+            -BuildDirectory "$env:ALICE_BUILD_DIR"
+
+      - name: Collect Windows release artifacts
+        shell: pwsh
+        run: |
+          $latestRun = Get-ChildItem -LiteralPath ".ci/windows-installers" -Directory |
+            Sort-Object LastWriteTimeUtc -Descending |
+            Select-Object -First 1
+          if (-not $latestRun) { throw "No Windows installer output directory found." }
+          $outDir = ".ci/release-windows"
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          $setup = Get-ChildItem -LiteralPath $latestRun.FullName -Filter "ALICE_*_x64-setup.exe" -File | Select-Object -First 1
+          if (-not $setup) { throw "No ALICE_*_x64-setup.exe found in $($latestRun.FullName)" }
+          Copy-Item -LiteralPath $setup.FullName -Destination $outDir
+          $terms = Join-Path $latestRun.FullName "microsoft-components.txt"
+          if (-not (Test-Path -LiteralPath $terms -PathType Leaf)) {
+            throw "Missing microsoft-components.txt in $($latestRun.FullName)"
+          }
+          Copy-Item -LiteralPath $terms -Destination $outDir
+          Get-ChildItem -LiteralPath $outDir | Format-Table Name, Length
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: .ci/release-windows/*
+          if-no-files-found: error
+
+      - name: Upload Windows bundle logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-logs
+          path: .ci/windows-installers/**/*.log
+          if-no-files-found: ignore
+
+  build-linux:
+    name: Linux amd64 Debian Package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ORT_VERSION: 1.22.0
+      ORT_ROOT: ${{ github.workspace }}/.ci/onnxruntime
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux build and Tauri dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            cmake ninja-build pkg-config libssl-dev libjsoncpp-dev \
+            libsqlite3-dev libopencv-dev \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            dpkg-dev fakeroot file xz-utils
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Install ONNX Runtime CPU
+        run: |
+          mkdir -p "${ORT_ROOT}"
+          curl --fail --location --retry 3 \
+            "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz" \
+            --output /tmp/onnxruntime.tgz
+          tar --extract --gzip --file /tmp/onnxruntime.tgz \
+            --strip-components=1 --directory "${ORT_ROOT}"
+
+      - name: Install desktop frontend dependencies
+        run: npm ci --prefix apps/desktop
+
+      - name: Build and audit Linux amd64 .deb package
+        run: bash scripts/build_linux_desktop_deb.sh
+
+      - name: Collect Linux release artifacts
+        run: |
+          mkdir -p .ci/release-linux
+          cp apps/desktop/src-tauri/target/release/bundle/deb/ALICE_*_amd64.deb .ci/release-linux/
+          ls -lh .ci/release-linux/
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: .ci/release-linux/*
+          if-no-files-found: error
+
+  draft-release:
+    name: Assemble SHA256SUMS & Draft Release
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: .ci/release-staging
+          pattern: release-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd .ci/release-staging
+          LC_ALL=C sha256sum ALICE_* microsoft-components.txt > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload combined release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: .ci/release-staging/*
+          if-no-files-found: error
+
+      - name: Create or update Draft GitHub Release
+        if: github.event_name == 'push' || inputs.create_draft_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.tag_name }}" ]]; then
+            TAG="${{ inputs.tag_name }}"
+          else
+            TAG="v${VERSION}"
+          fi
+          echo "Target release tag: ${TAG}"
+
+          EXISTING="$(gh release list --limit 30 --json tagName --jq ".[] | select(.tagName == \"${TAG}\") | .tagName" || true)"
+          if [[ -n "${EXISTING}" ]]; then
+            gh release upload "${TAG}" .ci/release-staging/* --clobber
+          else
+            gh release create "${TAG}" .ci/release-staging/* \
+              --draft \
+              --target "${GITHUB_SHA}" \
+              --title "ALICE ${TAG}" \
+              --generate-notes
+          fi

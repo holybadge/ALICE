@@ -440,7 +440,8 @@ try {
     type: "mouseWheel", x: geometry.startX + 90, y: scrollDragY,
     deltaX: 0, deltaY: 120, button: "none", buttons: 1,
   });
-  await delay(120);
+  await waitUntil(`document.querySelector('.gallery-viewport').scrollTop > ${beforeMarqueeScroll.scrollTop + 20}`, "wheel did not scroll the gallery during marquee selection");
+  await delay(60);
   const afterMarqueeScroll = await evaluate(`(() => {
     const viewport = document.querySelector('.gallery-viewport');
     const rect = document.querySelector('.selection-marquee').getBoundingClientRect();
