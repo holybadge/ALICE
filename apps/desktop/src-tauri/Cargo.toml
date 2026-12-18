@@ -1,6 +1,6 @@
 [package]
 name = "alice-desktop"
-version = "0.2.1"
+version = "0.2.2"
 description = "AI-assisted Local Image Collection Explorer desktop client"
 license = "GPL-3.0-only"
 edition = "2021"

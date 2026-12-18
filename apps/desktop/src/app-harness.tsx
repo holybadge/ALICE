@@ -260,7 +260,7 @@ mockIPC(async (command, args) => {
     return null;
   }
   if (command === "plugin:app|version") {
-    return "0.2.1";
+    return "0.2.2";
   }
   if (command === "list_watched_directories") {
     await recordRequest(command, {});
@@ -368,7 +368,7 @@ mockIPC(async (command, args) => {
   if (command === "check_for_updates") {
     await recordRequest(command, {});
     return {
-      currentVersion: "0.2.1",
+      currentVersion: "0.2.2",
       latestVersion: "0.3.0",
       updateAvailable: true,
       releaseUrl: "https://github.com/holybadge/ALICE/releases/tag/v0.3.0",
