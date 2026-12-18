@@ -79,13 +79,9 @@ pub(crate) fn decode_image_for_clipboard(path: &Path) -> Result<(u32, u32, Vec<u
     if u64::from(width) * u64::from(height) > MAX_CLIPBOARD_IMAGE_PIXELS {
         return Err("image exceeds clipboard copy size limit (100 MP)".into());
     }
-    let decoded = image::ImageReader::open(path)
-        .map_err(|error| format!("failed to open image: {error}"))?
-        .with_guessed_format()
-        .map_err(|error| format!("failed to detect image format: {error}"))?
-        .decode()
+    let decoded = crate::native_viewer::decode_image(&path.to_path_buf())
         .map_err(|error| format!("failed to decode image for clipboard: {error}"))?;
-    let rgba = decoded.to_rgba8();
+    let rgba = decoded.into_rgba8();
     Ok((rgba.width(), rgba.height(), rgba.into_raw()))
 }
 
@@ -151,5 +147,31 @@ mod tests {
         assert_eq!((w, h), (4, 3));
         assert_eq!(rgba.len(), 4 * 3 * 4);
         assert_eq!(&rgba[0..4], &[255, 0, 128, 255]);
+    }
+
+    #[test]
+    fn decode_image_for_clipboard_applies_embedded_display_p3_icc() {
+        use image::{codecs::png::PngEncoder, ImageEncoder};
+        let p3_icc = moxcms::ColorProfile::new_display_p3()
+            .encode()
+            .expect("encode p3 icc");
+        let dir = tempfile::tempdir().expect("tempdir");
+        let img_path = dir.path().join("p3.png");
+        let raw = image::RgbaImage::from_pixel(2, 2, image::Rgba([100, 180, 100, 255]));
+        {
+            let file = std::fs::File::create(&img_path).unwrap();
+            let mut encoder = PngEncoder::new(file);
+            encoder.set_icc_profile(p3_icc).unwrap();
+            encoder
+                .write_image(raw.as_raw(), 2, 2, image::ExtendedColorType::Rgba8)
+                .unwrap();
+        }
+        let (w, h, rgba) = decode_image_for_clipboard(&img_path).expect("decode p3 png");
+        assert_eq!((w, h), (2, 2));
+        assert!(
+            rgba[1] > 180 && rgba[0] < 100,
+            "expected Display P3 ICC conversion for clipboard image, got {:?}",
+            &rgba[0..4]
+        );
     }
 }

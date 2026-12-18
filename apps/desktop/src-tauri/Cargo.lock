@@ -58,6 +58,7 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "image",
+ "moxcms",
  "notify",
  "pollster",
  "serde",

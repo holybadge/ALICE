@@ -17,6 +17,7 @@ egui = "0.31.1"
 egui-wgpu = "0.31.1"
 egui-winit = "0.31.1"
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+moxcms = "0.8"
 notify = "8"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 pollster = "0.4"
@@ -53,6 +54,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.moxcms]
 opt-level = 3
 
 [profile.release]

@@ -1,4 +1,8 @@
-use super::{gpu::Frame, ViewerEvent, ViewerImage};
+use super::{
+    color_profile::{convert_dynamic_to_srgb, RgbaColorTransform},
+    gpu::Frame,
+    ViewerEvent, ViewerImage,
+};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use image::{
     codecs::{gif::GifDecoder, webp::WebPDecoder},
@@ -109,19 +113,29 @@ pub(super) fn decode_animation_frames(
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
     let format = reader.format();
-    let (raw_frames, is_gif) = match format {
+    let (raw_frames, is_gif, color_transform) = match format {
         Some(ImageFormat::Gif) => {
             let file = File::open(path).map_err(|e| e.to_string())?;
-            let decoder = GifDecoder::new(BufReader::new(file)).map_err(|e| e.to_string())?;
-            (decoder.into_frames(), true)
+            let mut decoder = GifDecoder::new(BufReader::new(file)).map_err(|e| e.to_string())?;
+            let transform = decoder
+                .icc_profile()
+                .ok()
+                .flatten()
+                .and_then(|icc| RgbaColorTransform::from_icc(&icc));
+            (decoder.into_frames(), true, transform)
         }
         Some(ImageFormat::WebP) => {
             let file = File::open(path).map_err(|e| e.to_string())?;
-            let decoder = WebPDecoder::new(BufReader::new(file)).map_err(|e| e.to_string())?;
+            let mut decoder = WebPDecoder::new(BufReader::new(file)).map_err(|e| e.to_string())?;
             if !decoder.has_animation() {
                 return Ok(None);
             }
-            (decoder.into_frames(), false)
+            let transform = decoder
+                .icc_profile()
+                .ok()
+                .flatten()
+                .and_then(|icc| RgbaColorTransform::from_icc(&icc));
+            (decoder.into_frames(), false, transform)
         }
         _ => return Ok(None),
     };
@@ -134,7 +148,10 @@ pub(super) fn decode_animation_frames(
         }
         let frame = frame_result.map_err(|e| e.to_string())?;
         let delay = normalized_frame_delay(frame.delay(), is_gif);
-        let buffer = frame.into_buffer();
+        let mut buffer = frame.into_buffer();
+        if let Some(transform) = color_transform.as_ref() {
+            transform.apply_rgba(&mut buffer);
+        }
         let bytes = u64::from(buffer.width()) * u64::from(buffer.height()) * 4;
         if !frames.is_empty() && total_bytes.saturating_add(bytes) > ANIMATION_MAX_BYTES {
             break;
@@ -260,9 +277,10 @@ where
 
 fn oriented(mut decoder: impl ImageDecoder) -> Result<DynamicImage, String> {
     let orientation = decoder.orientation().map_err(|error| error.to_string())?;
+    let icc_profile = decoder.icc_profile().ok().flatten();
     let mut image = DynamicImage::from_decoder(decoder).map_err(|error| error.to_string())?;
     image.apply_orientation(orientation);
-    Ok(image)
+    Ok(convert_dynamic_to_srgb(image, icc_profile.as_deref()))
 }
 
 pub(super) fn decode_data_url(source: &str) -> Result<DynamicImage, String> {

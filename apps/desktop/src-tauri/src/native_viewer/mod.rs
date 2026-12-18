@@ -1,4 +1,5 @@
 mod app;
+mod color_profile;
 mod decode;
 mod geometry;
 mod gpu;
