@@ -34,7 +34,7 @@ use std::{
 #[cfg(test)]
 use theme::{apply_theme, viewer_palette};
 #[cfg(test)]
-use ui::{draw_interface, resize_direction};
+use ui::{draw_interface, resize_direction, ViewerViewFlags};
 #[cfg(test)]
 use widgets::{detail_tag, rotation_path};
 use winit::event_loop::EventLoop;
@@ -85,6 +85,10 @@ pub struct ViewerImage {
     pub modified_at: Option<i64>,
     pub imported_at: i64,
     pub availability: String,
+    #[serde(default)]
+    pub favorite: bool,
+    #[serde(default)]
+    pub rating: Option<i64>,
     pub preview_data_url: Option<String>,
     #[serde(default)]
     pub dominant_colors: Vec<ViewerDominantColor>,
@@ -230,7 +234,7 @@ mod tests {
     use super::{
         apply_theme, constrained_offset, decode_image, detail_tag, draw_interface,
         resize_direction, rotation_path, viewer_palette, ViewUniform, ViewerAccentPalette,
-        ViewerCollection, ViewerCommand, ViewerImage, ViewerTag, ViewerTheme,
+        ViewerCollection, ViewerCommand, ViewerImage, ViewerTag, ViewerTheme, ViewerViewFlags,
     };
     use std::{path::PathBuf, time::Instant};
     use winit::{
@@ -250,7 +254,8 @@ mod tests {
             offset: [0.0; 2],
             scale,
             rotation_quarters,
-            _padding: [0.0; 2],
+            flip_x: 1.0,
+            grayscale: 0.0,
         }
     }
 
@@ -592,6 +597,7 @@ mod tests {
                         ViewerAccentPalette::Gold,
                         1.0,
                         None,
+                        ViewerViewFlags::default(),
                     );
                 },
             )
@@ -658,6 +664,8 @@ mod tests {
                 modified_at: None,
                 imported_at: 1_786_032_000_000,
                 availability: "available".into(),
+                favorite: true,
+                rating: Some(4),
                 preview_data_url: None,
                 dominant_colors: vec![],
                 path: Some(PathBuf::from("/tmp/sample.jpg")),
@@ -703,9 +711,12 @@ mod tests {
             "WGSL shader must not contain Rust visibility qualifiers"
         );
         assert!(super::gpu::SHADER.contains("struct ViewUniform"));
+        assert!(super::gpu::SHADER.contains("flip_x: f32"));
+        assert!(super::gpu::SHADER.contains("grayscale: f32"));
         assert!(super::gpu::SHADER.contains("struct TileUniform"));
         assert!(super::gpu::SHADER.contains("fn vertex_main"));
         assert!(super::gpu::SHADER.contains("fn fragment_main"));
+        assert_eq!(std::mem::size_of::<ViewUniform>(), 40);
     }
 
     #[test]

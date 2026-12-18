@@ -261,6 +261,13 @@ export interface LocalImportProgress {
   cancelling: boolean;
 }
 
+export interface UserStatisticsTagEntry {
+  name: string;
+  count: number;
+  tagId?: string;
+  category?: number;
+}
+
 export interface UserStatistics {
   schemaVersion: 2;
   imageCount: number;
@@ -272,12 +279,21 @@ export interface UserStatistics {
   landscapeCount: number;
   portraitCount: number;
   squareCount: number;
+  favoriteCount?: number;
+  ratedCount?: number;
+  highRatedCount?: number;
+  notedCount?: number;
+  aigcCount?: number;
+  taggedCount?: number;
+  untaggedCount?: number;
+  recentImportsCount?: number;
   tagAssignmentCount: number;
   uniqueTagCount: number;
   tagSampledImageCount: number;
   formatDistribution: Array<{ name: string; count: number }>;
-  characterDistribution: Array<{ name: string; count: number }>;
-  tagCloud: Array<{ name: string; count: number }>;
+  ratingDistribution?: Array<{ name: string; count: number }>;
+  characterDistribution: UserStatisticsTagEntry[];
+  tagCloud: UserStatisticsTagEntry[];
   earliestImportedAt: number | null;
   latestImportedAt: number | null;
   updatedAt: number;

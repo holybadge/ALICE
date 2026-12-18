@@ -44,6 +44,10 @@ pub(crate) struct NativePreviewImageRequest {
     modified_at: Option<i64>,
     imported_at: i64,
     availability: String,
+    #[serde(default)]
+    favorite: bool,
+    #[serde(default)]
+    rating: Option<i64>,
     preview_data_url: Option<String>,
     #[serde(default)]
     dominant_colors: Vec<native_viewer::ViewerDominantColor>,
@@ -166,6 +170,8 @@ pub(crate) fn native_preview_open(
             modified_at: image.modified_at,
             imported_at: image.imported_at,
             availability: image.availability,
+            favorite: image.favorite,
+            rating: image.rating.filter(|value| (1..=5).contains(value)),
             preview_data_url: image.preview_data_url,
             dominant_colors: image.dominant_colors,
             path: None,
@@ -359,6 +365,72 @@ pub(crate) fn native_preview_open(
                                         "collectionId": collection_id,
                                     }),
                                 );
+                            }
+                        }
+                        Some("updateAttributes") => {
+                            let Some(image_id) = event.get("imageId").and_then(Value::as_str)
+                            else {
+                                continue;
+                            };
+                            let Some(favorite) = event.get("favorite").and_then(Value::as_bool)
+                            else {
+                                continue;
+                            };
+                            if uuid::Uuid::parse_str(image_id).is_err() {
+                                continue;
+                            }
+                            let rating = event
+                                .get("rating")
+                                .and_then(Value::as_i64)
+                                .filter(|value| (1..=5).contains(value));
+                            let note = reader_backend
+                                .request(
+                                    "images.summaries",
+                                    Map::from_iter([
+                                        ("schemaVersion".into(), Value::from(1)),
+                                        ("imageIds".into(), serde_json::json!([image_id])),
+                                    ]),
+                                )
+                                .ok()
+                                .and_then(|res| {
+                                    res.get("items")
+                                        .and_then(Value::as_array)
+                                        .and_then(|items| items.first())
+                                        .and_then(|item| item.get("note"))
+                                        .and_then(Value::as_str)
+                                        .map(str::to_string)
+                                })
+                                .unwrap_or_default();
+                            let updated_at = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map(|duration| duration.as_millis() as i64)
+                                .unwrap_or(0);
+                            let mut params = Map::new();
+                            params.insert("schemaVersion".into(), Value::from(1));
+                            params.insert("imageId".into(), Value::from(image_id));
+                            params.insert("favorite".into(), Value::from(favorite));
+                            params.insert(
+                                "rating".into(),
+                                rating.map(Value::from).unwrap_or(Value::Null),
+                            );
+                            params.insert("note".into(), Value::from(note.clone()));
+                            params.insert("updatedAt".into(), Value::from(updated_at));
+                            match reader_backend.request("images.attributes.update", params) {
+                                Ok(_) => {
+                                    let _ = reader_app.emit(
+                                        "native-preview-attributes-updated",
+                                        serde_json::json!({
+                                            "viewerId": reader_viewer_id,
+                                            "imageId": image_id,
+                                            "favorite": favorite,
+                                            "rating": rating,
+                                            "note": note,
+                                        }),
+                                    );
+                                }
+                                Err(error) => {
+                                    eprintln!("native viewer attribute update failed: {error}");
+                                }
                             }
                         }
                         _ => {}

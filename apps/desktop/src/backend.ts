@@ -117,6 +117,14 @@ export interface NativePreviewOpenCollectionEvent {
   collectionId: string;
 }
 
+export interface NativePreviewAttributesUpdatedEvent {
+  viewerId: string;
+  imageId: string;
+  favorite: boolean;
+  rating: number | null;
+  note: string;
+}
+
 export type NativePreviewAccentPalette = "gold" | "red" | "pink" | "blue" | "white" | "green";
 
 export function createUuidV7(): Promise<string> {
@@ -174,6 +182,8 @@ export async function openNativePreview(
     modifiedAt: number | null;
     importedAt: number;
     availability: string;
+    favorite?: boolean;
+    rating?: number | null;
     previewDataUrl?: string;
     dominantColors?: ReadonlyArray<{ rgb: number; weight: number }>;
   }>,
@@ -504,5 +514,15 @@ export function onNativePreviewOpenCollection(
 ): Promise<UnlistenFn> {
   return listen<NativePreviewOpenCollectionEvent>("native-preview-open-collection", ({ payload }) => {
     if (payload.viewerId && payload.collectionId) handler(payload);
+  });
+}
+
+export function onNativePreviewAttributesUpdated(
+  handler: (event: NativePreviewAttributesUpdatedEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<NativePreviewAttributesUpdatedEvent>("native-preview-attributes-updated", ({ payload }) => {
+    if (payload.viewerId && payload.imageId && typeof payload.favorite === "boolean") {
+      handler(payload);
+    }
   });
 }

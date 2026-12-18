@@ -13,6 +13,13 @@ use winit::{
     window::ResizeDirection,
 };
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct ViewerViewFlags {
+    pub(super) flip_x: bool,
+    pub(super) grayscale: bool,
+    pub(super) always_on_top: bool,
+}
+
 #[derive(Default)]
 pub(super) struct InterfaceActions {
     pub(super) close: bool,
@@ -27,6 +34,11 @@ pub(super) struct InterfaceActions {
     pub(super) reset: bool,
     pub(super) rotate_counterclockwise: bool,
     pub(super) rotate_clockwise: bool,
+    pub(super) toggle_flip_x: bool,
+    pub(super) toggle_grayscale: bool,
+    pub(super) toggle_always_on_top: bool,
+    pub(super) toggle_favorite: bool,
+    pub(super) set_rating: Option<Option<i64>>,
     pub(super) toggle_info: bool,
     pub(super) context_action: Option<ContextAction>,
     pub(super) close_context_menu: bool,
@@ -38,6 +50,10 @@ pub(super) enum ContextAction {
     CopyPath,
     Reveal,
     OpenWith,
+    ToggleFlipX,
+    ToggleGrayscale,
+    ToggleAlwaysOnTop,
+    ToggleFavorite,
     OpenCollection(String),
 }
 
@@ -85,6 +101,7 @@ pub(super) fn draw_interface(
     accent_palette: ViewerAccentPalette,
     info_fraction: f32,
     context_menu_position: Option<egui::Pos2>,
+    view_flags: ViewerViewFlags,
 ) -> InterfaceActions {
     let mut actions = InterfaceActions::default();
     let palette = viewer_palette(theme, accent_palette);
@@ -309,7 +326,123 @@ pub(super) fn draw_interface(
                                 .selectable(true)
                                 .wrap(),
                             );
-                            ui.add_space(10.0);
+                            ui.add_space(8.0);
+                            egui::Frame::new()
+                                .fill(palette.surface)
+                                .stroke(egui::Stroke::new(1.0_f32, palette.border))
+                                .corner_radius(9)
+                                .inner_margin(egui::Margin::symmetric(8, 7))
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 4.0;
+                                        let fav_btn = egui::Button::new(
+                                            egui::RichText::new(if image.favorite {
+                                                tr("♥ 已收藏", "♥ Fav")
+                                            } else {
+                                                tr("♡ 收藏", "♡ Fav")
+                                            })
+                                            .size(11.5)
+                                            .color(if image.favorite {
+                                                palette.accent
+                                            } else {
+                                                palette.text
+                                            }),
+                                        )
+                                        .fill(if image.favorite {
+                                            palette.accent_surface
+                                        } else {
+                                            egui::Color32::TRANSPARENT
+                                        })
+                                        .stroke(egui::Stroke::new(1.0_f32, palette.border));
+                                        if ui
+                                            .add(fav_btn)
+                                            .on_hover_text(tr(
+                                                "切换收藏状态 (F)",
+                                                "Toggle favorite (F)",
+                                            ))
+                                            .clicked()
+                                        {
+                                            actions.toggle_favorite = true;
+                                        }
+                                        ui.separator();
+                                        let current_rating = image.rating.unwrap_or(0);
+                                        for star in 1..=5_i64 {
+                                            let filled = star <= current_rating;
+                                            let star_btn = egui::Button::new(
+                                                egui::RichText::new(if filled { "★" } else { "☆" })
+                                                    .size(12.5)
+                                                    .color(if filled {
+                                                        palette.accent
+                                                    } else {
+                                                        palette.muted_text
+                                                    }),
+                                            )
+                                            .frame(false)
+                                            .min_size(egui::vec2(20.0, 22.0));
+                                            if ui
+                                                .add(star_btn)
+                                                .on_hover_text(format!(
+                                                    "{} {star} ({star})",
+                                                    tr("评分", "Rate")
+                                                ))
+                                                .clicked()
+                                            {
+                                                actions.set_rating = Some(if image.rating == Some(star) {
+                                                    None
+                                                } else {
+                                                    Some(star)
+                                                });
+                                            }
+                                        }
+                                    });
+                                    ui.add_space(5.0);
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 4.0;
+                                        let pill = |ui: &mut egui::Ui, label: &str, active: bool, tip: &str| {
+                                            let btn = egui::Button::new(
+                                                egui::RichText::new(label).size(11.0).color(
+                                                    if active {
+                                                        palette.accent
+                                                    } else {
+                                                        palette.text
+                                                    },
+                                                ),
+                                            )
+                                            .fill(if active {
+                                                palette.accent_surface
+                                            } else {
+                                                egui::Color32::TRANSPARENT
+                                            })
+                                            .stroke(egui::Stroke::new(1.0_f32, palette.border));
+                                            ui.add(btn).on_hover_text(tip).clicked()
+                                        };
+                                        if pill(
+                                            ui,
+                                            tr("镜像 (H)", "Flip (H)"),
+                                            view_flags.flip_x,
+                                            tr("水平翻转画面 (H)", "Flip canvas horizontally (H)"),
+                                        ) {
+                                            actions.toggle_flip_x = true;
+                                        }
+                                        if pill(
+                                            ui,
+                                            tr("灰度 (G)", "Gray (G)"),
+                                            view_flags.grayscale,
+                                            tr("切换明度灰度检视 (G)", "Toggle luminance grayscale check (G)"),
+                                        ) {
+                                            actions.toggle_grayscale = true;
+                                        }
+                                        if pill(
+                                            ui,
+                                            tr("置顶 (P)", "Pin (P)"),
+                                            view_flags.always_on_top,
+                                            tr("窗口置顶，便于临摹参考 (P)", "Keep viewer always on top (P)"),
+                                        ) {
+                                            actions.toggle_always_on_top = true;
+                                        }
+                                    });
+                                });
+                            ui.add_space(8.0);
                             egui::Frame::new()
                                 .fill(palette.surface)
                                 .stroke(egui::Stroke::new(1.0_f32, palette.border))
@@ -564,6 +697,55 @@ pub(super) fn draw_interface(
                             }
                         }
                         ui.separator();
+                        for (label, action, enabled) in [
+                            (
+                                if image.is_some_and(|v| v.favorite) {
+                                    tr("✓ 取消收藏 (F)", "✓ Unfavorite (F)")
+                                } else {
+                                    tr("收藏 (F)", "Favorite (F)")
+                                },
+                                ContextAction::ToggleFavorite,
+                                image.is_some(),
+                            ),
+                            (
+                                if view_flags.flip_x {
+                                    tr("✓ 水平翻转 (H)", "✓ Flip horizontal (H)")
+                                } else {
+                                    tr("水平翻转 (H)", "Flip horizontal (H)")
+                                },
+                                ContextAction::ToggleFlipX,
+                                image.is_some(),
+                            ),
+                            (
+                                if view_flags.grayscale {
+                                    tr("✓ 灰度检视 (G)", "✓ Grayscale check (G)")
+                                } else {
+                                    tr("灰度检视 (G)", "Grayscale check (G)")
+                                },
+                                ContextAction::ToggleGrayscale,
+                                image.is_some(),
+                            ),
+                            (
+                                if view_flags.always_on_top {
+                                    tr("✓ 取消置顶 (P)", "✓ Unpin window (P)")
+                                } else {
+                                    tr("窗口置顶 (P)", "Always on top (P)")
+                                },
+                                ContextAction::ToggleAlwaysOnTop,
+                                true,
+                            ),
+                        ] {
+                            if ui
+                                .add_enabled(
+                                    enabled,
+                                    egui::Button::new(label).min_size(egui::vec2(210.0, 32.0)),
+                                )
+                                .clicked()
+                            {
+                                actions.context_action = Some(action);
+                            }
+                        }
+                        ui.separator();
                         match image {
                             Some(image) if !image.collections.is_empty() => {
                                 for collection in &image.collections {
@@ -655,6 +837,7 @@ fn minimum_window_preserves_title_and_toolbar_hit_targets() {
                     ViewerAccentPalette::Gold,
                     1.,
                     None,
+                    ViewerViewFlags::default(),
                 );
                 assert_eq!(ctx.available_rect().top(), TOP_CHROME_HEIGHT);
                 assert_eq!(ctx.available_rect().right(), 640. - SIDEBAR_WIDTH);

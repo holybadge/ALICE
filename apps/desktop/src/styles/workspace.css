@@ -345,7 +345,8 @@
   gap: 6px;
 }
 
-.character-distribution > span {
+.character-distribution > span,
+.character-chip-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -355,6 +356,12 @@
   color: var(--tag-emphasis-text);
   background: var(--tag-character-2);
   font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.character-chip-btn:hover {
+  border-color: var(--ui-accent-strong);
+  filter: brightness(1.06);
 }
 
 .character-distribution strong {
@@ -367,9 +374,92 @@
   color: var(--ui-text-muted);
 }
 
-.tag-cloud > span {
+.tag-cloud > span,
+.tag-cloud-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 4px;
   color: var(--ui-text-muted);
   line-height: 1.2;
+  cursor: pointer;
+}
+
+.tag-cloud-btn:hover {
+  background: var(--ui-control-hover);
+  color: var(--ui-accent-ink);
+}
+
+.workbench-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.workbench-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.workbench-shortcut-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  color: var(--ui-accent-strong);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.workbench-shortcut-card:hover {
+  border-color: var(--ui-accent-strong);
+  background: var(--ui-tint);
+}
+
+.workbench-shortcut-card.is-warning {
+  color: var(--ui-danger-text);
+  border-color: var(--ui-danger-border);
+}
+
+.workbench-shortcut-card > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.workbench-shortcut-card strong {
+  color: var(--ui-text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench-shortcut-card span {
+  color: var(--ui-text-muted);
+  font-size: 0.7rem;
+}
+
+.workbench-empty-state {
+  flex-direction: column;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.workbench-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .tag-cloud .level-1 {

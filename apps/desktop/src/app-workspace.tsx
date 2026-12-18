@@ -152,7 +152,16 @@ export default function AppWorkspace({
             connectionError={inference.connectionError}
             backendWarning={inference.backendWarning}
             userStatistics={stats.userStatistics}
+            collectionsCount={collectionsState.collections.length}
             onRefreshStatistics={stats.refreshUserStatistics}
+            onApplySmartPreset={(override, label) => {
+              unifiedSearch.clearResultView();
+              void filters.applySmartPreset(override, label);
+            }}
+            onOpenSettings={() => session.navigate("settings")}
+            onImportDirectory={() => void exchange.importImages("directory")}
+            onOpenShareExport={() => exchange.setShareExportOpen(true)}
+            onOpenDuplicateReview={onOpenDuplicateReview}
           />
         </Suspense>
       ) : session.view === "settings" ? (

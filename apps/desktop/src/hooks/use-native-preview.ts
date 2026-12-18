@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type MutableRefObject } from "react";
 import {
   callBackend,
+  onNativePreviewAttributesUpdated,
   onNativePreviewNavigate,
   onNativePreviewOpenCollection,
   openNativePreview,
@@ -13,6 +14,7 @@ import type {
   ImageSummary,
   NativePreviewSession,
 } from "../app-types";
+import type { ImageUserAttributes } from "../tag-editor";
 import { cloneAppliedFilters, imageQuery } from "../filter-model";
 import { thumbnailStore } from "../thumbnail-store";
 
@@ -25,6 +27,7 @@ interface UseNativePreviewOptions {
   nextCursorRef: MutableRefObject<string | null>;
   openCollectionRef: MutableRefObject<(id: string) => void>;
   onImageMissingRef?: MutableRefObject<(imageId: string) => void>;
+  onImageAttributesChangedRef?: MutableRefObject<(imageId: string, attributes: ImageUserAttributes) => void>;
   setError: (message: string | null, ...values: (string | number)[]) => void;
 }
 
@@ -37,6 +40,7 @@ export function useNativePreview({
   nextCursorRef,
   openCollectionRef,
   onImageMissingRef,
+  onImageAttributesChangedRef,
   setError,
 }: UseNativePreviewOptions) {
   const nativePreviewNavigationBusy = useRef(new Set<string>());
@@ -90,6 +94,8 @@ export function useNativePreview({
           modifiedAt: item.modifiedAt,
           importedAt: item.importedAt,
           availability: item.availability,
+          favorite: item.favorite,
+          rating: item.rating,
           previewDataUrl: previewData.get(item.imageId),
           dominantColors: item.dominantColors,
         })),
@@ -200,6 +206,33 @@ export function useNativePreview({
       unlisten?.();
     };
   }, [openCollectionRef]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void onNativePreviewAttributesUpdated((event) => {
+      if (!active) return;
+      for (const session of nativePreviewSessions.current.values()) {
+        session.navigationImages = session.navigationImages.map((item) =>
+          item.imageId === event.imageId
+            ? { ...item, favorite: event.favorite, rating: event.rating, note: event.note }
+            : item,
+        );
+      }
+      onImageAttributesChangedRef?.current(event.imageId, {
+        favorite: event.favorite,
+        rating: event.rating,
+        note: event.note,
+      });
+    }).then((stop) => {
+      if (active) unlisten = stop;
+      else stop();
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [onImageAttributesChangedRef]);
 
   return {
     nativePreviewSessions,

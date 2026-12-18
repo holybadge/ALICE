@@ -1,7 +1,10 @@
 use super::decode::{decode_data_url, run_decoder, DecodeRequest, Source};
 use super::gpu::GpuState;
 use super::theme::{apply_theme, configure_egui, viewer_palette};
-use super::ui::{draw_interface, resize_cursor, resize_direction, ContextAction, InterfaceActions};
+use super::ui::{
+    draw_interface, resize_cursor, resize_direction, ContextAction, InterfaceActions,
+    ViewerViewFlags,
+};
 use super::{
     constrained_offset, StartupBounds, ViewerAccentPalette, ViewerCommand, ViewerEvent,
     ViewerImage, ViewerTheme, TOP_CHROME_HEIGHT,
@@ -19,7 +22,7 @@ use winit::{
     event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoopProxy},
     keyboard::{Key, NamedKey},
-    window::{Icon, ResizeDirection, Window, WindowAttributes, WindowId},
+    window::{Icon, ResizeDirection, Window, WindowAttributes, WindowId, WindowLevel},
 };
 
 fn advance_sidebar(fraction: f32, visible: bool, elapsed_seconds: f32) -> f32 {
@@ -56,6 +59,7 @@ pub(super) struct ViewerApp {
     load_error: Option<String>,
     load_started: Option<Instant>,
     page_request_pending: bool,
+    always_on_top: bool,
     bounds: Option<StartupBounds>,
 }
 
@@ -92,6 +96,7 @@ impl ViewerApp {
             load_error: None,
             load_started: None,
             page_request_pending: false,
+            always_on_top: false,
             bounds,
         }
     }
@@ -101,7 +106,76 @@ impl ViewerApp {
             gpu.uniform.offset = [0.0, 0.0];
             gpu.uniform.scale = 1.0;
             gpu.uniform.rotation_quarters = 0.0;
+            gpu.uniform.flip_x = 1.0;
+            gpu.uniform.grayscale = 0.0;
         }
+    }
+
+    fn toggle_flip_x(&mut self) {
+        if let Some(gpu) = &mut self.gpu {
+            gpu.uniform.flip_x = if gpu.uniform.flip_x < 0.0 { 1.0 } else { -1.0 };
+        }
+        self.request_redraw();
+    }
+
+    fn toggle_grayscale(&mut self) {
+        if let Some(gpu) = &mut self.gpu {
+            gpu.uniform.grayscale = if gpu.uniform.grayscale > 0.5 {
+                0.0
+            } else {
+                1.0
+            };
+        }
+        self.request_redraw();
+    }
+
+    fn toggle_always_on_top(&mut self) {
+        self.always_on_top = !self.always_on_top;
+        if let Some(window) = &self.window {
+            window.set_window_level(if self.always_on_top {
+                WindowLevel::AlwaysOnTop
+            } else {
+                WindowLevel::Normal
+            });
+        }
+        self.request_redraw();
+    }
+
+    fn update_current_attributes(&mut self, favorite: bool, rating: Option<i64>) {
+        let Some(image) = self.images.get_mut(self.index) else {
+            return;
+        };
+        let sanitized_rating = rating.filter(|value| (1..=5).contains(value));
+        image.favorite = favorite;
+        image.rating = sanitized_rating;
+        println!(
+            "{}",
+            serde_json::json!({
+                "event": "updateAttributes",
+                "imageId": image.image_id,
+                "favorite": favorite,
+                "rating": sanitized_rating,
+            })
+        );
+        let _ = io::stdout().flush();
+        self.request_redraw();
+    }
+
+    fn toggle_current_favorite(&mut self) {
+        let Some(image) = self.images.get(self.index) else {
+            return;
+        };
+        let next_favorite = !image.favorite;
+        let rating = image.rating;
+        self.update_current_attributes(next_favorite, rating);
+    }
+
+    fn set_current_rating(&mut self, rating: Option<i64>) {
+        let Some(image) = self.images.get(self.index) else {
+            return;
+        };
+        let favorite = image.favorite;
+        self.update_current_attributes(favorite, rating);
     }
 
     fn constrain(&mut self) {
@@ -343,6 +417,21 @@ impl ViewerApp {
         if actions.rotate_clockwise {
             self.rotate_clockwise();
         }
+        if actions.toggle_flip_x {
+            self.toggle_flip_x();
+        }
+        if actions.toggle_grayscale {
+            self.toggle_grayscale();
+        }
+        if actions.toggle_always_on_top {
+            self.toggle_always_on_top();
+        }
+        if actions.toggle_favorite {
+            self.toggle_current_favorite();
+        }
+        if let Some(rating) = actions.set_rating {
+            self.set_current_rating(rating);
+        }
         if actions.toggle_info {
             self.info_visible = !self.info_visible;
             if let Some(dir) = std::env::var_os(super::sidebar::DATA_DIR) {
@@ -406,6 +495,10 @@ impl ViewerApp {
                         });
                 }
             }
+            ContextAction::ToggleFlipX => self.toggle_flip_x(),
+            ContextAction::ToggleGrayscale => self.toggle_grayscale(),
+            ContextAction::ToggleAlwaysOnTop => self.toggle_always_on_top(),
+            ContextAction::ToggleFavorite => self.toggle_current_favorite(),
             ContextAction::OpenCollection(collection_id) => {
                 println!(
                     "{}",
@@ -720,6 +813,17 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                     }
                 }
                 let maximized = window.is_maximized();
+                let view_flags = ViewerViewFlags {
+                    flip_x: self
+                        .gpu
+                        .as_ref()
+                        .is_some_and(|gpu| gpu.uniform.flip_x < 0.0),
+                    grayscale: self
+                        .gpu
+                        .as_ref()
+                        .is_some_and(|gpu| gpu.uniform.grayscale > 0.5),
+                    always_on_top: self.always_on_top,
+                };
                 let mut actions = InterfaceActions::default();
                 let output = self.egui_context.run(raw_input, |context| {
                     actions = draw_interface(
@@ -735,6 +839,7 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                         self.accent_palette,
                         self.info_fraction,
                         self.context_menu_position,
+                        view_flags,
                     );
                     if let Some(started) = self.load_started {
                         let elapsed = started.elapsed().as_secs_f32();
@@ -895,6 +1000,45 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                         self.rotate_clockwise();
                         self.request_redraw();
                     }
+                    Key::Character("h") | Key::Character("H") => self.toggle_flip_x(),
+                    Key::Character("g") | Key::Character("G") => self.toggle_grayscale(),
+                    Key::Character("p") | Key::Character("P") => self.toggle_always_on_top(),
+                    Key::Character("f") | Key::Character("F") => self.toggle_current_favorite(),
+                    Key::Character("1") => self.set_current_rating(
+                        if self.images.get(self.index).and_then(|v| v.rating) == Some(1) {
+                            None
+                        } else {
+                            Some(1)
+                        },
+                    ),
+                    Key::Character("2") => self.set_current_rating(
+                        if self.images.get(self.index).and_then(|v| v.rating) == Some(2) {
+                            None
+                        } else {
+                            Some(2)
+                        },
+                    ),
+                    Key::Character("3") => self.set_current_rating(
+                        if self.images.get(self.index).and_then(|v| v.rating) == Some(3) {
+                            None
+                        } else {
+                            Some(3)
+                        },
+                    ),
+                    Key::Character("4") => self.set_current_rating(
+                        if self.images.get(self.index).and_then(|v| v.rating) == Some(4) {
+                            None
+                        } else {
+                            Some(4)
+                        },
+                    ),
+                    Key::Character("5") => self.set_current_rating(
+                        if self.images.get(self.index).and_then(|v| v.rating) == Some(5) {
+                            None
+                        } else {
+                            Some(5)
+                        },
+                    ),
                     _ => {}
                 }
             }

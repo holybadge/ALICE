@@ -13,6 +13,8 @@ struct ViewUniform {
     offset: vec2<f32>,
     scale: f32,
     rotation_quarters: f32,
+    flip_x: f32,
+    grayscale: f32,
 };
 
 struct TileUniform {
@@ -46,7 +48,8 @@ fn vertex_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
         scaled_local.x * cos(angle) - scaled_local.y * sin(angle),
         scaled_local.x * sin(angle) + scaled_local.y * cos(angle)
     );
-    let pixel_position = rotated + view.offset;
+    let flipped = vec2(rotated.x * view.flip_x, rotated.y);
+    let pixel_position = flipped + view.offset;
     var output: VertexOutput;
     output.position = vec4(pixel_position.x * 2.0 / view.viewport.x, -pixel_position.y * 2.0 / view.viewport.y, 0.0, 1.0);
     output.uv = uv;
@@ -55,7 +58,9 @@ fn vertex_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
 
 @fragment
 fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
-    return textureSample(image_texture, image_sampler, input.uv);
+    let color = textureSample(image_texture, image_sampler, input.uv);
+    let luma = dot(color.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
+    return vec4<f32>(mix(color.rgb, vec3<f32>(luma), view.grayscale), color.a);
 }
 "#;
 
@@ -67,7 +72,8 @@ pub(super) struct ViewUniform {
     pub(super) offset: [f32; 2],
     pub(super) scale: f32,
     pub(super) rotation_quarters: f32,
-    pub(super) _padding: [f32; 2],
+    pub(super) flip_x: f32,
+    pub(super) grayscale: f32,
 }
 
 #[repr(C)]
@@ -253,7 +259,8 @@ impl GpuState {
             offset: [0.0, 0.0],
             scale: 1.0,
             rotation_quarters: 0.0,
-            _padding: [0.0; 2],
+            flip_x: 1.0,
+            grayscale: 0.0,
         };
         let uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("native viewer view uniform"),

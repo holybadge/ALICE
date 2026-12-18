@@ -116,6 +116,9 @@ export default function App() {
   });
 
   const onImageMissingRef = useRef<(imageId: string) => void>(() => undefined);
+  const onImageAttributesChangedRef = useRef<
+    (imageId: string, attributes: { favorite: boolean; rating: number | null; note: string }) => void
+  >(() => undefined);
 
   const preview = useNativePreview({
     colorScheme,
@@ -126,6 +129,7 @@ export default function App() {
     nextCursorRef: session.nextCursorRef,
     openCollectionRef,
     onImageMissingRef,
+    onImageAttributesChangedRef,
     setError,
   });
 
@@ -174,6 +178,7 @@ export default function App() {
   onImageMissingRef.current = (imageId: string) => {
     void actions.checkImageAvailability([imageId], true);
   };
+  onImageAttributesChangedRef.current = actions.handleImageAttributesChanged;
 
   const exchange = useDataExchange({
     busy,
