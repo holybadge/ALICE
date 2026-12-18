@@ -34,8 +34,19 @@ try {
   await sidebar.getByText("设置", { exact: true }).click();
   await page.getByRole("button", { name: /English/ }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByText("Catalog backup and restore", { exact: true })).toBeVisible();
-  await expect(page.getByText("Local models", { exact: true }).first()).toBeVisible();
+  for (const tabId of ["appearance", "browsing", "directories", "ai", "data", "system"]) {
+    await page.locator(`.settings-nav-item[data-settings-tab="${tabId}"]`).click();
+    const text = (await page.locator(".settings-page").innerText())
+      .replace(/简体中文/g, "")
+      .replace(/图库 [A-Z]/g, "");
+    assert(!/\p{Script=Han}/u.test(text), `English settings tab ${tabId} leaked Chinese text: ${text}`);
+    if (tabId === "ai") {
+      await expect(page.getByText("Local models", { exact: true }).first()).toBeVisible();
+    }
+    if (tabId === "data") {
+      await expect(page.getByText("Catalog backup and restore", { exact: true })).toBeVisible();
+    }
+  }
   await expect(page.locator(".settings-group")).not.toHaveCount(0);
   await sidebar.getByText("Overview", { exact: true }).click();
   await page.getByRole("button", { name: "View", exact: true }).click();
@@ -65,6 +76,7 @@ try {
   await expect(stack).toContainText("Added 3");
   await expect(stack.getByRole("button", { name: "Dismiss notification" })).toBeVisible();
   await sidebar.getByText("Settings", { exact: true }).click();
+  await page.locator('.settings-nav-item[data-settings-tab="appearance"]').click();
   await page.getByText("简体中文", { exact: true }).click();
   await expect(stack).toContainText("已创建图库“设置 {0} $&”。");
   await expect(stack).toContainText("新增 3");

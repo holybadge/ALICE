@@ -217,8 +217,8 @@
           <span class="lang-zh">ALICE 使用指南</span>
         </h1>
         <p>
-          <span class="lang-en">Skip manual folder sorting and find any local image in seconds. Everything you need to install ALICE, curate by tags and colors, add offline AI tagging &amp; semantic search, and automate your catalog with --cli.</span>
-          <span class="lang-zh">告别手动归档与大海捞针，让每张本地收藏秒速定位。涵盖安装建库、标签与色彩检索、按需配置离线 AI 模型与 GPU 加速、备份分享以及受控 --cli 的完整指南。</span>
+          <span class="lang-en">Skip manual folder sorting and find any local image in seconds. Everything you need to install ALICE, curate by tags and colors, add offline AI tagging &amp; semantic search, and automate your catalog with the CLI.</span>
+          <span class="lang-zh">告别手动归档与大海捞针，让每张本地收藏秒速定位。涵盖安装建库、标签与色彩检索、按需配置离线 AI 模型与 GPU 加速、备份分享以及受控 CLI 的完整指南。</span>
         </p>
       </div>
 
@@ -250,8 +250,8 @@
         </h3>
         <ol>
           <li>
-            <span class="lang-en">Launch ALICE and open <strong>Settings &rarr; Local Service</strong> to confirm the local backend status shows <strong>Ready</strong>.</span>
-            <span class="lang-zh">启动 ALICE，打开 <strong>设置 &rarr; 本地服务</strong>，确认显示 <strong>本地后端已就绪</strong>。</span>
+            <span class="lang-en">Launch ALICE and open <strong>Settings &rarr; System &amp; about</strong> to confirm the local backend status shows <strong>Healthy</strong>.</span>
+            <span class="lang-zh">启动 ALICE，打开 <strong>设置 &rarr; 系统与关于</strong>，确认本地后端状态显示 <strong>正常</strong>。</span>
           </li>
           <li>
             <span class="lang-en">Click <strong>Collections</strong> in the left sidebar, then click <strong>New Collection</strong>.</span>
@@ -467,8 +467,8 @@
           <span class="lang-zh">应用数据与模型目录路径</span>
         </h3>
         <p>
-          <span class="lang-en">Uninstalling preserves your data by default, and upgrading automatically migrates your catalog database schema (SQLite schema v8). Before upgrading, create an <code>.alicebackup</code> snapshot in <strong>Settings &rarr; Full Backup &amp; Restore</strong> and close ALICE.</span>
-          <span class="lang-zh">卸载默认保留应用数据；升级或重装后会自动续用原有图库、标签与模型并无损迁移数据库 Schema（至 SQLite schema v8）。升级前建议先在 <strong>设置 &rarr; 整库备份与恢复</strong> 创建一份 <code>.alicebackup</code> 快照并关闭 ALICE。</span>
+          <span class="lang-en">Uninstalling preserves your data by default, and upgrading automatically migrates your catalog database schema (SQLite schema v10). Before upgrading, create an <code>.alicebackup</code> snapshot in <strong>Settings &rarr; Data &amp; migration</strong> and close ALICE.</span>
+          <span class="lang-zh">卸载默认保留应用数据；升级或重装后会自动续用原有图库、标签与模型并无损迁移数据库 Schema（至 SQLite schema v10）。升级前建议先在 <strong>设置 &rarr; 数据与迁移</strong> 创建一份 <code>.alicebackup</code> 快照并关闭 ALICE。</span>
         </p>
         <div class="table-wrap">
           <table>
@@ -539,8 +539,8 @@
         </div>
 
         <p>
-          <span class="lang-en"><strong>In-App Import:</strong> Open <strong>Settings &rarr; Local Models &rarr; Import Tagger Model</strong>, select the folder containing both files, and wait for verification. ALICE installs <code>model.onnx</code> as a single file and hot-loads it without restarting. Select images in any collection and click <strong>Tools &rarr; Run Inference</strong> to tag them.</span>
-          <span class="lang-zh"><strong>客户端导入步骤：</strong>打开 <strong>设置 &rarr; 本地模型 &rarr; 导入打标模型</strong>，选择上述包含两个文件的目录。ALICE 校验哈希后单文件安装并自动热加载，无需重启。随后在图库勾选图片，点击 <strong>工具 &rarr; 运行推理</strong> 即可开始打标。</span>
+          <span class="lang-en"><strong>In-App Import or Online Download:</strong> Open <strong>Settings &rarr; AI &amp; models</strong>, either click <strong>Download online</strong> (pick Hugging Face or ModelScope mirror and download directly) or click <strong>Import Tagger Model</strong> to select a local folder containing both files. ALICE installs <code>model.onnx</code> as a single file and hot-loads it without restarting. Select images in any collection and click <strong>Tools &rarr; Run Inference</strong> to tag them.</span>
+          <span class="lang-zh"><strong>客户端导入或在线下载：</strong>打开 <strong>设置 &rarr; AI 加速与模型</strong>，点击 <strong>在线下载</strong>（顶部切换 Hugging Face 或 ModelScope 镜像一键下载），或点击 <strong>导入打标模型</strong> 选择包含上述两个文件的本地目录。ALICE 校验哈希后单文件安装并自动热加载，无需重启。随后在图库勾选图片，点击 <strong>工具 &rarr; 运行推理</strong> 即可开始打标。</span>
         </p>
 
         <h3>
@@ -633,8 +633,8 @@
         </div>
 
         <p>
-          <span class="lang-en"><strong>In-App Import &amp; Indexing:</strong> Open <strong>Settings &rarr; Local Models &rarr; Import Semantic Model</strong>, select the downloaded repository root folder (the folder containing <code>onnx/</code>), and click <strong>Build Semantic Index</strong> (or <strong>Update Index</strong> incrementally). Then press <kbd>Ctrl</kbd>+<kbd>K</kbd> &rarr; <strong>Semantic Search</strong> to query with natural language, external reference images, or right-click images to add <strong>Positive (+)</strong> / <strong>Negative (&minus;)</strong> seeds and explore <strong>L3 Semantic Similarity Groups</strong>.</span>
-          <span class="lang-zh"><strong>客户端导入与建索引：</strong>打开 <strong>设置 &rarr; 本地模型 &rarr; 导入语义模型</strong>，选择下载的仓库根目录（包含 <code>onnx/</code> 的目录，而非 <code>onnx/</code> 本身），导入成功后点击 <strong>构建语义索引</strong> 或 <strong>增量更新索引</strong>。随后按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 进入 <strong>语义搜图</strong>，即可使用自然语言、外部参考图、右键正/负向种子微调及 <strong>L3 语义相似组</strong>。</span>
+          <span class="lang-en"><strong>In-App Import &amp; Indexing:</strong> Open <strong>Settings &rarr; AI &amp; models &rarr; Import Semantic Model</strong> (or use <strong>Download online</strong>), select the downloaded repository root folder (the folder containing <code>onnx/</code>), and click <strong>Build Semantic Index</strong> (or <strong>Update Index</strong> incrementally). Then press <kbd>Ctrl</kbd>+<kbd>K</kbd> &rarr; <strong>Semantic Search</strong> to query with natural language, external reference images, or right-click images to add <strong>Positive (+)</strong> / <strong>Negative (&minus;)</strong> seeds and explore <strong>L3 Semantic Similarity Groups</strong>.</span>
+          <span class="lang-zh"><strong>客户端导入与建索引：</strong>打开 <strong>设置 &rarr; AI 加速与模型 &rarr; 导入语义模型</strong>（或使用 <strong>在线下载</strong>），选择下载的仓库根目录（包含 <code>onnx/</code> 的目录，而非 <code>onnx/</code> 本身），导入成功后点击 <strong>构建语义索引</strong> 或 <strong>增量更新索引</strong>。随后按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 进入 <strong>语义搜图</strong>，即可使用自然语言、外部参考图、右键正/负向种子微调及 <strong>L3 语义相似组</strong>。</span>
         </p>
 
         <p>
@@ -660,8 +660,8 @@
           <span class="lang-zh">3. 自定义中文标签词典（CSV / TSV / JSON）</span>
         </h3>
         <p>
-          <span class="lang-en">ALICE ships with a built-in 10,860-entry Chinese translation dictionary for WD EVA02 v3 tags. Under <strong>Settings &rarr; Appearance &rarr; Tag Translation Dictionary</strong>, you can import your own <strong>CSV</strong>, <strong>TSV</strong>, or <strong>JSON</strong> dictionary to customize translations and aliases, or restore the built-in dictionary with one click.</span>
-          <span class="lang-zh">ALICE 内置 10,860 项 WD EVA02 v3 中文词典。在 <strong>设置 &rarr; 外观与浏览 &rarr; 标签翻译词典</strong> 中，可导入自定义 <strong>CSV</strong>、<strong>TSV</strong> 或 <strong>JSON</strong> 词典覆盖译名与别名，也可随时一键恢复内置词典。</span>
+          <span class="lang-en">ALICE ships with a built-in 10,860-entry Chinese translation dictionary for WD EVA02 v3 tags. Under <strong>Settings &rarr; Browsing &amp; tags &rarr; Tag Translation Dictionary</strong>, you can import your own <strong>CSV</strong>, <strong>TSV</strong>, or <strong>JSON</strong> dictionary to customize translations and aliases, or restore the built-in dictionary with one click.</span>
+          <span class="lang-zh">ALICE 内置 10,860 项 WD EVA02 v3 中文词典。在 <strong>设置 &rarr; 浏览与标签 &rarr; 标签翻译词典</strong> 中，可导入自定义 <strong>CSV</strong>、<strong>TSV</strong> 或 <strong>JSON</strong> 词典覆盖译名与别名，也可随时一键恢复内置词典。</span>
         </p>
       </section>
 
@@ -676,9 +676,13 @@
         </h2>
 
         <h3>
-          <span class="lang-en">Appearance, Language &amp; Browsing Settings</span>
-          <span class="lang-zh">外观、语言与浏览设置</span>
+          <span class="lang-en">Tabbed Settings Center &amp; Instant Search</span>
+          <span class="lang-zh">分页设置中心与即时搜索</span>
         </h3>
+        <p>
+          <span class="lang-en">Settings are organized into six focused tabs—<strong>Appearance</strong>, <strong>Browsing &amp; tags</strong>, <strong>Folders &amp; watching</strong>, <strong>AI &amp; models</strong>, <strong>Data &amp; migration</strong>, and <strong>System &amp; about</strong>—with a top search bar that filters controls across all tabs by Chinese or English keywords.</span>
+          <span class="lang-zh">设置页划分为 <strong>外观与体验</strong>、<strong>浏览与标签</strong>、<strong>目录与监控</strong>、<strong>AI 加速与模型</strong>、<strong>数据与迁移</strong>、<strong>系统与关于</strong> 六大分区，并内置顶部跨区搜索框，输入中英文关键词即可直达对应设置项。</span>
+        </p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -689,38 +693,31 @@
             </thead>
             <tbody>
               <tr>
-                <td><span class="lang-en"><strong>Interface Language</strong></span><span class="lang-zh"><strong>界面语言</strong></span></td>
+                <td><span class="lang-en"><strong>Appearance &amp; Language</strong></span><span class="lang-zh"><strong>外观、语言与动效</strong></span></td>
                 <td>
-                  <span class="lang-en">Switch between <strong>Simplified Chinese</strong> and <strong>English</strong> in <strong>Settings &rarr; Appearance</strong>. Takes effect immediately in the main window and applies to newly opened native image viewers.</span>
-                  <span class="lang-zh">在 <strong>设置 &rarr; 外观</strong> 中切换 <strong>简体中文</strong> 或 <strong>English</strong>，主窗口立即生效并持久保存，新打开的原生原图查看器自动沿用所选语言。</span>
+                  <span class="lang-en">In <strong>Settings &rarr; Appearance</strong>, switch Light/Dark mode, pick from 6 accent palettes (Gold, Red, Pink, Blue, White, Green) synced with the native viewer, switch between <strong>Simplified Chinese</strong> and <strong>English</strong>, and optionally reduce UI motion.</span>
+                  <span class="lang-zh">在 <strong>设置 &rarr; 外观与体验</strong> 中切换浅色/深色模式、6 套与原生查看器同步的主题色（金、红、粉、蓝、白、绿）、<strong>简体中文 / English</strong> 界面语言以及「减少界面动画」。</span>
                 </td>
               </tr>
               <tr>
-                <td><span class="lang-en"><strong>Theme &amp; Accent Colors</strong></span><span class="lang-zh"><strong>明暗模式与主题色</strong></span></td>
+                <td><span class="lang-en"><strong>Browsing &amp; Tag Display</strong></span><span class="lang-zh"><strong>浏览与标签显示</strong></span></td>
                 <td>
-                  <span class="lang-en">Switch between Light and Dark mode and pick from 6 accent palettes (Gold, Red, Pink, Blue, White, Green), synced automatically with the native image viewer.</span>
-                  <span class="lang-zh">支持浅色与深色主题切换，并提供 6 套调色盘（金、红、粉、蓝、白、绿），独立原生原图查看器同步跟随。</span>
+                  <span class="lang-en">In <strong>Settings &rarr; Browsing &amp; tags</strong>, choose default gallery layout (Masonry / Grid / List), thumbnail cache quality (Low / Balanced / High), tag display mode (Chinese-first / Bilingual / English-only), and custom tag dictionaries.</span>
+                  <span class="lang-zh">在 <strong>设置 &rarr; 浏览与标签</strong> 中设置默认浏览布局（瀑布流 / 网格 / 列表）、缩略图缓存质量（低耗 / 均衡 / 高画质）、标签显示语言（中文优先 / 中英双语 / 仅英文）及自定义标签词典。</span>
                 </td>
               </tr>
               <tr>
-                <td><span class="lang-en"><strong>Tag Display Language</strong></span><span class="lang-zh"><strong>标签显示语言</strong></span></td>
+                <td><span class="lang-en"><strong>Folders &amp; Watching</strong></span><span class="lang-zh"><strong>目录与监控</strong></span></td>
                 <td>
-                  <span class="lang-en">Choose <strong>Chinese-first</strong>, <strong>Bilingual</strong>, or <strong>English-only</strong>. Affects UI and viewer display only—the database and exports always store standard canonical English tag names.</span>
-                  <span class="lang-zh">在「中文优先」「中英双语」「仅英文」间切换；仅影响界面与查看器展示，底层数据库与导出始终保留标准英文标签。</span>
+                  <span class="lang-en">In <strong>Settings &rarr; Folders &amp; watching</strong>, enable automatic tracking for newly imported folders and manage watched folders (add, pause/resume, sync now, or remove).</span>
+                  <span class="lang-zh">在 <strong>设置 &rarr; 目录与监控</strong> 中开关「新导入目录自动监控」，并统一管理已监控目录（新增、暂停/恢复、立即同步或移除）。</span>
                 </td>
               </tr>
               <tr>
-                <td><span class="lang-en"><strong>Thumbnail Quality &amp; Default Layout</strong></span><span class="lang-zh"><strong>缩略图质量与默认布局</strong></span></td>
+                <td><span class="lang-en"><strong>Data, Path Relink &amp; Portable Mode</strong></span><span class="lang-zh"><strong>整库备份、路径迁移与便携模式</strong></span></td>
                 <td>
-                  <span class="lang-en">Select Low, Balanced, or High thumbnail cache quality (originals are never modified) and set the default layout (Masonry / Grid / List) for new collection sessions.</span>
-                  <span class="lang-zh">在「低耗」「均衡」「高画质」间选择预览缓存质量（不影响原图），并指定新打开图库的默认浏览布局（瀑布流 / 网格 / 列表）。</span>
-                </td>
-              </tr>
-              <tr>
-                <td><span class="lang-en"><strong>Directory Watching &amp; Reduced Motion</strong></span><span class="lang-zh"><strong>目录自动监控与减少动画</strong></span></td>
-                <td>
-                  <span class="lang-en">Enable automatic tracking for newly added files in imported folders (on by default), and optionally reduce view transition and hover animations.</span>
-                  <span class="lang-zh">默认开启「新导入目录自动监控」以持续跟踪新增图片；也可按需开启「减少界面动画」。</span>
+                  <span class="lang-en">In <strong>Settings &rarr; Data &amp; migration</strong>, create/restore <code>.alicebackup</code> snapshots, expand <strong>Directory migration &amp; path relink</strong> to remap moved root paths with dry-run preview, and inspect active data directory or portable mode status.</span>
+                  <span class="lang-zh">在 <strong>设置 &rarr; 数据与迁移</strong> 中创建/恢复 <code>.alicebackup</code> 整库快照，展开「目录迁移与路径重链接」在盘符或挂载点变更后无损重定向根路径，并查看当前数据目录与便携模式状态。</span>
                 </td>
               </tr>
             </tbody>
@@ -748,8 +745,8 @@
               <span class="lang-zh">.alicebackup — 整库一致性快照</span>
             </h4>
             <p>
-              <span class="lang-en">Open <strong>Settings &rarr; Full Backup &amp; Restore</strong> to create a consistent SQLite catalog snapshot (via <code>VACUUM INTO</code>) with <code>backup-manifest.json</code> and SHA-256 verification. Captures all collections, tags, manual reviews, favorites, notes, duplicate decisions, and semantic embeddings (original image files stay on disk and are not copied into the snapshot). Restore previews metadata, keeps a safety copy of the current DB, hot-reloads the local service, and rolls back automatically if verification fails.</span>
-              <span class="lang-zh">打开 <strong>设置 &rarr; 整库备份与恢复</strong>，基于 SQLite <code>VACUUM INTO</code> 生成附带 <code>backup-manifest.json</code> 与 SHA-256 校验的一致性图库快照，完整备份图库、标签、人工审核、收藏备注、重复判定与语义向量（仅备份索引数据库，不复制磁盘原图文件）。恢复前支持预览校验，自动留存当前数据库副本并热重载服务，校验失败时自动回滚，原图文件保持不动。</span>
+              <span class="lang-en">Open <strong>Settings &rarr; Data &amp; migration</strong> to create a consistent SQLite catalog snapshot (via <code>VACUUM INTO</code>) with <code>backup-manifest.json</code> and SHA-256 verification. Captures all collections, tags, manual reviews, favorites, notes, duplicate decisions, and semantic embeddings (original image files stay on disk and are not copied into the snapshot). Restore previews metadata, keeps a safety copy of the current DB, hot-reloads the local service, and rolls back automatically if verification fails.</span>
+              <span class="lang-zh">打开 <strong>设置 &rarr; 数据与迁移</strong>，基于 SQLite <code>VACUUM INTO</code> 生成附带 <code>backup-manifest.json</code> 与 SHA-256 校验的一致性图库快照，完整备份图库、标签、人工审核、收藏备注、重复判定与语义向量（仅备份索引数据库，不复制磁盘原图文件）。恢复前支持预览校验，自动留存当前数据库副本并热重载服务，校验失败时自动回滚，原图文件保持不动。</span>
             </p>
           </div>
         </div>
@@ -765,8 +762,8 @@
           <a class="section-anchor" href="#hardware-acceleration" aria-label="Link to Hardware Acceleration">#</a>
         </h2>
         <p>
-          <span class="lang-en">Hardware acceleration speeds up both <strong>auto-tagging</strong> (WD EVA02) and <strong>semantic vector indexing</strong> (SigLIP 2 / CLIP) on your local GPU or NPU, while keeping everyday browsing, tag filtering, and color search running instantaneously on CPU. Manage acceleration settings under <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>.</span>
-          <span class="lang-zh">硬件推理加速同时作用于<strong>离线自动打标</strong>（WD EVA02）与<strong>语义向量索引构建</strong>（SigLIP 2 / CLIP），可显著缩短成百上千张图片的批处理耗时；日常浏览、标签筛选与主导色检索仅需普通 CPU 即可即时响应。相关选项均位于 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>。</span>
+          <span class="lang-en">Hardware acceleration speeds up both <strong>auto-tagging</strong> (WD EVA02) and <strong>semantic vector indexing</strong> (SigLIP 2 / CLIP) on your local GPU or NPU, while keeping everyday browsing, tag filtering, and color search running instantaneously on CPU. Manage acceleration settings under <strong>Settings &rarr; AI &amp; models</strong>.</span>
+          <span class="lang-zh">硬件推理加速同时作用于<strong>离线自动打标</strong>（WD EVA02）与<strong>语义向量索引构建</strong>（SigLIP 2 / CLIP），可显著缩短成百上千张图片的批处理耗时；日常浏览、标签筛选与主导色检索仅需普通 CPU 即可即时响应。相关选项均位于 <strong>设置 &rarr; AI 加速与模型</strong>。</span>
         </p>
 
         <h3>
@@ -856,8 +853,8 @@
             <span class="lang-zh">正常安装并启动 ALICE，无需额外安装 CUDA Toolkit 或 cuDNN。安装包已内置 <code>Microsoft.Windows.AI.MachineLearning.dll</code>、<code>onnxruntime.dll</code> 与 <code>DirectML.dll</code>，NVIDIA / AMD / Intel 显卡开箱即可使用 DirectML 加速。</span>
           </li>
           <li>
-            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong> to confirm your detected GPU/NPU and ready Execution Providers.</span>
-            <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>，查看本机识别到的显卡/NPU 与当前就绪的执行提供程序状态。</span>
+            <span class="lang-en">Open <strong>Settings &rarr; AI &amp; models</strong> to confirm your detected GPU/NPU and ready Execution Providers.</span>
+            <span class="lang-zh">打开 <strong>设置 &rarr; AI 加速与模型</strong>，查看本机识别到的显卡/NPU 与当前就绪的执行提供程序状态。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Optional Vendor EP Upgrade:</strong> If Windows ML detects certified vendor acceleration packages for your hardware (such as NVIDIA TensorRT RTX, Intel OpenVINO, AMD, or Qualcomm QNN), click <strong>Install Hardware Acceleration Component</strong> to download and register them on demand in the background while you keep browsing. ALICE never silently downloads external providers at startup.</span>
@@ -903,8 +900,8 @@ libonnxruntime_providers_cuda.so</code></pre>
 
         <ol start="3">
           <li>
-            <span class="lang-en">Open <strong>Settings &rarr; Local Service &rarr; AI Acceleration</strong>. Click the one-click enable button if your system CUDA runtime was auto-detected (for example under <code>/opt/onnxruntime*</code>), or click <strong>Import Directory</strong> / <strong>Import Archive (.tar.gz / .zip)</strong>.</span>
-            <span class="lang-zh">打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速</strong>：若已自动探测到本机 CUDA 运行库（如 <code>/opt/onnxruntime*</code>）可直接一键启用，否则点击 <strong>导入目录</strong> 或 <strong>导入压缩包（.tar.gz / .zip）</strong>。</span>
+            <span class="lang-en">Open <strong>Settings &rarr; AI &amp; models</strong>. Click the one-click enable button if your system CUDA runtime was auto-detected (for example under <code>/opt/onnxruntime*</code>), or click <strong>Import Directory</strong> / <strong>Import Archive (.tar.gz / .zip)</strong>.</span>
+            <span class="lang-zh">打开 <strong>设置 &rarr; AI 加速与模型</strong>：若已自动探测到本机 CUDA 运行库（如 <code>/opt/onnxruntime*</code>）可直接一键启用，否则点击 <strong>导入目录</strong> 或 <strong>导入压缩包（.tar.gz / .zip）</strong>。</span>
           </li>
           <li>
             <span class="lang-en">After validation, ALICE copies the runtime into <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code> and hot-restarts the local backend immediately. You can switch back to <strong>Built-in CPU</strong> at any time without reinstalling ALICE.</span>
@@ -917,8 +914,8 @@ libonnxruntime_providers_cuda.so</code></pre>
           <span class="lang-zh">如何确认实际生效的加速后端</span>
         </h3>
         <p>
-          <span class="lang-en">Run a small tagging or semantic indexing job (for example on 2–3 images), then open <strong>Settings &rarr; Diagnostics</strong> and check the <code>actual inference backend</code> field (such as <code>windowsMl</code>, <code>onnxDirectml</code>, <code>onnxCuda</code>, or <code>onnxCpu</code>) to verify the active hardware accelerator.</span>
-          <span class="lang-zh">对少量图片（例如 2～3 张）执行一次自动打标或语义索引后，打开 <strong>设置 &rarr; 诊断</strong>，查看摘要中的 <code>actual inference backend</code> 字段（如 <code>windowsMl</code>、<code>onnxDirectml</code>、<code>onnxCuda</code> 或 <code>onnxCpu</code>），即可确认本次推理实际命中的硬件后端。</span>
+          <span class="lang-en">Run a small tagging or semantic indexing job (for example on 2–3 images), then open <strong>Settings &rarr; System &amp; about</strong> and check the <code>actual inference backend</code> field in the diagnostic preview (such as <code>windowsMl</code>, <code>onnxDirectml</code>, <code>onnxCuda</code>, or <code>onnxCpu</code>) to verify the active hardware accelerator.</span>
+          <span class="lang-zh">对少量图片（例如 2～3 张）执行一次自动打标或语义索引后，打开 <strong>设置 &rarr; 系统与关于</strong>，查看本地诊断摘要中的 <code>actual inference backend</code> 字段（如 <code>windowsMl</code>、<code>onnxDirectml</code>、<code>onnxCuda</code> 或 <code>onnxCpu</code>），即可确认本次推理实际命中的硬件后端。</span>
         </p>
       </section>
 
@@ -932,8 +929,8 @@ libonnxruntime_providers_cuda.so</code></pre>
           <a class="section-anchor" href="#cli" aria-label="Link to Controlled CLI">#</a>
         </h2>
         <p>
-          <span class="lang-en"><code>tagger_local_backend</code> provides a one-shot <code>--cli</code> mode for local automation scripts and AI agents. It opens zero network ports and reuses the exact same <code>LocalService</code> validation and SQLite WAL layer as the desktop app. Always pass absolute paths for <code>--database</code> and <code>--model-repository</code>.</span>
-          <span class="lang-zh"><code>tagger_local_backend</code> 提供受控的一次性命令行模式（<code>--cli</code>），便于本地脚本与 AI Agent 直接查询和管理图库。该模式不开放任何网络端口，完全复用桌面端的 <code>LocalService</code> 校验与 SQLite WAL 访问层。所有 <code>--database</code> 与 <code>--model-repository</code> 参数均须使用绝对路径。</span>
+          <span class="lang-en"><code>alice-gallery</code> provides a one-shot CLI for local automation scripts and AI agents. It opens zero network ports and reuses the exact same <code>LocalService</code> validation and SQLite WAL layer as the desktop app. Always pass absolute paths for <code>--database</code> and <code>--model-repository</code>.</span>
+          <span class="lang-zh"><code>alice-gallery</code> 提供受控的一次性命令行模式，便于本地脚本与 AI Agent 直接查询和管理图库。该模式不开放任何网络端口，完全复用桌面端的 <code>LocalService</code> 校验与 SQLite WAL 访问层。所有 <code>--database</code> 与 <code>--model-repository</code> 参数均须使用绝对路径。</span>
         </p>
 
         <div class="code-block">
@@ -941,8 +938,13 @@ libonnxruntime_providers_cuda.so</code></pre>
             <span>bash — Basic CLI Invocation</span>
             <button type="button" class="copy-btn">Copy</button>
           </div>
-          <pre><code>tagger_local_backend --database /abs/path/to/catalog.sqlite3 --cli &lt;command&gt; [options]</code></pre>
+          <pre><code>alice-gallery --help
+alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]</code></pre>
         </div>
+        <p>
+          <span class="lang-en"><code>--help</code> prints text. Use <code>alice-gallery help</code> for JSON help. Neither opens the catalog.</span>
+          <span class="lang-zh"><code>--help</code> 输出文本帮助，<code>alice-gallery help</code> 输出 JSON 帮助。两者都不会打开图库。</span>
+        </p>
 
         <h3>
           <span class="lang-en">Versioned JSON &amp; Streaming Output Contract</span>
@@ -954,8 +956,8 @@ libonnxruntime_providers_cuda.so</code></pre>
             <span class="lang-zh"><strong>默认输出：</strong>单行版本化 JSON 响应（成功返回 <code>schemaVersion: 1, ok: true, result</code>；错误返回 <code>ok: false, error: {code, message}</code>）。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Streaming JSON Lines:</strong> Append <code>--json-lines</code> on list and search commands to emit one compact JSON object per line for <code>jq</code>, Python, or agent pipelines.</span>
-            <span class="lang-zh"><strong>流式输出：</strong>列表与检索命令支持 <code>--json-lines</code>，逐行输出紧凑 JSON 对象，方便对接 <code>jq</code>、Python 与 Agent 管道。</span>
+            <span class="lang-en"><strong>JSON Lines:</strong> Supported commands emit one JSON array entry per line on success, without pagination metadata. Errors still use a JSON envelope.</span>
+            <span class="lang-zh"><strong>JSON Lines：</strong>支持该选项的命令在成功时逐行输出 JSON 数组元素，不含分页信息；错误仍返回 JSON 响应。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Exit Codes:</strong> <code>0</code> = success, <code>1</code> = resource not found or runtime error, <code>2</code> = invalid arguments, unknown command, or missing destructive confirmation (<code>destructive_confirmation_required</code>).</span>
@@ -977,51 +979,59 @@ libonnxruntime_providers_cuda.so</code></pre>
             </thead>
             <tbody>
               <tr>
-                <td><code>--cli help</code></td>
+                <td><code>help</code></td>
                 <td><span class="lang-en">List all commands and destructive RPC methods requiring confirmation</span><span class="lang-zh">输出完整命令列表与需确认的破坏性方法清单</span></td>
               </tr>
               <tr>
-                <td><code>--cli health</code></td>
-                <td><span class="lang-en">Return version, SQLite schema version (8), capabilities, and inference backend status</span><span class="lang-zh">返回版本、数据库 Schema 版本（8）、可用能力与推理后端状态</span></td>
+                <td><code>health</code></td>
+                <td><span class="lang-en">Return app and catalog schema versions, capabilities, and inference backend status</span><span class="lang-zh">返回应用与图库数据库版本、可用能力和推理后端状态</span></td>
               </tr>
               <tr>
-                <td><code>--cli collections list [--json-lines]</code></td>
+                <td><code>collections list [--json-lines]</code></td>
                 <td><span class="lang-en">List all collections</span><span class="lang-zh">列出全部图库合集</span></td>
               </tr>
               <tr>
-                <td><code>--cli models list [--json-lines]</code></td>
+                <td><code>models list [--json-lines]</code></td>
                 <td><span class="lang-en">List installed models</span><span class="lang-zh">列出已安装模型</span></td>
               </tr>
               <tr>
-                <td><code>--cli tags search &lt;query&gt; [--limit N] [--json-lines]</code></td>
+                <td><code>tags search &lt;query&gt; [--limit N] [--json-lines]</code></td>
                 <td><span class="lang-en">Search tags by prefix, substring, or alias</span><span class="lang-zh">按前缀、子串与别名搜索标签</span></td>
               </tr>
               <tr>
-                <td><code>--cli images query [--collection ID] [--filename TEXT] [--tag-all ID]... [--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] [--limit N] [--json-lines]</code></td>
+                <td><code>images query [--collection ID] [--filename TEXT] [--tag-all ID]... [--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] [--limit N] [--json-lines]</code></td>
                 <td><span class="lang-en">Query images with deterministic filters</span><span class="lang-zh">按确定性条件组合筛选图片</span></td>
               </tr>
               <tr>
-                <td><code>--cli images tags &lt;image-id&gt;</code></td>
+                <td><code>images tags &lt;image-id&gt;</code></td>
                 <td><span class="lang-en">Inspect model and manual tags for a single image</span><span class="lang-zh">获取单张图片的模型标签与手动标签详情</span></td>
               </tr>
               <tr>
-                <td><code>--cli embeddings models [--json-lines]</code></td>
+                <td><code>embeddings models [--json-lines]</code></td>
                 <td><span class="lang-en">List semantic models, text-search capability, and indexed coverage</span><span class="lang-zh">列出语义向量模型、文本搜图能力与覆盖数量</span></td>
               </tr>
               <tr>
-                <td><code>--cli embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like IMAGE_ID]... [--dislike IMAGE_ID]... [--collection ID] [--tag-all ID]... [--min-score S] [--limit N] [--json-lines]</code></td>
+                <td><code>embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like IMAGE_ID]... [--dislike IMAGE_ID]... [--collection ID] [--tag-all ID]... [--min-score S] [--limit N] [--json-lines]</code></td>
                 <td><span class="lang-en">Natural-language, external reference, reverse image, and positive/negative seed search combined with deterministic filters</span><span class="lang-zh">自然语言、外部参考图、以图搜图与正负样本组合检索，并支持叠加确定性条件过滤</span></td>
               </tr>
               <tr>
-                <td><code>--cli embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--limit N] [--json-lines]</code></td>
+                <td><code>embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--limit N] [--json-lines]</code></td>
                 <td><span class="lang-en">Run L3 semantic near-duplicate and series clustering</span><span class="lang-zh">执行 L3 语义近重复与同系列图聚类</span></td>
               </tr>
               <tr>
-                <td><code>--cli embeddings index --model ID --revision REV [--collection ID] [--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu]</code></td>
-                <td><span class="lang-en">Queue a resumable background indexing job (executed by the desktop app or running backend; monitor with <code>--cli jobs list</code>)</span><span class="lang-zh">为缺失向量的图片创建可恢复后台索引任务（由桌面端或常驻后端执行，配合 <code>--cli jobs list</code> 查看进度）</span></td>
+                <td><code>embeddings index --model ID --revision REV [--collection ID] [--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu]</code></td>
+                <td><span class="lang-en">Queue a resumable indexing job without starting or waking a worker</span><span class="lang-zh">创建可恢复的索引任务，但不会启动或唤醒工作进程</span></td>
               </tr>
               <tr>
-                <td><code>--cli rpc &lt;method&gt; [--params JSON | --params-file PATH] [--confirm-destructive]</code></td>
+                <td><code>jobs wait &lt;job-id&gt; [--poll-ms N] [--timeout-sec N]</code></td>
+                <td><span class="lang-en">Wait for a job without starting or waking a worker</span><span class="lang-zh">等待任务结束，但不会启动或唤醒工作进程</span></td>
+              </tr>
+              <tr>
+                <td><code>catalog relink --from OLD_PREFIX --to NEW_PREFIX [--apply]</code></td>
+                <td><span class="lang-en">Preview a catalog path update; pass <code>--apply</code> to write it</span><span class="lang-zh">预览图库路径更新；只有传入 <code>--apply</code> 才写入</span></td>
+              </tr>
+              <tr>
+                <td><code>rpc &lt;method&gt; [--params JSON | --params-file PATH] [--confirm-destructive]</code></td>
                 <td><span class="lang-en">Invoke any supported NDJSON-RPC method directly</span><span class="lang-zh">直接调用任意受支持的 NDJSON-RPC 方法</span></td>
               </tr>
             </tbody>
@@ -1034,8 +1044,8 @@ libonnxruntime_providers_cuda.so</code></pre>
             <span class="lang-zh">破坏性操作保护</span>
           </p>
           <p>
-            <span class="lang-en">Calling <code>images.deleteOriginals</code>, <code>images.removeFromIndex</code>, <code>collections.delete</code>, or <code>embeddings.deleteModel</code> via <code>--cli rpc</code> requires the explicit <code>--confirm-destructive</code> flag; omitting it returns exit code <code>2</code> with <code>destructive_confirmation_required</code>.</span>
-            <span class="lang-zh">通过 <code>--cli rpc</code> 调用 <code>images.deleteOriginals</code>、<code>images.removeFromIndex</code>、<code>collections.delete</code> 或 <code>embeddings.deleteModel</code> 时，必须显式附加 <code>--confirm-destructive</code>；否则默认拒绝并返回退出码 <code>2</code>（<code>destructive_confirmation_required</code>）。</span>
+            <span class="lang-en"><code>rpc</code> requires <code>--confirm-destructive</code> for the deletion methods listed in <code>--help</code> and for <code>catalog.relinkPrefix</code> with <code>dryRun: false</code>. Without confirmation it exits with <code>2</code> (<code>destructive_confirmation_required</code>).</span>
+            <span class="lang-zh">通过 <code>rpc</code> 调用 <code>--help</code> 列出的删除方法，或以 <code>dryRun: false</code> 调用 <code>catalog.relinkPrefix</code>，都必须传入 <code>--confirm-destructive</code>，否则退出码为 <code>2</code>（<code>destructive_confirmation_required</code>）。</span>
           </p>
         </div>
       </section>
@@ -1050,8 +1060,8 @@ libonnxruntime_providers_cuda.so</code></pre>
           <a class="section-anchor" href="#troubleshooting" aria-label="Link to Troubleshooting">#</a>
         </h2>
         <p>
-          <span class="lang-en">When investigating an issue, record the exact step and error message. If the app opens, go to <strong>Settings &rarr; Diagnostics</strong>, preview the report, and click <strong>Copy Diagnostic Summary</strong> to capture environment and backend details.</span>
-          <span class="lang-zh">排查问题前请记录触发操作与完整报错信息；若界面可正常打开，请在 <strong>设置 &rarr; 诊断</strong> 中预览并点击 <strong>复制诊断摘要</strong> 留存环境与后端上下文。</span>
+          <span class="lang-en">When investigating an issue, record the exact step and error message. If the app opens, go to <strong>Settings &rarr; System &amp; about</strong>, preview the diagnostic report, and click <strong>Copy Diagnostic Summary</strong> to capture environment and backend details.</span>
+          <span class="lang-zh">排查问题前请记录触发操作与完整报错信息；若界面可正常打开，请在 <strong>设置 &rarr; 系统与关于</strong> 中预览并点击 <strong>复制诊断摘要</strong> 留存环境与后端上下文。</span>
         </p>
 
         <h3>
@@ -1064,8 +1074,8 @@ libonnxruntime_providers_cuda.so</code></pre>
             <span class="lang-zh"><strong>Windows 启动空白或 WebView2 报错：</strong>请使用完整安装包并在向导中交互式接受 Microsoft 组件条款；检查网络或代理，并前往 <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft 官方页面</a>安装或修复 WebView2 Evergreen 运行时。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Local service disconnected or degraded mode:</strong> Restart ALICE and verify read/write permissions on the app data directory. <em>Degraded mode</em> still allows normal browsing and usually indicates an optional AI model or GPU runtime is not ready—inspect the exact reason in <strong>Settings &rarr; Diagnostics</strong>.</span>
-            <span class="lang-zh"><strong>本地服务断开或降级运行：</strong>重启 ALICE 并确认应用数据目录具备读写权限。<em>降级运行</em> 仍可正常浏览图库，通常表示某可选模型或硬件运行库未就绪，可在 <strong>设置 &rarr; 诊断</strong> 查看具体原因。</span>
+            <span class="lang-en"><strong>Local service disconnected or degraded mode:</strong> Restart ALICE and verify read/write permissions on the app data directory. <em>Degraded mode</em> still allows normal browsing and usually indicates an optional AI model or GPU runtime is not ready—inspect the exact reason in <strong>Settings &rarr; System &amp; about</strong>.</span>
+            <span class="lang-zh"><strong>本地服务断开或降级运行：</strong>重启 ALICE 并确认应用数据目录具备读写权限。<em>降级运行</em> 仍可正常浏览图库，通常表示某可选模型或硬件运行库未就绪，可在 <strong>设置 &rarr; 系统与关于</strong> 查看具体原因。</span>
           </li>
         </ul>
 
@@ -1111,7 +1121,7 @@ libonnxruntime_providers_cuda.so</code></pre>
               </tr>
               <tr>
                 <td><span class="lang-en">Semantic model not listed or text box disabled</span><span class="lang-zh">语义模型未列出或自然语言框禁用</span></td>
-                <td><span class="lang-en">Import the repository root folder (containing <code>onnx/</code>) in <strong>Settings &rarr; Local Models</strong> and click <strong>Refresh Embedding Models</strong>. Text search requires both <code>text_model.onnx</code> and <code>tokenizer.json</code>.</span><span class="lang-zh">在 <strong>设置 &rarr; 本地模型</strong> 选择包含 <code>onnx/</code> 的仓库根目录并点击 <strong>刷新向量模型列表</strong>。启用文字搜图需同时安装 <code>text_model.onnx</code> 与 <code>tokenizer.json</code>。</span></td>
+                <td><span class="lang-en">Import the repository root folder (containing <code>onnx/</code>) in <strong>Settings &rarr; AI &amp; models</strong> and click <strong>Refresh Embedding Models</strong>. Text search requires both <code>text_model.onnx</code> and <code>tokenizer.json</code>.</span><span class="lang-zh">在 <strong>设置 &rarr; AI 加速与模型</strong> 选择包含 <code>onnx/</code> 的仓库根目录并点击 <strong>刷新向量模型列表</strong>。启用文字搜图需同时安装 <code>text_model.onnx</code> 与 <code>tokenizer.json</code>。</span></td>
               </tr>
               <tr>
                 <td><span class="lang-en"><code>siglip2-so400m-patch14-384</code> text encoder load error</span><span class="lang-zh"><code>siglip2-so400m-patch14-384</code> 文本模型加载报错</span></td>
@@ -1131,16 +1141,16 @@ libonnxruntime_providers_cuda.so</code></pre>
         </h3>
         <ul>
           <li>
-            <span class="lang-en"><strong>Windows upgrade reports <code>ONNX Runtime CUDA execution provider is unavailable</code>:</strong> If an older version saved a standalone CUDA setting, switch <strong>Settings &rarr; Local Service &rarr; AI Acceleration &rarr; Inference Mode</strong> to <strong>Auto</strong>, close the failed job, and start a fresh <strong>Update Index</strong> / <strong>Run Inference</strong> task (retrying an old job reuses its original backend). Existing embeddings and models stay intact.</span>
-            <span class="lang-zh"><strong>Windows 升级后报 <code>ONNX Runtime CUDA execution provider is unavailable</code>：</strong>若旧版曾保存独立 CUDA 选项，请打开 <strong>设置 &rarr; 本地服务 &rarr; AI 加速 &rarr; 推理模式</strong> 切回 <strong>自动</strong>，关闭失败任务后重新发起 <strong>增量更新索引</strong> 或 <strong>运行推理</strong>（重试旧任务会沿用旧后端），无需删除已有索引或重装模型。</span>
+            <span class="lang-en"><strong>Windows upgrade reports <code>ONNX Runtime CUDA execution provider is unavailable</code>:</strong> If an older version saved a standalone CUDA setting, switch <strong>Settings &rarr; AI &amp; models &rarr; Inference Mode</strong> to <strong>Auto</strong>, close the failed job, and start a fresh <strong>Update Index</strong> / <strong>Run Inference</strong> task (retrying an old job reuses its original backend). Existing embeddings and models stay intact.</span>
+            <span class="lang-zh"><strong>Windows 升级后报 <code>ONNX Runtime CUDA execution provider is unavailable</code>：</strong>若旧版曾保存独立 CUDA 选项，请打开 <strong>设置 &rarr; AI 加速与模型 &rarr; 推理模式</strong> 切回 <strong>自动</strong>，关闭失败任务后重新发起 <strong>增量更新索引</strong> 或 <strong>运行推理</strong>（重试旧任务会沿用旧后端），无需删除已有索引或重装模型。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Linux CUDA unavailable or library load error:</strong> Confirm <code>nvidia-smi</code> works, verify you imported the Linux x64 GPU C/C++ ONNX Runtime build matching your system CUDA/cuDNN major versions, and ensure dynamic library paths are visible to your desktop session.</span>
             <span class="lang-zh"><strong>Linux CUDA 灰显或共享库加载失败：</strong>确认 <code>nvidia-smi</code> 正常、导入的是 Linux x64 GPU C/C++ 版 ONNX Runtime 且与系统 CUDA/cuDNN 主版本一致，并确保桌面会话可找到对应动态库。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Backup recovery &amp; diagnostics:</strong> Use <code>.alicebackup</code> (<strong>Settings &rarr; Full Backup &amp; Restore</strong>) for full-library rollback and migration; use <code>.taggerpack</code> v3 for lightweight sharing with <code>contentSha256</code> matching. For bug reports, attach the diagnostic summary from <strong>Settings &rarr; Diagnostics</strong> along with reproduction steps.</span>
-            <span class="lang-zh"><strong>备份恢复与诊断信息：</strong>整库迁移与回滚请使用 <strong>设置 &rarr; 整库备份与恢复</strong>（<code>.alicebackup</code>）；轻量跨设备分享请重新导出含 <code>contentSha256</code> 的 <code>.taggerpack</code> v3。反馈问题时附上 <strong>设置 &rarr; 诊断</strong> 复制的诊断摘要与复现步骤即可快速定位。</span>
+            <span class="lang-en"><strong>Backup recovery &amp; diagnostics:</strong> Use <code>.alicebackup</code> (<strong>Settings &rarr; Data &amp; migration</strong>) for full-library rollback and migration; use <code>.taggerpack</code> v3 for lightweight sharing with <code>contentSha256</code> matching. For bug reports, attach the diagnostic summary from <strong>Settings &rarr; System &amp; about</strong> along with reproduction steps.</span>
+            <span class="lang-zh"><strong>备份恢复与诊断信息：</strong>整库迁移与回滚请使用 <strong>设置 &rarr; 数据与迁移</strong>（<code>.alicebackup</code>）；轻量跨设备分享请重新导出含 <code>contentSha256</code> 的 <code>.taggerpack</code> v3。反馈问题时附上 <strong>设置 &rarr; 系统与关于</strong> 复制的诊断摘要与复现步骤即可快速定位。</span>
           </li>
         </ul>
       </section>

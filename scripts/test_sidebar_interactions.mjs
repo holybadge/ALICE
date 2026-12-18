@@ -166,8 +166,21 @@ export async function testSidebarInteractions({ cdp, evaluate, waitUntil, click,
     await click('.ui-language [lang="en"]');
     await waitUntil(`document.documentElement.lang === 'en' && document.querySelector('.settings-page h1')?.textContent === 'Settings'`, "English selection did not update the page");
     assert(await evaluate(`JSON.parse(localStorage.getItem('tagger-desktop-preferences-v1')).tagDisplayLanguage === ${JSON.stringify(tagLanguage)}`), "interface language changed tag display language");
-    assert(await evaluate(`Array.from(document.querySelectorAll('.sidebar button, .settings-page .segmented button, .settings-page .setting-row')).every(node => node.scrollWidth <= node.clientWidth + 1)`), "English controls overflow at 1040 px");
-    assert(await evaluate(`document.querySelector('.ui-language button[lang="en"]').textContent.includes('experimental')`), "experimental English is not marked in English");
+    for (const tabId of ["appearance", "browsing", "directories", "ai", "data", "system"]) {
+      await click(`.settings-nav-item[data-settings-tab="${tabId}"]`);
+      await waitUntil(`document.querySelector('.settings-nav-item[data-settings-tab="${tabId}"]')?.getAttribute('aria-selected') === 'true'`, `settings tab ${tabId} did not activate`);
+      const leakedHan = await evaluate(`(() => {
+        const text = (document.querySelector('.settings-page')?.innerText || '')
+          .replace(/简体中文/g, '')
+          .replace(/图库 [A-Z]/g, '');
+        const match = text.match(/[^\\n]*\\p{Script=Han}[^\\n]*/u);
+        return match ? match[0] : null;
+      })()`);
+      assert(!leakedHan, `English settings tab ${tabId} leaked Chinese text: ${leakedHan}`);
+      assert(await evaluate(`Array.from(document.querySelectorAll('.sidebar button, .settings-page .segmented button, .settings-page .setting-row')).every(node => node.scrollWidth <= node.clientWidth + 1)`), `English controls overflow at 1040 px on tab ${tabId}`);
+    }
+    await click('.settings-nav-item[data-settings-tab="appearance"]');
+    await waitUntil(`document.querySelector('.ui-language button[lang="en"]')?.textContent.includes('experimental')`, "experimental English is not marked in English");
     await captureScreenshot("settings-english");
     await loadApp("language-reload");
     await waitUntil(`document.documentElement.lang === 'en' && document.querySelector('.sidebar-settings')?.textContent === 'Settings'`, "English preference was not restored");

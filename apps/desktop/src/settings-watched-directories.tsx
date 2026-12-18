@@ -22,9 +22,10 @@ import { useUiText } from "./ui-text";
 
 interface Props {
   collections: Collection[];
+  onCountChange?: (count: number) => void;
 }
 
-export default function SettingsWatchedDirectories({ collections }: Props) {
+export default function SettingsWatchedDirectories({ collections, onCountChange }: Props) {
   const t = useUiText();
   const [entries, setEntries] = useState<WatchedDirectoryStatus[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,13 +38,14 @@ export default function SettingsWatchedDirectories({ collections }: Props) {
     try {
       const list = await listWatchedDirectories();
       setEntries(list);
+      onCountChange?.(list.length);
       setError(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onCountChange]);
 
   useEffect(() => {
     void loadEntries();
@@ -106,7 +108,11 @@ export default function SettingsWatchedDirectories({ collections }: Props) {
     setError(null);
     try {
       await unwatchDirectory(entry.path);
-      setEntries((current) => current.filter((item) => item.path !== entry.path));
+      setEntries((current) => {
+        const next = current.filter((item) => item.path !== entry.path);
+        onCountChange?.(next.length);
+        return next;
+      });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -115,31 +121,38 @@ export default function SettingsWatchedDirectories({ collections }: Props) {
   };
 
   return (
-    <div className="setting-row watched-directories-row">
-      <span className="setting-icon"><FolderSync size={19} /></span>
-      <div className="setting-copy">
-        <div className="setting-title">
-          <strong>{t("监控目录")}</strong>
-          <span className="setting-badge">
-            {loading ? t("检查中…") : t("{0} 个目录", entries.length)}
-          </span>
+    <div className="watched-directories-panel">
+      <div className="setting-row watched-directories-row">
+        <span className="setting-icon" aria-hidden="true"><FolderSync size={18} /></span>
+        <div className="setting-copy">
+          <div className="setting-title">
+            <strong>{t("已监控的本地目录")}</strong>
+            <span className="setting-badge">
+              {loading ? t("检查中…") : t("{0} 个目录", entries.length)}
+            </span>
+          </div>
+          <div className="setting-description">
+            {t("监控目录中的图片新增、重命名或删除会自动增量同步到索引。")}
+          </div>
+          {error ? (
+            <span className="watched-dir-error" role="alert">
+              <TriangleAlert size={13} aria-hidden="true" />
+              {error}
+            </span>
+          ) : null}
         </div>
-        {error ? (
-          <span className="watched-dir-error" role="alert">
-            <TriangleAlert size={13} aria-hidden="true" />
-            {error}
-          </span>
-        ) : null}
-      </div>
-      <div className="setting-inline-actions">
-        <button
-          type="button"
-          className="secondary compact icon-text"
-          disabled={adding}
-          onClick={() => void handleAddDirectory()}
-        >
-          <FolderPlus size={14} />{t("添加监控目录")}
-        </button>
+        <div className="setting-control">
+          <div className="setting-inline-actions">
+            <button
+              type="button"
+              className="secondary icon-text"
+              disabled={adding}
+              onClick={() => void handleAddDirectory()}
+            >
+              <FolderPlus size={15} />{t("添加监控目录")}
+            </button>
+          </div>
+        </div>
       </div>
 
       {entries.length > 0 ? (
@@ -164,7 +177,10 @@ export default function SettingsWatchedDirectories({ collections }: Props) {
             return (
               <li key={entry.path} className="watched-dir-item">
                 <div className="watched-dir-meta">
-                  <span className="watched-dir-path" title={entry.path}>{entry.path}</span>
+                  <div className="watched-dir-path-line">
+                    <span className={`watched-status-dot is-${statusTone}`} aria-hidden="true" />
+                    <span className="watched-dir-path" title={entry.path}>{entry.path}</span>
+                  </div>
                   <div className="watched-dir-badges">
                     <span className={`setting-badge watched-status-${statusTone}`}>
                       {statusText}
@@ -213,7 +229,11 @@ export default function SettingsWatchedDirectories({ collections }: Props) {
           })}
         </ul>
       ) : !loading ? (
-        <p className="watched-dir-empty">{t("当前尚未监控任何本地目录。")}</p>
+        <div className="watched-dir-empty-state">
+          <FolderSync size={20} aria-hidden="true" />
+          <p>{t("当前尚未监控任何本地目录。")}</p>
+          <span>{t("点击上方「添加监控目录」，或在导入图库时开启自动监控。")}</span>
+        </div>
       ) : null}
     </div>
   );

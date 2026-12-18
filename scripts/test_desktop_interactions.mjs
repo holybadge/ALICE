@@ -592,13 +592,30 @@ try {
   assert(new Set(themeContract.samples.map((sample) => sample.accent)).size === 6 &&
     new Set(themeContract.samples.map((sample) => sample.selection)).size === 6,
   `theme palettes reused primary or selection colors: ${JSON.stringify(themeContract)}`);
+  const selectSettingsTab = async (tabId) => {
+    await waitUntil(`Boolean(document.querySelector('.settings-nav-item[data-settings-tab="${tabId}"]'))`, `settings tab ${tabId} did not mount`);
+    await click(`.settings-nav-item[data-settings-tab="${tabId}"]`);
+    await waitUntil(`document.querySelector('.settings-nav-item[data-settings-tab="${tabId}"]')?.getAttribute('aria-selected') === 'true'`, `settings tab ${tabId} did not activate`);
+  };
   const themeFailures = await evaluate(`(${checkThemeMatrix})()`);
   assert(!themeFailures.length, `theme contrast or layout: ${themeFailures.join(', ')}`);
-  const settingsPreferences = await evaluate(`(() => {
-    const layout = [...document.querySelectorAll('.settings-group button')].find((button) => button.textContent.trim() === '网格');
-    layout?.click();
+  // Verify cross-tab settings search works and clears cleanly.
+  await setValue('.settings-search input[type="search"]', 'cuda');
+  await waitUntil("Boolean(document.querySelector('.settings-search-results .ai-accel-card'))", 'settings search did not surface AI acceleration card');
+  await click('.settings-search-clear');
+  await waitUntil("!document.querySelector('.settings-search-results')", 'clearing settings search did not restore tabbed pane');
+  await evaluate(`(() => {
     const reduced = document.querySelector('.setting-checkboxes input[aria-label="减少界面动画"]');
     if (reduced && !reduced.checked) reduced.click();
+  })()`);
+  await waitUntil("document.documentElement.dataset.motion === 'reduced'", 'reduced motion preference did not apply');
+  await selectSettingsTab('browsing');
+  await evaluate(`(() => {
+    const layout = [...document.querySelectorAll('.settings-group button')].find((button) => button.textContent.trim() === '网格');
+    layout?.click();
+  })()`);
+  await selectSettingsTab('system');
+  const settingsPreferences = await evaluate(`(() => {
     const diagnostics = document.querySelector('.settings-diagnostic-preview');
     return {
       layoutStored: JSON.parse(localStorage.getItem('tagger-desktop-preferences-v1') || '{}').defaultGalleryMode,
@@ -607,7 +624,6 @@ try {
       hasCopy: [...document.querySelectorAll('.settings-group button')].some((button) => button.textContent.includes('复制诊断摘要')),
     };
   })()`);
-  await waitUntil("document.documentElement.dataset.motion === 'reduced'", 'reduced motion preference did not apply');
   assert(settingsPreferences.layoutStored === 'grid' &&
     settingsPreferences.hasCopy && !/[A-Za-z]:\\/.test(settingsPreferences.diagnostics),
     `settings preferences or diagnostics were incomplete: ${JSON.stringify(settingsPreferences)}`);
@@ -618,9 +634,11 @@ try {
   await key('Escape');
   await clickText('.settings-group button', '复制诊断摘要');
   await waitUntil(`window.__taggerHarness.lastClipboardText === ${JSON.stringify(diagnosticText)}`, 'diagnostics copy did not use the displayed report');
+  await selectSettingsTab('browsing');
   const hasDetailsPreference = await evaluate(`(() => [...document.querySelectorAll('.settings-group .setting-row input')]
     .some((input) => ['展开主导色', '展开备注'].includes(input.closest('label')?.textContent.trim())))()`);
   assert(!hasDetailsPreference, 'details disclosure controls should not be exposed in settings');
+  await selectSettingsTab('ai');
   for (const [label, repo] of [['打标模型目录要求', 'fireicewolf/wd-eva02-large-tagger-v3'], ['语义模型目录要求', 'onnx-community/siglip2-base-patch16-256-ONNX']]) {
     const url = `https://modelscope.cn/models/${repo}`;
     await click(`.settings-help[aria-label="${label}"]`);
@@ -647,6 +665,7 @@ try {
     await evaluate("localStorage.setItem('tagger-inference-backend', 'onnxCuda')");
     await loadApp(scenario);
     await clickText('.sidebar button', '设置');
+    await selectSettingsTab('ai');
     await waitUntil("Boolean(document.querySelector('.ai-accel-footer .settings-help'))", 'CUDA guide did not appear');
     await click('.ai-accel-footer .settings-help');
     if (scenario === 'cuda-windows') {
@@ -661,12 +680,16 @@ try {
       await waitUntil(`window.__taggerHarness.requests.some(r => r.method === 'embeddings.index' &&
         !('requestedBackend' in r.params))`, 'semantic index still pinned a backend after Windows CUDA migration');
       await waitUntil("Boolean(document.querySelector('[aria-label=\"Windows ML 加速组件\"] button'))", 'Windows ML install button did not appear');
+      await selectSettingsTab('appearance');
       await click('.ui-language [lang="en"]');
+      await selectSettingsTab('ai');
       await waitUntil(`Boolean(document.querySelector('[aria-label="Semantic model folder requirements"]'))`, 'semantic model help was not translated');
       await click('[aria-label="Semantic model folder requirements"]');
       assert(await evaluate(`document.querySelector('.model-sources')?.textContent.includes('If Hugging Face is unavailable') && document.querySelectorAll('.model-sources a[href^="https://modelscope.cn/"]').length === 4`), 'English model help was incomplete');
       await key('Escape');
+      await selectSettingsTab('appearance');
       await click('.ui-language [lang="zh-CN"]');
+      await selectSettingsTab('ai');
       await waitUntil(`Boolean(document.querySelector('[aria-label="Windows ML 加速组件"]'))`, 'Chinese settings did not restore');
       await evaluate("window.__taggerHarness.holdNext('inference.windowsMl.installProviders')");
       await clickText('[aria-label="Windows ML 加速组件"] button', '安装厂商加速组件');
@@ -689,6 +712,7 @@ try {
   await evaluate("localStorage.setItem('tagger-inference-backend', 'onnxCpu')");
   await loadApp('cuda-windows');
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('ai');
   await waitUntil(`localStorage.getItem('tagger-inference-backend') === 'onnxCpu' &&
     document.querySelector('.backend-options button[aria-pressed=true]')?.textContent.includes('CPU')`,
     'Windows migration overwrote an explicit CPU preference');
@@ -708,6 +732,7 @@ try {
   for (const autoWatch of [false, true]) {
     await clickText('.sidebar button', '设置');
     await waitUntil("Boolean(document.querySelector('.settings-page'))", 'settings did not open for directory preference');
+    await selectSettingsTab('directories');
     await evaluate(`(() => {
       const input = document.querySelector('.setting-checkboxes input[aria-label="新导入目录自动监控"]');
       if (!input) throw new Error('directory monitoring option was not found');
@@ -1485,6 +1510,7 @@ try {
   await clickText('.search-results li:first-child button', '包含');
   await waitUntil("document.querySelector('.selected-filter-tags')?.textContent.includes('初音未来')", 'selected filter chip did not display translated Chinese tag');
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('browsing');
   await waitUntil("Boolean(document.querySelector('[aria-label=\"标签显示语言\"]'))", 'tag display language setting was not rendered');
   await clickText('[aria-label="标签显示语言"] button', '仅英文');
   await waitUntil("window.__taggerHarness.requests.some((item) => item.method === 'tag_translations_set_language' && item.params.language === 'en')", 'tag language switch did not sync to Rust host');
@@ -1493,6 +1519,7 @@ try {
   await click('.image-card .image-card-action');
   await waitUntil("document.querySelector('.tag-editor')?.textContent.includes('hatsune_miku')", 'switching tag language to English did not update detail sidebar');
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('browsing');
   await waitUntil(`Boolean(document.querySelector('[aria-label="标签显示语言"] button'))`, 'tag language controls did not remount');
   await clickText('[aria-label="标签显示语言"] button', '中文优先');
   await clickText('[aria-label="标签翻译词典操作"] button', '导入词典');
@@ -1500,6 +1527,7 @@ try {
   await clickText('.sidebar button', '总览');
   await waitUntil("document.querySelector('.tag-editor')?.textContent.includes('初音殿下')", 'custom dictionary did not override built-in tag translation');
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('browsing');
   await waitUntil(`Boolean(document.querySelector('[aria-label="标签翻译词典操作"] button'))`, 'dictionary controls did not remount');
   await clickText('[aria-label="标签翻译词典操作"] button', '恢复默认');
   await waitUntil("window.__taggerHarness.requests.some((item) => item.method === 'tag_translations_reset_custom')", 'custom tag dictionary reset was not dispatched');
@@ -1591,7 +1619,11 @@ try {
   await clickText('.share-export-dialog .modal-actions button', '选择保存位置并导出');
   await waitUntil("window.__taggerHarness.requests.some((item) => item.method === 'export_catalog_data' && item.params?.privacy?.stripPrivateMetadata === true && Array.isArray(item.params?.privacy?.allowedRatings) && item.params.privacy.allowedRatings[0] === 'general')", 'privacy-preset share export did not pass privacy options');
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('data');
   await waitUntil("Boolean(document.querySelector('[aria-label=\"整库备份操作\"]'))", 'settings backup section did not mount');
+  assert(await evaluate("!document.querySelector('.relink-form')"), 'path relink panel should be collapsed by default');
+  await click('.settings-collapsible-trigger');
+  await waitUntil("Boolean(document.querySelector('.relink-form'))", 'expanding path relink panel failed');
   await clickText('[aria-label="整库备份操作"] button', '创建整库备份');
   await waitUntil("window.__taggerHarness.requests.some((item) => item.method === 'catalog_backup_create') && document.querySelector('.backup-feedback.success')?.textContent.includes('SHA-256')", 'catalog backup creation did not complete');
   await clickText('[aria-label="整库备份操作"] button', '从备份恢复');
@@ -1792,6 +1824,7 @@ try {
   await loadApp('inference-progress-bar');
   await waitUntil("Boolean(document.querySelector('.task-progress .task-ep-badge'))", 'tagging fixture did not reset');
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('ai');
   await waitUntil("Boolean(document.querySelector('.settings-page .semantic-model-item'))", 'model settings unavailable');
   for (const theme of ['light', 'dark']) {
     assert(await evaluate(`(() => {
@@ -1833,7 +1866,8 @@ try {
   assert(await evaluate("window.__taggerHarness.requests.findLast((item) => item.method === 'images.query')?.params?.query?.tags?.all?.length === 1"), 'primary tag click did not send tags.all immediately');
 
   await clickText('.sidebar button', '设置');
-  await waitUntil("Boolean(document.querySelector('.watched-dir-item')) && Boolean(document.querySelector('.about-settings'))", 'Settings watched directories or About section did not render');
+  await selectSettingsTab('directories');
+  await waitUntil("Boolean(document.querySelector('.watched-dir-item'))", 'Settings watched directories section did not render');
   assert(await evaluate("document.querySelectorAll('.settings-help[aria-label=\"默认浏览布局说明\"], .settings-help[aria-label=\"标签显示语言说明\"], .settings-help[aria-label=\"减少界面动画说明\"], .settings-help[aria-label=\"新导入目录自动监控说明\"], .settings-help[aria-label=\"主题色说明\"], .settings-help[aria-label=\"缩略图质量说明\"]').length === 0"), 'redundant SettingsHelp icons were not removed');
   await clickText('.watched-dir-actions button', '暂停');
   await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'set_watched_directory_paused' && r.params.paused === true) && document.querySelector('.watched-dir-item')?.textContent.includes('已暂停')", 'pausing watched directory failed');
@@ -1841,6 +1875,8 @@ try {
   await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'sync_watched_directory_now')", 'manual watched directory sync failed');
   await clickText('.watched-dir-actions button', '移除');
   await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'unwatch_directory') && !document.querySelector('.watched-dir-item')", 'removing watched directory failed');
+  await selectSettingsTab('system');
+  await waitUntil("Boolean(document.querySelector('.about-settings'))", 'Settings About section did not render');
   await clickText('.about-settings button', '检查新版本');
   await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'check_for_updates') && document.querySelector('.about-update-feedback.available')?.textContent.includes('0.3.0')", 'Settings About manual update check failed');
 
@@ -2030,12 +2066,14 @@ try {
     "copyImage context menu action did not dispatch copy_image_to_clipboard");
 
   await clickText('.sidebar button', '设置');
+  await selectSettingsTab('ai');
   await waitUntil("Boolean(document.querySelector('.model-settings'))",
     "settings model section did not render");
   await clickText('.model-settings button', '在线下载');
   await waitUntil("Boolean(document.querySelector('.settings-downloader-drawer .model-download-btn'))",
     "online model downloader drawer did not open");
-  await clickText('.settings-downloader-drawer button', '下载 (ModelScope)');
+  await click('.settings-downloader-drawer .model-mirror-switch button[data-mirror="modelscope"]');
+  await click('.settings-downloader-drawer .model-download-btn');
   await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'download_model_package' && r.params.source === 'modelscope') && window.__taggerHarness.requests.some((r) => r.method === 'models.install' && r.params.sourceDirectory === '/fixture/downloaded-models/wd-eva02-large-tagger-v3')",
     "one-click model download did not trigger download_model_package and auto-import via models.install");
 

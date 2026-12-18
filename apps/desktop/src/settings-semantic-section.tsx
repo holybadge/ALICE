@@ -1,11 +1,11 @@
-import ModelSources from "./model-sources";
-import { useUiText } from "./ui-text";
-import SettingsHelp from "./settings-help";
 import { useCallback, useEffect, useState } from "react";
-import { buildSemanticIndex, importSemanticModel, installSemanticModelFromDirectory } from "./semantic-models";
 import { Database, Download, PackagePlus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { callBackend, type JsonObject, type ModelDownloadResult } from "./backend";
 import ChoiceMenu from "./choice-menu";
+import ModelSources from "./model-sources";
+import { buildSemanticIndex, importSemanticModel, installSemanticModelFromDirectory } from "./semantic-models";
+import SettingsHelp from "./settings-help";
+import { useUiText } from "./ui-text";
 
 interface EmbeddingModelEntry {
   modelId: string;
@@ -42,7 +42,13 @@ const PRESET_OPTIONS = [
   { value: "clip", label: "CLIP（英文 / 224px）" },
 ];
 
-export default function SettingsSemanticSection({ busy, inferenceBackend, indexingActive, onIndexCreated, onModelsChanged }: Props) {
+export default function SettingsSemanticSection({
+  busy,
+  inferenceBackend,
+  indexingActive,
+  onIndexCreated,
+  onModelsChanged,
+}: Props) {
   const t = useUiText();
   const [models, setModels] = useState<EmbeddingModelEntry[]>([]);
   const [totalCatalogImages, setTotalCatalogImages] = useState(0);
@@ -161,55 +167,64 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
   const disabled = busy || actionBusy || loading || indexingActive;
 
   return (
-    <>
+    <div className="semantic-section-block">
       <div className="setting-row semantic-profile-row">
-        <span className="setting-icon"><Sparkles size={19} /></span>
+        <span className="setting-icon" aria-hidden="true"><Sparkles size={18} /></span>
         <div className="setting-copy">
           <div className="setting-title">
             <strong>{t("语义搜图")}</strong>
-            <span className="setting-badge">{loading ? t("检查中…") : t("已安装 {0} 个", models.filter((model) => model.installed !== false).length)}</span>
+            <span className="setting-badge">
+              {loading
+                ? t("检查中…")
+                : t("已安装 {0} 个", models.filter((model) => model.installed !== false).length)}
+            </span>
             <SettingsHelp label={t("语义模型目录要求")}>
               <p>{t("使用文字或参考图找相似图片。选择 SigLIP 2、SigLIP 或 CLIP 目录，导入后需构建索引。")}</p>
               <p>{t("支持含 embedding-manifest.json 的模型包，或含 onnx/vision_model*.onnx 的目录。文字搜图还需 onnx/text_model*.onnx 和 tokenizer.json。")}</p>
               <ModelSources kind="semantic" />
             </SettingsHelp>
           </div>
+          <div className="setting-description">
+            {t("通过本地向量模型支持自然语言描述搜图与以图搜图。")}
+          </div>
         </div>
-        <div className="semantic-install-controls">
-          <ChoiceMenu
-            ariaLabel={t("语义模型预设")}
-            value={preset}
-            disabled={disabled}
-            options={PRESET_OPTIONS.map(({ value, label }) => ({ value, label: t(label) }))}
-            onChange={setPreset}
-          />
-          <button
-            type="button"
-            className="secondary icon-text"
-            disabled={disabled}
-            aria-expanded={showDownloader}
-            onClick={() => setShowDownloader((open) => !open)}
-          >
-            <Download size={15} />{t("在线下载")}
-          </button>
-          <button
-            type="button"
-            className="secondary icon-text"
-            disabled={disabled}
-            onClick={() => void handleInstallSemanticModel()}
-          >
-            <PackagePlus size={15} />{t("导入语义模型")}
-          </button>
-          <button
-            type="button"
-            className="ghost icon-only"
-            aria-label={t("刷新语义模型列表")}
-            title={t("刷新语义模型列表")}
-            disabled={loading || actionBusy}
-            onClick={() => void loadModels()}
-          >
-            <RefreshCw size={15} />
-          </button>
+        <div className="setting-control">
+          <div className="semantic-install-controls">
+            <ChoiceMenu
+              ariaLabel={t("语义模型预设")}
+              value={preset}
+              disabled={disabled}
+              options={PRESET_OPTIONS.map(({ value, label }) => ({ value, label: t(label) }))}
+              onChange={setPreset}
+            />
+            <button
+              type="button"
+              className="secondary icon-text"
+              disabled={disabled}
+              aria-expanded={showDownloader}
+              onClick={() => setShowDownloader((open) => !open)}
+            >
+              <Download size={15} />{t("在线下载")}
+            </button>
+            <button
+              type="button"
+              className="secondary icon-text"
+              disabled={disabled}
+              onClick={() => void handleInstallSemanticModel()}
+            >
+              <PackagePlus size={15} />{t("导入语义模型")}
+            </button>
+            <button
+              type="button"
+              className="ghost icon-only"
+              aria-label={t("刷新语义模型列表")}
+              title={t("刷新语义模型列表")}
+              disabled={loading || actionBusy}
+              onClick={() => void loadModels()}
+            >
+              <RefreshCw size={15} className={loading ? "is-spinning" : undefined} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -242,23 +257,39 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
             const pct = total > 0 ? Math.round((model.imageCount / total) * 100) : 0;
             const quant = (model.quantization || model.dtype || "fp16").toUpperCase();
             return (
-              <div className="setting-row semantic-model-item" key={key}>
-                <span className="setting-icon"><Database size={18} /></span>
+              <div className="semantic-model-item" key={key}>
+                <span className="setting-icon" aria-hidden="true"><Database size={17} /></span>
                 <div className="setting-copy">
                   <strong>{model.displayName || model.modelId}</strong>
                   <div className="setting-title">
-                    <span className="setting-badge" title={model.modelRevision}>{t("版本 {0}", model.modelRevision.slice(0, 12))}</span>
-                    {model.dimension > 0 && <span className="setting-badge">{t("{0} 维", model.dimension)}</span>}
+                    <span className="setting-badge" title={model.modelRevision}>
+                      {t("版本 {0}", model.modelRevision.slice(0, 12))}
+                    </span>
+                    {model.dimension > 0 ? (
+                      <span className="setting-badge">{t("{0} 维", model.dimension)}</span>
+                    ) : null}
                     <span className="setting-badge">{quant}</span>
-                    {model.installed === false ? <span className="setting-badge warning">{t("仅存历史向量，未安装权重")}</span> :
-                      <span className="setting-badge">{model.supportsTextSearch ? t("文字和图片") : t("仅图片")}</span>}
+                    {model.installed === false ? (
+                      <span className="setting-badge warning">{t("仅存历史向量，未安装权重")}</span>
+                    ) : (
+                      <span className="setting-badge">
+                        {model.supportsTextSearch ? t("文字和图片") : t("仅图片")}
+                      </span>
+                    )}
                   </div>
                   <div className="setting-title model-index-status">
-                    <span>{t("已建索引 {0} 张", model.imageCount.toLocaleString() + (total > 0 ? ` / ${total.toLocaleString()}` : ""))}</span>
-                    {total > 0 && <>
-                      <progress aria-label={t("语义索引覆盖率")} value={model.imageCount} max={total} />
-                      <span>{pct}%</span>
-                    </>}
+                    <span>
+                      {t(
+                        "已建索引 {0} 张",
+                        model.imageCount.toLocaleString() + (total > 0 ? ` / ${total.toLocaleString()}` : ""),
+                      )}
+                    </span>
+                    {total > 0 ? (
+                      <>
+                        <progress aria-label={t("语义索引覆盖率")} value={model.imageCount} max={total} />
+                        <span>{pct}%</span>
+                      </>
+                    ) : null}
                   </div>
                 </div>
                 <div className="semantic-model-actions">
@@ -307,6 +338,6 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
           })}
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

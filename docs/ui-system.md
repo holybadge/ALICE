@@ -12,7 +12,7 @@ The desktop UI is built with React 19, TypeScript, and Vite in `apps/desktop/src
 | Gallery & Views | `browser-page.tsx`, `virtual-gallery.tsx`, `collections-page.tsx`, `collection-grid.tsx`, `view-menu.tsx`, `thumbnail-store.ts` |
 | Search & Filtering | `search-modes.tsx`, `search-result-banner.tsx`, `filter-model.ts`, `filter-summary.ts`, `color-query.tsx`, `date-filter.tsx`, `tag-search.tsx` |
 | Inspection & Editing | `selection-inspector.tsx`, `tag-editor.tsx`, `duplicate-review.tsx`, `app-dialogs.tsx`, `app-dialogs-layer.tsx` |
-| Settings & User | `settings-page.tsx`, `settings-preferences.tsx`, `settings-semantic-section.tsx`, `settings-backup-section.tsx`, `settings-help.tsx`, `user-page.tsx` |
+| Settings & User | `settings-page.tsx`, `settings/` (`settings-nav.tsx`, `settings-primitives.tsx`, `appearance-panel.tsx`, `browsing-panel.tsx`, `directories-panel.tsx`, `ai-models-panel.tsx`, `data-migration-panel.tsx`, `system-about-panel.tsx`, `types.ts`), `settings-semantic-section.tsx`, `settings-watched-directories.tsx`, `model-sources.tsx`, `settings-help.tsx`, `user-page.tsx` |
 | State Hooks | `hooks/use-browser-session.ts`, `hooks/use-image-filters.ts`, `hooks/use-unified-search.ts`, `hooks/use-thumbnails.ts`, `hooks/use-native-preview.ts`, `hooks/use-theme-state.ts`, `hooks/use-collections.ts`, `hooks/use-data-exchange.ts` |
 | Backend Facade & Harnesses | `backend.ts`, `data-exchange.ts`, `app-harness.tsx`, `interaction-harness.tsx` |
 
@@ -20,6 +20,7 @@ The desktop UI is built with React 19, TypeScript, and Vite in `apps/desktop/src
 
 - **Frameless Window**: Both Linux and Windows use a custom title bar with 8 px edge and 14 px corner resize hit targets calling Tauri `startResizeDragging`.
 - **Fixed Navigation Rail**: Top items for Overview, Collections, and User; bottom item for Settings.
+- **Tabbed Settings Center**: Settings uses a sticky left category rail (6 tabs: Appearance, Browsing & tags, Folders & watching, AI & models, Data & migration, System & about; collapsing to horizontal pills at ≤ 960 px) paired with an instant cross-tab search bar (`Esc` clears), collapsible low-frequency maintenance panels (such as root-folder path relinking), and a unified Hugging Face / ModelScope mirror selector inside the in-app model downloader.
 - **Scoped Sessions**: `App` maintains independent browsing snapshots per scope (`overview` or `collection:<uuid>`), preserving filter draft, applied query, paginated items/cursor, active detail, selection, layout mode, and `scrollTop`. Switching scopes advances a query generation counter to discard stale async responses.
 
 ## Layout Views & Performance

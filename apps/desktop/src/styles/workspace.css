@@ -175,8 +175,7 @@
   margin-top: 28px;
 }
 
-.panel-heading h2,
-.settings-group h2 {
+.panel-heading h2 {
   margin: 0;
   font-size: 0.9rem;
 }
@@ -515,44 +514,6 @@
   line-height: 1.45;
 }
 
-.settings-group {
-  margin-top: 16px;
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-surface);
-}
-
-.settings-group > h2 {
-  padding: 10px 16px;
-  border-radius: var(--ui-radius-panel) var(--ui-radius-panel) 0 0;
-  color: var(--ui-accent-ink);
-  background: var(--ui-tint);
-}
-
-.settings-group .setting-row {
-  display: grid;
-  min-height: 70px;
-  grid-template-columns: 36px minmax(180px, 1fr) auto;
-  align-items: center;
-  gap: var(--ui-gap-group);
-  min-width: 0;
-  border-top: 1px solid var(--ui-border-subtle);
-  padding: 12px 16px;
-}
-
-.setting-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ui-radius-control);
-}
-
-.setting-copy {
-  overflow-wrap: anywhere;
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-
 .browser-chrome {
   flex: 0 0 auto;
 }
@@ -666,20 +627,6 @@
 
   .account-identity > .service-state {
     grid-column: 2;
-  }
-
-  .settings-group .setting-row {
-    grid-template-columns: 36px minmax(0, 1fr);
-  }
-
-  .settings-group .setting-row > :last-child {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .settings-group .setting-row > .setting-checkboxes {
-    grid-column: 2;
-    justify-self: start;
   }
 
   .statistics-details {

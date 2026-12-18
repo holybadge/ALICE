@@ -366,6 +366,8 @@ class WebKitAudit:
         self.view.load_uri(url.split("?")[0] + "?case=inference-progress-bar")
         self.wait("Boolean(document.querySelector('.task-progress .task-ep-badge'))", "active tray")
         self.click_text(".sidebar button", "设置")
+        self.wait("Boolean(document.querySelector('.settings-nav-item[data-settings-tab=\"ai\"]'))", "ai tab")
+        self.click_selector('.settings-nav-item[data-settings-tab="ai"]')
         self.wait("Boolean(document.querySelector('.settings-page .semantic-model-item'))", "models")
         for width in (1800, 1040):
             self.window.resize(width, 900)
