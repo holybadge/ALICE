@@ -7,6 +7,7 @@ export function countAppliedFilters(filters: AppliedFilters): number {
   return [filters.filename, filters.minimumWidth, filters.maximumWidth, filters.minimumHeight,
     filters.maximumHeight, filters.orientation, filters.hasAlpha, filters.animated,
     filters.favorite, filters.minimumRating, filters.maximumRating, filters.hasNote,
+    filters.hasGenerationMetadata, filters.generator,
     filters.modifiedAfter, filters.modifiedBefore, filters.minimumLightness, filters.maximumLightness,
     filters.minimumSaturation, filters.maximumSaturation, filters.minimumTransparentRatio]
     .filter((value) => value !== undefined && value !== "").length + filters.colorBuckets.length +
@@ -44,6 +45,8 @@ export function useAppliedFilterSummaries(
   if (filters.minimumRating !== undefined) summaries.push({ key: "minimumRating", label: t("评分 ≥{0}★", filters.minimumRating) });
   if (filters.maximumRating !== undefined) summaries.push({ key: "maximumRating", label: t("评分 ≤{0}★", filters.maximumRating) });
   if (filters.hasNote !== undefined) summaries.push({ key: "hasNote", label: filters.hasNote ? t("含备注") : t("无备注") });
+  if (filters.hasGenerationMetadata !== undefined) summaries.push({ key: "hasGenerationMetadata", label: filters.hasGenerationMetadata ? t("含生成参数") : t("无生成参数") });
+  if (filters.generator) summaries.push({ key: "generator", label: t("生成器 {0}", { a1111: "A1111 / Forge", comfyui: "ComfyUI", novelai: "NovelAI", other: t("其他") }[filters.generator]) });
   filters.colorBuckets.forEach((value) => {
     const label = colorBucketOptions.find(([bucket]) => bucket === value)?.[1];
     summaries.push({ key: `color:${value}`, label: label ? t(label) : t("颜色 {0}", value) });

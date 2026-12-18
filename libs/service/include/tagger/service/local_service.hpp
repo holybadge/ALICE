@@ -143,6 +143,12 @@ class LocalService {
       std::string_view requestJson) const;
   [[nodiscard]] std::string getImageTagsBatchJson(
       std::string_view requestJson) const;
+  [[nodiscard]] std::string getImageGenerationMetadataJson(
+      std::string_view requestJson);
+  [[nodiscard]] std::string exportTagSidecarsJson(
+      std::string_view requestJson) const;
+  [[nodiscard]] std::string importTagSidecarsJson(
+      std::string_view requestJson);
   [[nodiscard]] std::string importDesktopImagesJson(
       std::string_view requestJson);
   [[nodiscard]] std::string createDirectoryScanJson(

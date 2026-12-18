@@ -132,6 +132,8 @@ export interface BrowserPageProps {
   onOpenShareExport: () => void;
   onExportData: (format: "json" | "csv" | "taggerpack", includeOriginals?: boolean) => Promise<void>;
   onImportData: () => Promise<void>;
+  onExportTagSidecars: () => Promise<void>;
+  onImportTagSidecars: () => Promise<void>;
   onGalleryModeChange: (mode: GalleryMode) => void;
   onGalleryScaleChange: (scale: number) => void;
   onGridColumnsChange: (columns: 6 | 10 | 16) => void;
@@ -245,6 +247,8 @@ export default function BrowserPage(props: BrowserPageProps) {
     onOpenShareExport,
     onExportData,
     onImportData,
+    onExportTagSidecars,
+    onImportTagSidecars,
     onGalleryModeChange,
     onGalleryScaleChange,
     onGridColumnsChange,
@@ -686,9 +690,11 @@ export default function BrowserPage(props: BrowserPageProps) {
                 <button type="button" role="menuitem" disabled={busy} onClick={() => { close(); void onExportData("taggerpack", false); }}><PackagePlus size={15} aria-hidden="true" />{t("导出图库包（仅数据）")}</button>
                 <button type="button" role="menuitem" disabled={busy} onClick={() => { close(); void onExportData("json"); }}><FolderOutput size={15} aria-hidden="true" />{t("导出 JSON")}</button>
                 <button type="button" role="menuitem" disabled={busy} onClick={() => { close(); void onExportData("csv"); }}><FolderOutput size={15} aria-hidden="true" />{t("导出 CSV")}</button>
+                <button type="button" role="menuitem" disabled={busy || batchBusy || (selectedImageIds.size === 0 && !selectedImage)} onClick={() => { close(); void onExportTagSidecars(); }}><FolderOutput size={15} aria-hidden="true" />{t("导出 LoRA 标签文件 (.txt)")}</button>
                 <div className="context-menu-separator" role="separator" />
                 <div className="menu-section-label" role="presentation">{t("导入")}</div>
                 <button type="button" role="menuitem" disabled={busy} onClick={() => { close(); void onImportData(); }}><FolderInput size={15} aria-hidden="true" />{t("导入数据或图库包")}</button>
+                <button type="button" role="menuitem" disabled={busy || batchBusy || (selectedImageIds.size === 0 && !selectedImage)} onClick={() => { close(); void onImportTagSidecars(); }}><FolderInput size={15} aria-hidden="true" />{t("导入同名标签文件 (.txt)")}</button>
               </div>}
             </ToolbarMenu>
             <ViewMenu
@@ -944,6 +950,30 @@ export default function BrowserPage(props: BrowserPageProps) {
                 value={filterDraft.hasNote}
                 options={[{ value: "", label: t("不限") }, { value: "true", label: t("含备注") }, { value: "false", label: t("无备注") }] as const}
                 onChange={(hasNote) => onFilterDraftChange((current) => ({ ...current, hasNote }))}
+              />
+            </div>
+            <div className="filter-field">
+              <span>{t("生成参数")}</span>
+              <ChoiceMenu
+                ariaLabel={t("生成参数")}
+                value={filterDraft.hasGenerationMetadata}
+                options={[{ value: "", label: t("不限") }, { value: "true", label: t("含生成参数") }, { value: "false", label: t("无生成参数") }] as const}
+                onChange={(hasGenerationMetadata) => onFilterDraftChange((current) => ({ ...current, hasGenerationMetadata }))}
+              />
+            </div>
+            <div className="filter-field">
+              <span>{t("生成器")}</span>
+              <ChoiceMenu
+                ariaLabel={t("生成器")}
+                value={filterDraft.generator}
+                options={[
+                  { value: "", label: t("不限") },
+                  { value: "a1111", label: "A1111 / Forge" },
+                  { value: "comfyui", label: "ComfyUI" },
+                  { value: "novelai", label: "NovelAI" },
+                  { value: "other", label: t("其他") },
+                ] as const}
+                onChange={(generator) => onFilterDraftChange((current) => ({ ...current, generator }))}
               />
             </div>
             <label className="filter-field">

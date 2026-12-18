@@ -9,8 +9,9 @@ import {
   type ManualOperation,
   type ManualTagResponse,
 } from "./tag-types";
+import type { ImageGenerationMetadata } from "./app-types";
 import type { GalleryImage } from "./virtual-gallery";
-import { AlertTriangle, Check, Copy, Filter, Heart, Plus, RefreshCw, Save, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, Filter, Heart, Plus, RefreshCw, Save, Sparkles, Star, Trash2, X } from "lucide-react";
 import { setDesktopPreferences, useDesktopPreferences } from "./preferences";
 import { useTagTranslations } from "./tag-translations";
 
@@ -48,6 +49,12 @@ export interface ImageTagsResponse extends JsonObject {
   collections: ImageCollectionReference[];
   effectiveTags: EffectiveTag[];
   manualDecisions: ManualDecision[];
+  generationMetadata?: ImageGenerationMetadata | null;
+}
+
+interface GenerationMetadataResponse extends JsonObject {
+  imageId: string;
+  generationMetadata: ImageGenerationMetadata | null;
 }
 
 export type ImageUserAttributes = Pick<GalleryImage, "favorite" | "rating" | "note">;
@@ -181,6 +188,43 @@ export default function TagEditor({
     note,
   };
   const [attributesBusy, setAttributesBusy] = useState(false);
+  const [genMetaBusy, setGenMetaBusy] = useState(false);
+  const [genMetaNotice, setGenMetaNotice] = useState<string | null>(null);
+
+  const refreshGenerationMetadata = async () => {
+    setGenMetaBusy(true);
+    setGenMetaNotice(null);
+    setError(null);
+    try {
+      const response = await callBackend<GenerationMetadataResponse>(
+        "images.generationMetadata.get",
+        { schemaVersion: 1, imageId: image.imageId, refresh: true },
+      );
+      setDetails((current) =>
+        current && current.imageId === response.imageId
+          ? { ...current, generationMetadata: response.generationMetadata }
+          : current,
+      );
+      setGenMetaNotice(
+        response.generationMetadata
+          ? t("已从原图重新解析生成参数。")
+          : t("原图中未检测到 A1111 / ComfyUI / NovelAI 生成参数。"),
+      );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setGenMetaBusy(false);
+    }
+  };
+
+  const copyGenerationText = async (label: string, text: string) => {
+    try {
+      await writeText(text);
+      setGenMetaNotice(t("已复制{0}。", label));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
 
   const refresh = useCallback(async () => {
     const generation = ++requestGeneration.current;
@@ -213,6 +257,7 @@ export default function TagEditor({
     setFocusedTagId(null);
     setTagSearchOpen(false);
     setTagContextMenu(null);
+    setGenMetaNotice(null);
   }, [image.imageId]);
 
   useLayoutEffect(() => {
@@ -467,6 +512,99 @@ export default function TagEditor({
         void apply(tag.tagId, "removeManualDecision");
       }}><span>{formatTag(tag.name)}</span><X size={11} aria-hidden="true" /></button>)}</div></details> : null}
 
+      <details
+        className="generation-meta-panel detail-bottom-panel"
+        aria-label={t("生成参数")}
+        open={Boolean(details?.generationMetadata)}
+      >
+        <summary>
+          {t("生成参数")}
+          <span>
+            {details?.generationMetadata
+              ? ({
+                  a1111: "A1111 / Forge",
+                  comfyui: "ComfyUI",
+                  novelai: "NovelAI",
+                  other: t("其他"),
+                }[details.generationMetadata.generator])
+              : t("未检测到")}
+          </span>
+        </summary>
+        {details?.generationMetadata ? (
+          <div className="generation-meta-body">
+            <dl className="generation-meta-grid">
+              {details.generationMetadata.modelName ? (
+                <div><dt>{t("模型")}</dt><dd title={details.generationMetadata.modelName}>{details.generationMetadata.modelName}</dd></div>
+              ) : null}
+              {details.generationMetadata.sampler ? (
+                <div><dt>{t("采样器")}</dt><dd>{details.generationMetadata.sampler}</dd></div>
+              ) : null}
+              {details.generationMetadata.steps !== null ? (
+                <div><dt>{t("步数")}</dt><dd>{details.generationMetadata.steps}</dd></div>
+              ) : null}
+              {details.generationMetadata.cfgScale !== null ? (
+                <div><dt>CFG</dt><dd>{details.generationMetadata.cfgScale}</dd></div>
+              ) : null}
+              {details.generationMetadata.seed ? (
+                <div><dt>Seed</dt><dd><code>{details.generationMetadata.seed}</code></dd></div>
+              ) : null}
+            </dl>
+            {details.generationMetadata.positivePrompt ? (
+              <div className="generation-prompt-block">
+                <header>
+                  <strong>{t("正向提示词")}</strong>
+                  <button
+                    type="button"
+                    className="secondary compact"
+                    onClick={() => void copyGenerationText(t("正向提示词"), details.generationMetadata!.positivePrompt)}
+                  >
+                    <Copy size={12} aria-hidden="true" />{t("复制")}
+                  </button>
+                </header>
+                <p>{details.generationMetadata.positivePrompt}</p>
+              </div>
+            ) : null}
+            {details.generationMetadata.negativePrompt ? (
+              <div className="generation-prompt-block negative">
+                <header>
+                  <strong>{t("负向提示词")}</strong>
+                  <button
+                    type="button"
+                    className="secondary compact"
+                    onClick={() => void copyGenerationText(t("负向提示词"), details.generationMetadata!.negativePrompt)}
+                  >
+                    <Copy size={12} aria-hidden="true" />{t("复制")}
+                  </button>
+                </header>
+                <p>{details.generationMetadata.negativePrompt}</p>
+              </div>
+            ) : null}
+            <div className="generation-meta-actions">
+              <button
+                type="button"
+                className="secondary compact"
+                disabled={genMetaBusy}
+                onClick={() => void refreshGenerationMetadata()}
+              >
+                <RefreshCw size={12} aria-hidden="true" />{genMetaBusy ? t("正在解析…") : t("重新解析")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="generation-meta-empty">
+            <span>{t("支持自动解析 PNG / JPEG / WebP 内嵌的 A1111 / Forge、ComfyUI 与 NovelAI 生成参数。")}</span>
+            <button
+              type="button"
+              className="secondary compact"
+              disabled={genMetaBusy}
+              onClick={() => void refreshGenerationMetadata()}
+            >
+              <Sparkles size={12} aria-hidden="true" />{genMetaBusy ? t("正在解析…") : t("从原图解析")}
+            </button>
+          </div>
+        )}
+        {genMetaNotice ? <p className="generation-meta-notice" role="status">{genMetaNotice}</p> : null}
+      </details>
 
       {image.dominantColors.length > 0 ? <details className="dominant-color-panel detail-bottom-panel" aria-label={t("主导色")} open={preferences.colorPanelExpanded} onToggle={(event) => setDesktopPreferences({ colorPanelExpanded: event.currentTarget.open })}>
         <summary>{t("主导色")} <span>{t("按像素占比")}</span></summary>

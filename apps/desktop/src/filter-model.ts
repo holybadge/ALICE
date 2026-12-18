@@ -34,6 +34,8 @@ export const defaultDraft: FilterDraft = {
   favorite: "",
   minimumRating: "",
   hasNote: "",
+  hasGenerationMetadata: "",
+  generator: "",
   modifiedFrom: "",
   modifiedThrough: "",
   colorBuckets: [],
@@ -113,6 +115,8 @@ export const isFilterDraft = (value: unknown): value is FilterDraft => {
   if (value.favorite !== undefined && !["", "true", "false"].includes(value.favorite as string)) return false;
   if (value.hasNote !== undefined && !["", "true", "false"].includes(value.hasNote as string)) return false;
   if (value.minimumRating !== undefined && !["", "1", "2", "3", "4", "5"].includes(value.minimumRating as string)) return false;
+  if (value.hasGenerationMetadata !== undefined && !["", "true", "false"].includes(value.hasGenerationMetadata as string)) return false;
+  if (value.generator !== undefined && !["", "a1111", "comfyui", "novelai", "other"].includes(value.generator as string)) return false;
   const sortFields = ["importedAt", "modifiedAt", "filename", "width", "height", "fileSize", "hue", "lightness", "random", "colorSimilarity", "colorWeight"];
   const orientations = ["", "landscape", "portrait", "square"];
   const booleans = ["", "true", "false"];
@@ -134,6 +138,8 @@ export const cloneFilterDraft = (draft: FilterDraft): FilterDraft => ({
   favorite: draft.favorite ?? "",
   minimumRating: draft.minimumRating ?? "",
   hasNote: draft.hasNote ?? "",
+  hasGenerationMetadata: draft.hasGenerationMetadata ?? "",
+  generator: draft.generator ?? "",
   customColor: "",
   colorTolerance: "10",
   colorBuckets: [],
@@ -234,6 +240,8 @@ export const normalizeFilters = (draft: FilterDraft): AppliedFilters => {
     favorite: (draft.favorite ?? "") === "" ? undefined : draft.favorite === "true",
     minimumRating: (draft.minimumRating ?? "") === "" ? undefined : Number(draft.minimumRating),
     hasNote: (draft.hasNote ?? "") === "" ? undefined : draft.hasNote === "true",
+    hasGenerationMetadata: (draft.hasGenerationMetadata ?? "") === "" ? undefined : draft.hasGenerationMetadata === "true",
+    generator: draft.generator || undefined,
     modifiedAfter: modifiedFrom === undefined ? undefined : modifiedFrom - 1,
     modifiedBefore,
     colorBuckets: [],
@@ -306,6 +314,8 @@ export const imageQuery = (
     ...(filters.minimumRating !== undefined ? { minimumRating: filters.minimumRating } : {}),
     ...(filters.maximumRating !== undefined ? { maximumRating: filters.maximumRating } : {}),
     ...(filters.hasNote !== undefined ? { hasNote: filters.hasNote } : {}),
+    ...(filters.hasGenerationMetadata !== undefined ? { hasGenerationMetadata: filters.hasGenerationMetadata } : {}),
+    ...(filters.generator ? { generator: filters.generator } : {}),
     ...(filters.modifiedAfter !== undefined ? { modifiedAfter: filters.modifiedAfter } : {}),
     ...(filters.modifiedBefore !== undefined ? { modifiedBefore: filters.modifiedBefore } : {}),
     ...(filters.colorBuckets.length > 0 ? { colorBuckets: filters.colorBuckets } : {}),

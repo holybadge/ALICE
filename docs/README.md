@@ -32,6 +32,7 @@ For end-user installation, quick start, model import, and everyday usage in Engl
 - [schema-v7.sql](schema-v7.sql) — Extended `inference_runs.backend` values for Windows ML and DirectML
 - [schema-v8.sql](schema-v8.sql) — Per-model isolated `image_embeddings` vectors for multimodal search and L3 clustering
 - [schema-v9.sql](schema-v9.sql) — FTS5 trigram full-text index (`image_search_fts`) over image filenames and user notes with trigger maintenance
+- [schema-v10.sql](schema-v10.sql) — embedded AIGC generation metadata (`image_generation_metadata`) and FTS5 trigram expansion to index generation prompts and model names
 
 ## Related Repository Guides
 

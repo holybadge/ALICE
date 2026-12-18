@@ -447,6 +447,111 @@ export function useImageActions({
     }
   };
 
+  const exportTagSidecars = async (explicitIds?: string[]) => {
+    const targetIds = explicitIds ?? (selectedImageIds.size > 0
+      ? [...selectedImageIds]
+      : selectedImage ? [selectedImage.imageId] : []);
+    if (targetIds.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    setError(null);
+    try {
+      let exportedCount = 0;
+      let skippedCount = 0;
+      let failedCount = 0;
+      for (const imageIds of batchesOf(targetIds, 500)) {
+        const response = await callBackend<{
+          exportedCount: number;
+          skippedCount: number;
+          failedCount: number;
+        }>("tags.sidecar.export", {
+          schemaVersion: 1,
+          imageIds,
+          separator: ", ",
+          replaceUnderscores: true,
+          escapeParentheses: false,
+          includeRating: false,
+          overwrite: true,
+        });
+        exportedCount += response.exportedCount;
+        skippedCount += response.skippedCount;
+        failedCount += response.failedCount;
+      }
+      if (failedCount === 0) {
+        setNotice("已为 {0} 张图片导出同名 .txt 标签文件。", exportedCount);
+      } else {
+        setError(
+          "已导出 {0} 个 .txt 标签文件（跳过 {1}，失败 {2}）。",
+          exportedCount,
+          skippedCount,
+          failedCount,
+        );
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const importTagSidecars = async (explicitIds?: string[]) => {
+    const targetIds = explicitIds ?? (selectedImageIds.size > 0
+      ? [...selectedImageIds]
+      : selectedImage ? [selectedImage.imageId] : []);
+    if (targetIds.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    setError(null);
+    try {
+      let importedImageCount = 0;
+      let skippedCount = 0;
+      let tagAssignmentCount = 0;
+      let createdTagCount = 0;
+      let failedCount = 0;
+      const updatedAt = Date.now();
+      for (const imageIds of batchesOf(targetIds, 500)) {
+        const response = await callBackend<{
+          importedImageCount: number;
+          skippedCount: number;
+          tagAssignmentCount: number;
+          createdTagCount: number;
+          failedCount: number;
+        }>("tags.sidecar.import", {
+          schemaVersion: 1,
+          imageIds,
+          createMissingTags: true,
+          updatedAt,
+        });
+        importedImageCount += response.importedImageCount;
+        skippedCount += response.skippedCount;
+        tagAssignmentCount += response.tagAssignmentCount;
+        createdTagCount += response.createdTagCount;
+        failedCount += response.failedCount;
+      }
+      clearImageCatalogDetails();
+      if (importedImageCount > 0) {
+        await resetImages(selectedCollectionRef.current);
+      }
+      if (failedCount === 0) {
+        setNotice(
+          "已从同名 .txt 导入 {0} 张图片的标签（共写入 {1} 条标签，新建 {2} 个自定义标签，跳过 {3} 张）。",
+          importedImageCount,
+          tagAssignmentCount,
+          createdTagCount,
+          skippedCount,
+        );
+      } else {
+        setError(
+          "已导入 {0} 张图片的 .txt 标签，另有 {1} 张读取失败。",
+          importedImageCount,
+          failedCount,
+        );
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
   const openCollectionTransfer = (
     action: CollectionTransferAction,
     imageIds: string[] = [...selectedImageIds],
@@ -744,6 +849,8 @@ export function useImageActions({
     removeImagesFromIndex,
     executeTrashDelete,
     executePhysicalDelete,
+    exportTagSidecars,
+    importTagSidecars,
     openCollectionTransfer,
     submitCollectionTransfer,
     copyImagesToFolder,

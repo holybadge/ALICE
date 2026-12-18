@@ -381,6 +381,11 @@ int runAgentCli(service::LocalService& service,
                 parseUnsignedFlag(requireNextArg(args, i, flag), flag));
           } else if (flag == "--has-note") {
             query["hasNote"] = parseBoolFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--has-generation-metadata") {
+            query["hasGenerationMetadata"] =
+                parseBoolFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--generator") {
+            query["generator"] = requireNextArg(args, i, flag);
           } else if (flag == "--tag-all") {
             tagAll.append(requireNextArg(args, i, flag));
           } else if (flag == "--tag-any") {

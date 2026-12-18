@@ -1,4 +1,4 @@
-foreach(version RANGE 1 9)
+foreach(version RANGE 1 10)
   set(schema_file "${PROJECT_SOURCE_DIR}/docs/schema-v${version}.sql")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${schema_file}")
   file(READ "${schema_file}" schema_sql)

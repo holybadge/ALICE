@@ -258,7 +258,18 @@ CatalogImageFilterSql buildCatalogImageFilterSql(
     sql += " AND (EXISTS (SELECT 1 FROM image_assets fa WHERE fa.image_id=i.id AND "
            "instr(fa.normalized_name,?)>0) OR "
            "EXISTS (SELECT 1 FROM image_user_attributes iua WHERE iua.image_id=i.id AND "
-           "instr(lower(iua.note),?)>0))";
+           "instr(lower(iua.note),?)>0) OR "
+           "EXISTS (SELECT 1 FROM image_generation_metadata gm WHERE gm.image_id=i.id AND ("
+           "instr(lower(gm.positive_prompt),?)>0 OR "
+           "instr(lower(gm.negative_prompt),?)>0 OR "
+           "instr(lower(gm.model_name),?)>0 OR "
+           "instr(lower(gm.sampler),?)>0 OR "
+           "instr(lower(gm.seed),?)>0)))";
+    values.emplace_back(lowered);
+    values.emplace_back(lowered);
+    values.emplace_back(lowered);
+    values.emplace_back(lowered);
+    values.emplace_back(lowered);
     values.emplace_back(lowered);
     values.emplace_back(lowered);
   }
@@ -432,6 +443,24 @@ CatalogImageFilterSql buildCatalogImageFilterSql(
   if (query.maximumLightness) {
     sql += " AND i.lightness<=?";
     values.emplace_back(*query.maximumLightness);
+  }
+  if (query.hasGenerationMetadata) {
+    if (*query.hasGenerationMetadata) {
+      sql += " AND EXISTS (SELECT 1 FROM image_generation_metadata gm "
+             "WHERE gm.image_id=i.id)";
+    } else {
+      sql += " AND NOT EXISTS (SELECT 1 FROM image_generation_metadata gm "
+             "WHERE gm.image_id=i.id)";
+    }
+  }
+  if (query.generator) {
+    if (*query.generator != "a1111" && *query.generator != "comfyui" &&
+        *query.generator != "novelai" && *query.generator != "other") {
+      throw std::invalid_argument("catalog query generator is invalid");
+    }
+    sql += " AND EXISTS (SELECT 1 FROM image_generation_metadata gm "
+           "WHERE gm.image_id=i.id AND gm.generator=?)";
+    values.emplace_back(*query.generator);
   }
   if (!query.availability.empty()) {
     sql += " AND i.availability IN (" + placeholders(query.availability.size()) + ')';

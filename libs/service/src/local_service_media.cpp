@@ -5,21 +5,25 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <future>
 #include <limits>
 #include <memory>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "tagger/core/portable_path.hpp"
 #include "tagger/core/uuid.hpp"
 #include "tagger/inference/model_registry.hpp"
+#include "tagger/service/aigc_metadata.hpp"
 #include "tagger/service/desktop_asset.hpp"
 #include "tagger/service/desktop_image_import.hpp"
 #include "tagger/service/directory_scan_worker.hpp"
@@ -263,7 +267,428 @@ std::string LocalService::getImageTagsJson(std::string_view requestJson) const {
   core::requireUuidV7(imageId, "image ID");
   auto details = database_.imageTagDetails(imageId);
   applySourcePixelFormat(database_, details);
-  return writeJson(envelope(imageTagDetailsJson(details)));
+  Json::Value body = imageTagDetailsJson(details);
+  if (const auto genMeta = database_.findImageGenerationMetadata(imageId)) {
+    body["generationMetadata"] = generationMetadataJson(*genMeta);
+  } else {
+    body["generationMetadata"] = Json::Value(Json::nullValue);
+  }
+  return writeJson(envelope(std::move(body)));
+}
+
+std::string LocalService::getImageGenerationMetadataJson(
+    std::string_view requestJson) {
+  const Json::Value root =
+      parseJson(requestJson, "image generation metadata request");
+  requireObjectMembers(root, {"schemaVersion", "imageId", "refresh"},
+                       {"schemaVersion", "imageId"},
+                       "image generation metadata request");
+  requireSchemaVersion(root, "image generation metadata request");
+  const std::string imageId =
+      requiredString(root, "imageId", "image generation metadata request");
+  core::requireUuidV7(imageId, "image ID");
+  bool refresh = false;
+  if (root.isMember("refresh")) {
+    if (!root["refresh"].isBool()) {
+      throw std::invalid_argument(
+          "image generation metadata request.refresh must be boolean");
+    }
+    refresh = root["refresh"].asBool();
+  }
+  std::optional<catalog::ImageGenerationMetadata> meta;
+  if (refresh) {
+    const auto asset = database_.findDesktopImageAsset(imageId);
+    if (!asset) {
+      throw std::out_of_range("image was not found");
+    }
+    const auto nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                           std::chrono::system_clock::now().time_since_epoch())
+                           .count();
+    meta = extractAigcMetadataFromFile(asset->normalizedPath, imageId, nowMs);
+    if (meta) {
+      database_.upsertImageGenerationMetadata(*meta);
+    } else {
+      database_.deleteImageGenerationMetadata(imageId);
+    }
+  } else {
+    meta = database_.findImageGenerationMetadata(imageId);
+  }
+  Json::Value response(Json::objectValue);
+  response["imageId"] = imageId;
+  response["generationMetadata"] =
+      meta ? generationMetadataJson(*meta) : Json::Value(Json::nullValue);
+  return writeJson(envelope(std::move(response)));
+}
+
+namespace {
+
+std::filesystem::path sidecarPathForImage(const std::filesystem::path& imagePath) {
+  std::filesystem::path sidecar = imagePath;
+  sidecar.replace_extension(".txt");
+  return sidecar;
+}
+
+std::string formatSidecarTag(std::string_view raw, bool replaceUnderscores,
+                             bool escapeParentheses) {
+  std::string out;
+  out.reserve(raw.size() + 4);
+  for (const char ch : raw) {
+    if (replaceUnderscores && ch == '_') {
+      out.push_back(' ');
+    } else if (escapeParentheses && (ch == '(' || ch == ')')) {
+      out.push_back('\\');
+      out.push_back(ch);
+    } else {
+      out.push_back(ch);
+    }
+  }
+  return out;
+}
+
+std::vector<std::string> parseSidecarTagTokens(std::string_view text) {
+  std::vector<std::string> rawTokens;
+  std::string current;
+  bool escaped = false;
+  for (const char ch : text) {
+    if (escaped) {
+      current.push_back(ch);
+      escaped = false;
+      continue;
+    }
+    if (ch == '\\') {
+      escaped = true;
+      continue;
+    }
+    if (ch == ',' || ch == '\n' || ch == '\r') {
+      rawTokens.push_back(std::move(current));
+      current.clear();
+    } else {
+      current.push_back(ch);
+    }
+  }
+  if (!current.empty()) rawTokens.push_back(std::move(current));
+
+  std::vector<std::string> result;
+  std::unordered_set<std::string> seen;
+  for (std::string token : rawTokens) {
+    auto trimWs = [](std::string& s) {
+      std::size_t start = 0;
+      while (start < s.size() &&
+             std::isspace(static_cast<unsigned char>(s[start]))) {
+        ++start;
+      }
+      std::size_t end = s.size();
+      while (end > start &&
+             std::isspace(static_cast<unsigned char>(s[end - 1]))) {
+        --end;
+      }
+      s = s.substr(start, end - start);
+    };
+    trimWs(token);
+    if (token.empty()) continue;
+    // Strip LoRA emphasis wrappers like "(blue eyes:1.2)" or "((masterpiece))".
+    while (token.size() >= 2 &&
+           ((token.front() == '(' && token.back() == ')') ||
+            (token.front() == '[' && token.back() == ']'))) {
+      token = token.substr(1, token.size() - 2);
+      trimWs(token);
+    }
+    if (const std::size_t colonPos = token.rfind(':');
+        colonPos != std::string::npos && colonPos + 1 < token.size()) {
+      const std::string_view suffix = std::string_view(token).substr(colonPos + 1);
+      bool numericWeight = !suffix.empty();
+      for (const char c : suffix) {
+        if (!std::isdigit(static_cast<unsigned char>(c)) && c != '.' &&
+            c != '+' && c != '-') {
+          numericWeight = false;
+          break;
+        }
+      }
+      if (numericWeight) {
+        token = token.substr(0, colonPos);
+        trimWs(token);
+      }
+    }
+    if (token.empty() || token.size() > 160) continue;
+    std::string canonical;
+    canonical.reserve(token.size());
+    bool prevUnderscore = false;
+    for (const char ch : token) {
+      if (std::isspace(static_cast<unsigned char>(ch))) {
+        if (!canonical.empty() && !prevUnderscore) {
+          canonical.push_back('_');
+          prevUnderscore = true;
+        }
+      } else {
+        canonical.push_back(ch);
+        prevUnderscore = (ch == '_');
+      }
+    }
+    while (!canonical.empty() && canonical.back() == '_') canonical.pop_back();
+    if (canonical.empty()) continue;
+    try {
+      const std::string normalized = catalog::normalizedTagName(canonical);
+      if (seen.insert(normalized).second) {
+        result.push_back(normalized);
+      }
+    } catch (const std::exception&) {
+      continue;
+    }
+  }
+  return result;
+}
+
+}  // namespace
+
+std::string LocalService::exportTagSidecarsJson(
+    std::string_view requestJson) const {
+  const Json::Value root = parseJson(requestJson, "tag sidecar export request");
+  requireObjectMembers(
+      root,
+      {"schemaVersion", "imageIds", "separator", "replaceUnderscores",
+       "escapeParentheses", "includeRating", "overwrite", "prefixTags",
+       "suffixTags"},
+      {"schemaVersion", "imageIds"}, "tag sidecar export request");
+  requireSchemaVersion(root, "tag sidecar export request");
+  const auto imageIds =
+      stringArray(root, "imageIds", "tag sidecar export request");
+  if (imageIds.empty() || imageIds.size() > 500) {
+    throw std::invalid_argument(
+        "tag sidecar export request.imageIds must contain 1 to 500 IDs");
+  }
+  std::string separator = ", ";
+  if (root.isMember("separator")) {
+    if (!root["separator"].isString() || root["separator"].asString().empty() ||
+        root["separator"].asString().size() > 16) {
+      throw std::invalid_argument(
+          "tag sidecar export request.separator must be 1 to 16 chars");
+    }
+    separator = root["separator"].asString();
+  }
+  const auto optBool = [&](const char* key, bool fallback) {
+    if (!root.isMember(key)) return fallback;
+    if (!root[key].isBool()) {
+      throw std::invalid_argument(
+          std::string("tag sidecar export request.") + key + " must be boolean");
+    }
+    return root[key].asBool();
+  };
+  const bool replaceUnderscores = optBool("replaceUnderscores", true);
+  const bool escapeParentheses = optBool("escapeParentheses", false);
+  const bool includeRating = optBool("includeRating", false);
+  const bool overwrite = optBool("overwrite", true);
+  std::vector<std::string> prefixTags;
+  if (root.isMember("prefixTags")) {
+    prefixTags = stringArray(root, "prefixTags", "tag sidecar export request");
+  }
+  std::vector<std::string> suffixTags;
+  if (root.isMember("suffixTags")) {
+    suffixTags = stringArray(root, "suffixTags", "tag sidecar export request");
+  }
+
+  std::size_t exportedCount = 0;
+  std::size_t skippedCount = 0;
+  std::size_t failedCount = 0;
+  Json::Value failures(Json::arrayValue);
+
+  for (const std::string& imageId : imageIds) {
+    auto recordFailure = [&](const char* code, std::string message) {
+      ++failedCount;
+      Json::Value f(Json::objectValue);
+      f["imageId"] = imageId;
+      f["code"] = code;
+      f["message"] = std::move(message);
+      failures.append(std::move(f));
+    };
+    try {
+      core::requireUuidV7(imageId, "image ID");
+      const auto asset = database_.findDesktopImageAsset(imageId);
+      if (!asset) {
+        recordFailure("not_found", "image asset was not found");
+        continue;
+      }
+      const auto ioImagePath = core::pathForFilesystem(asset->normalizedPath);
+      std::error_code ec;
+      if (!std::filesystem::is_regular_file(ioImagePath, ec)) {
+        recordFailure("missing_original", "original image file is unavailable");
+        continue;
+      }
+      const auto sidecarLogical = sidecarPathForImage(asset->normalizedPath);
+      const auto sidecarIo = core::pathForFilesystem(sidecarLogical);
+      if (std::filesystem::is_symlink(sidecarIo, ec)) {
+        recordFailure("unsafe_target", "sidecar target is a symbolic link");
+        continue;
+      }
+      if (!overwrite && std::filesystem::exists(sidecarIo, ec)) {
+        ++skippedCount;
+        continue;
+      }
+      const auto details = database_.imageTagDetails(imageId);
+      std::vector<std::string> captionTags;
+      std::unordered_set<std::string> seen;
+      auto pushTag = [&](std::string_view raw) {
+        std::string formatted =
+            formatSidecarTag(raw, replaceUnderscores, escapeParentheses);
+        if (!formatted.empty() && seen.insert(formatted).second) {
+          captionTags.push_back(std::move(formatted));
+        }
+      };
+      for (const std::string& t : prefixTags) pushTag(t);
+      for (const auto& tag : details.effectiveTags) {
+        if (!includeRating && tag.category == 9) continue;
+        pushTag(tag.name);
+      }
+      for (const std::string& t : suffixTags) pushTag(t);
+
+      std::string content;
+      for (std::size_t i = 0; i < captionTags.size(); ++i) {
+        if (i > 0) content += separator;
+        content += captionTags[i];
+      }
+      std::ofstream out(sidecarIo, std::ios::binary | std::ios::trunc);
+      if (!out) {
+        recordFailure("write_failed", "failed to open sidecar file for writing");
+        continue;
+      }
+      out.write(content.data(), static_cast<std::streamsize>(content.size()));
+      out.flush();
+      if (!out) {
+        recordFailure("write_failed", "failed to write sidecar file");
+        continue;
+      }
+      ++exportedCount;
+    } catch (const std::exception& error) {
+      recordFailure("export_error", error.what());
+    }
+  }
+
+  Json::Value response(Json::objectValue);
+  response["exportedCount"] = Json::UInt64(exportedCount);
+  response["skippedCount"] = Json::UInt64(skippedCount);
+  response["failedCount"] = Json::UInt64(failedCount);
+  response["failures"] = std::move(failures);
+  return writeJson(envelope(std::move(response)));
+}
+
+std::string LocalService::importTagSidecarsJson(std::string_view requestJson) {
+  const Json::Value root = parseJson(requestJson, "tag sidecar import request");
+  requireObjectMembers(
+      root, {"schemaVersion", "imageIds", "createMissingTags", "updatedAt"},
+      {"schemaVersion", "imageIds", "updatedAt"}, "tag sidecar import request");
+  requireSchemaVersion(root, "tag sidecar import request");
+  const auto imageIds =
+      stringArray(root, "imageIds", "tag sidecar import request");
+  if (imageIds.empty() || imageIds.size() > 500) {
+    throw std::invalid_argument(
+        "tag sidecar import request.imageIds must contain 1 to 500 IDs");
+  }
+  bool createMissingTags = true;
+  if (root.isMember("createMissingTags")) {
+    if (!root["createMissingTags"].isBool()) {
+      throw std::invalid_argument(
+          "tag sidecar import request.createMissingTags must be boolean");
+    }
+    createMissingTags = root["createMissingTags"].asBool();
+  }
+  const std::int64_t updatedAt =
+      requiredInteger(root, "updatedAt", "tag sidecar import request");
+
+  std::size_t importedImageCount = 0;
+  std::size_t skippedCount = 0;
+  std::size_t tagAssignmentCount = 0;
+  std::size_t createdTagCount = 0;
+  std::size_t failedCount = 0;
+  Json::Value failures(Json::arrayValue);
+
+  for (const std::string& imageId : imageIds) {
+    auto recordFailure = [&](const char* code, std::string message) {
+      ++failedCount;
+      Json::Value f(Json::objectValue);
+      f["imageId"] = imageId;
+      f["code"] = code;
+      f["message"] = std::move(message);
+      failures.append(std::move(f));
+    };
+    try {
+      core::requireUuidV7(imageId, "image ID");
+      const auto asset = database_.findDesktopImageAsset(imageId);
+      if (!asset) {
+        recordFailure("not_found", "image asset was not found");
+        continue;
+      }
+      const auto sidecarLogical = sidecarPathForImage(asset->normalizedPath);
+      const auto sidecarIo = core::pathForFilesystem(sidecarLogical);
+      std::error_code ec;
+      if (std::filesystem::is_symlink(sidecarIo, ec)) {
+        recordFailure("unsafe_source", "sidecar file is a symbolic link");
+        continue;
+      }
+      if (!std::filesystem::is_regular_file(sidecarIo, ec)) {
+        ++skippedCount;
+        continue;
+      }
+      const auto fileSize = std::filesystem::file_size(sidecarIo, ec);
+      if (ec || fileSize > 256 * 1024) {
+        recordFailure("file_too_large", "sidecar file exceeds 256 KiB limit");
+        continue;
+      }
+      std::ifstream in(sidecarIo, std::ios::binary);
+      if (!in) {
+        recordFailure("read_failed", "failed to read sidecar file");
+        continue;
+      }
+      std::string text(static_cast<std::size_t>(fileSize), '\0');
+      in.read(text.data(), static_cast<std::streamsize>(fileSize));
+      const auto tokens = parseSidecarTagTokens(text);
+      if (tokens.empty()) {
+        ++skippedCount;
+        continue;
+      }
+      std::vector<catalog::TagSearchResult> resolved;
+      if (createMissingTags) {
+        std::size_t batchCreated = 0;
+        resolved = database_.ensureCustomTags(tokens, updatedAt, &batchCreated);
+        createdTagCount += batchCreated;
+      } else {
+        for (std::size_t offset = 0; offset < tokens.size(); offset += 100) {
+          const std::size_t end = std::min(tokens.size(), offset + 100);
+          std::vector<std::string> chunk(tokens.begin() + offset,
+                                         tokens.begin() + end);
+          auto found = database_.findTagsByNames(chunk);
+          resolved.insert(resolved.end(), found.begin(), found.end());
+        }
+      }
+      if (resolved.empty()) {
+        ++skippedCount;
+        continue;
+      }
+      for (std::size_t offset = 0; offset < resolved.size(); offset += 100) {
+        const std::size_t end = std::min(resolved.size(), offset + 100);
+        catalog::ManualTagBatch batch;
+        batch.imageUuids = {imageId};
+        batch.decision = catalog::ManualTagDecision::accepted;
+        batch.updatedAt = updatedAt;
+        batch.tagUuids.reserve(end - offset);
+        for (std::size_t i = offset; i < end; ++i) {
+          batch.tagUuids.push_back(resolved[i].uuid);
+        }
+        const auto applied = database_.applyManualTagBatch(batch);
+        tagAssignmentCount += applied.pairCount;
+      }
+      ++importedImageCount;
+    } catch (const std::exception& error) {
+      recordFailure("import_error", error.what());
+    }
+  }
+
+  Json::Value response(Json::objectValue);
+  response["importedImageCount"] = Json::UInt64(importedImageCount);
+  response["skippedCount"] = Json::UInt64(skippedCount);
+  response["tagAssignmentCount"] = Json::UInt64(tagAssignmentCount);
+  response["createdTagCount"] = Json::UInt64(createdTagCount);
+  response["failedCount"] = Json::UInt64(failedCount);
+  response["failures"] = std::move(failures);
+  return writeJson(envelope(std::move(response)));
 }
 
 std::string LocalService::getImageTagsBatchJson(

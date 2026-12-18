@@ -1,4 +1,5 @@
 find_package(OpenSSL REQUIRED)
+find_package(ZLIB REQUIRED)
 find_package(SQLite3 REQUIRED)
 # CMake 4.3 renamed the imported target; older releases provide only the old name.
 if(TARGET SQLite3::SQLite3)

@@ -180,6 +180,10 @@ Json::Value canonicalQuery(const catalog::CatalogImageQuery& query) {
   if (query.minimumRating) value["minimumRating"] = *query.minimumRating;
   if (query.maximumRating) value["maximumRating"] = *query.maximumRating;
   if (query.hasNote) value["hasNote"] = *query.hasNote;
+  if (query.hasGenerationMetadata) {
+    value["hasGenerationMetadata"] = *query.hasGenerationMetadata;
+  }
+  if (query.generator) value["generator"] = *query.generator;
   value["availability"] = sortedStrings(query.availability);
   value["duplicateStatuses"] = sortedStrings(query.duplicateStatuses);
   value["sortField"] = sortFieldName(query.sortField);
@@ -266,8 +270,8 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
          "maximumHue", "minimumLightness", "maximumLightness",
          "minimumSaturation", "maximumSaturation", "minimumTransparentRatio",
          "modifiedAfter", "modifiedBefore", "hasAlpha", "animated", "favorite",
-         "minimumRating", "maximumRating", "hasNote", "availability",
-         "duplicateStatuses", "sort", "limit"},
+         "minimumRating", "maximumRating", "hasNote", "hasGenerationMetadata",
+         "generator", "availability", "duplicateStatuses", "sort", "limit"},
         {"sort", "limit"}, "query");
   } else {
     requireObjectMembers(
@@ -278,8 +282,8 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
          "maximumHue", "minimumLightness", "maximumLightness",
          "minimumSaturation", "maximumSaturation", "minimumTransparentRatio",
          "modifiedAfter", "modifiedBefore", "hasAlpha", "animated", "favorite",
-         "minimumRating", "maximumRating", "hasNote", "availability",
-         "duplicateStatuses"},
+         "minimumRating", "maximumRating", "hasNote", "hasGenerationMetadata",
+         "generator", "availability", "duplicateStatuses"},
         {}, "filter");
   }
   catalog::CatalogImageQuery result;
@@ -427,6 +431,10 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
   optionalUInt("minimumRating", result.minimumRating);
   optionalUInt("maximumRating", result.maximumRating);
   optionalBool("hasNote", result.hasNote);
+  optionalBool("hasGenerationMetadata", result.hasGenerationMetadata);
+  if (value.isMember("generator") && !value["generator"].isNull()) {
+    result.generator = requiredString(value, "generator", "query");
+  }
   if (value.isMember("availability")) {
     result.availability = stringArray(value, "availability", "query");
   }

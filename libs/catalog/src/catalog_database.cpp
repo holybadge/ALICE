@@ -39,6 +39,8 @@ std::string_view schemaV8Sql() noexcept;
 std::string_view schemaV8Sha256() noexcept;
 std::string_view schemaV9Sql() noexcept;
 std::string_view schemaV9Sha256() noexcept;
+std::string_view schemaV10Sql() noexcept;
+std::string_view schemaV10Sha256() noexcept;
 
 
 
@@ -116,7 +118,7 @@ void applyMigrations(sqlite3* database) {
     const int version = sqlite3_column_int(migrations.get(), 0);
     const auto* checksum = reinterpret_cast<const char*>(
         sqlite3_column_text(migrations.get(), 2));
-    if (version > 9) {
+    if (version > 10) {
       throw std::runtime_error(
           "catalog database schema is newer than this application");
     }
@@ -133,7 +135,7 @@ void applyMigrations(sqlite3* database) {
           ")");
     }
   }
-  if (count < 1 || count > 9) {
+  if (count < 1 || count > 10) {
     throw std::runtime_error("catalog migration history is incomplete");
   }
   if (count == 1) {
@@ -238,6 +240,18 @@ void applyMigrations(sqlite3* database) {
                      "INSERT INTO schema_migrations(version,name,checksum,applied_at) "
                      "VALUES(9,'fts5 filename and note index',?,?)");
     insert.bindText(1, detail::schemaV9Sha256());
+    insert.bindInteger(2, unixMilliseconds());
+    if (insert.step() != SQLITE_DONE) fail(database, "failed to record migration");
+    transaction.commit();
+    count = 9;
+  }
+  if (count == 9) {
+    Transaction transaction(database);
+    execute(database, std::string(detail::schemaV10Sql()).c_str());
+    Statement insert(database,
+                     "INSERT INTO schema_migrations(version,name,checksum,applied_at) "
+                     "VALUES(10,'aigc generation metadata and prompt fts',?,?)");
+    insert.bindText(1, detail::schemaV10Sha256());
     insert.bindInteger(2, unixMilliseconds());
     if (insert.step() != SQLITE_DONE) fail(database, "failed to record migration");
     transaction.commit();

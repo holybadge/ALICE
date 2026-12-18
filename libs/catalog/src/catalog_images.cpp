@@ -423,6 +423,14 @@ CatalogDatabase::importDesktopImageAssets(
         if (clearFingerprint.step() != SQLITE_DONE) {
           fail(connection_.get(), "failed to invalidate stale image fingerprint");
         }
+        Statement clearGenMeta(
+            connection_.get(),
+            "DELETE FROM image_generation_metadata WHERE image_id=?");
+        clearGenMeta.bindInteger(1, result.imageId);
+        if (clearGenMeta.step() != SQLITE_DONE) {
+          fail(connection_.get(),
+               "failed to invalidate stale generation metadata");
+        }
       }
       if (image.sourceAnalysisIdentity || !image.dominantColors.empty()) {
         Statement clearSwatches(connection_.get(),
@@ -756,6 +764,101 @@ ImageUserAttributes CatalogDatabase::updateImageUserAttributes(
     fail(connection_.get(), "failed to update image user attributes");
   }
   return {std::string(imageUuid), favorite, rating, std::move(note), updatedAt};
+}
+
+void CatalogDatabase::upsertImageGenerationMetadata(
+    const ImageGenerationMetadata& metadata) {
+  requireUuid(metadata.imageUuid, "image UUID");
+  if (metadata.generator != "a1111" && metadata.generator != "comfyui" &&
+      metadata.generator != "novelai" && metadata.generator != "other") {
+    throw std::invalid_argument("generation metadata generator is invalid");
+  }
+  if (metadata.steps && *metadata.steps < 0) {
+    throw std::invalid_argument("generation metadata steps must be non-negative");
+  }
+  if (metadata.cfgScale &&
+      (!std::isfinite(*metadata.cfgScale) || *metadata.cfgScale < 0.0)) {
+    throw std::invalid_argument("generation metadata cfgScale must be non-negative");
+  }
+  const std::int64_t imageId =
+      requireId(connection_.get(), "images", metadata.imageUuid);
+  Statement statement(
+      connection_.get(),
+      "INSERT INTO image_generation_metadata("
+      "image_id,generator,positive_prompt,negative_prompt,model_name,sampler,"
+      "seed,steps,cfg_scale,raw_json,updated_at) "
+      "VALUES(?,?,?,?,?,?,?,?,?,?,?) "
+      "ON CONFLICT(image_id) DO UPDATE SET "
+      "generator=excluded.generator,"
+      "positive_prompt=excluded.positive_prompt,"
+      "negative_prompt=excluded.negative_prompt,"
+      "model_name=excluded.model_name,"
+      "sampler=excluded.sampler,"
+      "seed=excluded.seed,"
+      "steps=excluded.steps,"
+      "cfg_scale=excluded.cfg_scale,"
+      "raw_json=excluded.raw_json,"
+      "updated_at=excluded.updated_at");
+  statement.bindInteger(1, imageId);
+  statement.bindText(2, metadata.generator);
+  statement.bindText(3, metadata.positivePrompt);
+  statement.bindText(4, metadata.negativePrompt);
+  statement.bindText(5, metadata.modelName);
+  statement.bindText(6, metadata.sampler);
+  statement.bindText(7, metadata.seed);
+  if (metadata.steps) statement.bindInteger(8, *metadata.steps);
+  else statement.bindNull(8);
+  if (metadata.cfgScale) statement.bindReal(9, *metadata.cfgScale);
+  else statement.bindNull(9);
+  statement.bindText(10, metadata.rawJson);
+  statement.bindInteger(11, metadata.updatedAt);
+  if (statement.step() != SQLITE_DONE) {
+    fail(connection_.get(), "failed to upsert image generation metadata");
+  }
+}
+
+std::optional<ImageGenerationMetadata>
+CatalogDatabase::findImageGenerationMetadata(std::string_view imageUuid) const {
+  requireUuid(imageUuid, "image UUID");
+  const std::int64_t imageId = requireId(connection_.get(), "images", imageUuid);
+  Statement statement(
+      connection_.get(),
+      "SELECT generator,positive_prompt,negative_prompt,model_name,sampler,"
+      "seed,steps,cfg_scale,raw_json,updated_at "
+      "FROM image_generation_metadata WHERE image_id=?");
+  statement.bindInteger(1, imageId);
+  if (statement.step() != SQLITE_ROW) {
+    return std::nullopt;
+  }
+  ImageGenerationMetadata meta;
+  meta.imageUuid = std::string(imageUuid);
+  meta.generator = std::string(columnText(statement.get(), 0));
+  meta.positivePrompt = std::string(columnText(statement.get(), 1));
+  meta.negativePrompt = std::string(columnText(statement.get(), 2));
+  meta.modelName = std::string(columnText(statement.get(), 3));
+  meta.sampler = std::string(columnText(statement.get(), 4));
+  meta.seed = std::string(columnText(statement.get(), 5));
+  if (sqlite3_column_type(statement.get(), 6) != SQLITE_NULL) {
+    meta.steps = sqlite3_column_int(statement.get(), 6);
+  }
+  if (sqlite3_column_type(statement.get(), 7) != SQLITE_NULL) {
+    meta.cfgScale = sqlite3_column_double(statement.get(), 7);
+  }
+  meta.rawJson = std::string(columnText(statement.get(), 8));
+  meta.updatedAt = sqlite3_column_int64(statement.get(), 9);
+  return meta;
+}
+
+void CatalogDatabase::deleteImageGenerationMetadata(std::string_view imageUuid) {
+  requireUuid(imageUuid, "image UUID");
+  const std::int64_t imageId = requireId(connection_.get(), "images", imageUuid);
+  Statement statement(
+      connection_.get(),
+      "DELETE FROM image_generation_metadata WHERE image_id=?");
+  statement.bindInteger(1, imageId);
+  if (statement.step() != SQLITE_DONE) {
+    fail(connection_.get(), "failed to delete image generation metadata");
+  }
 }
 
 }  // namespace tagger::catalog

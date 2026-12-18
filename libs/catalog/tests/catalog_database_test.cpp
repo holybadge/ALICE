@@ -27,7 +27,8 @@ constexpr const char* kLfMigrationChecksums[] = {
     "5934b273142b7073a2839f9a587643564bd3999dabfbaf59570719579adb2bb1",
     "098f3bccb2ee5d97b4e58b5ba38b43f3d5fa2604adae4b31112769bdd7004577",
     "880ad0686ae9431872b2248649d1d75171023fac03a485060f5b2af89078cad2",
-    "39b4a06b92c5d1d42bcf3056e4086d7be7b4e3dd0d38a1ce093c0b58e2e30526"};
+    "39b4a06b92c5d1d42bcf3056e4086d7be7b4e3dd0d38a1ce093c0b58e2e30526",
+    "f8fdd3f1d1d654b2f10fb8f23447d95f5e8646f5d52f036ffd29d00d1fa3516f"};
 constexpr const char* kCrlfMigrationChecksums[] = {
     "c0592ab622ad0a40e8e6a0bdc3b20ec5af236f50b9e90985e6d0632f928065fb",
     "a4ee33aded7410fe4ebb140b44ac7b87be799229b736be0dd09b933479ae198d",
@@ -37,7 +38,8 @@ constexpr const char* kCrlfMigrationChecksums[] = {
     "d14106420ed41aff61ae6071d6187a51be394e342e380fe98fe7895a76cd18de",
     "2878159c568c2c37fee62e589e8d10c37240f6e2ed4ab50064c18ab3ffb92655",
     "bd25b71c6accf673a41439c268646d018612880a70cb54c23bc0a02d9cc7e3a4",
-    "f1929609e2f491d9a292a8d1ca36beee96ed9a96a4a43853c2b5481eab49d65d"};
+    "f1929609e2f491d9a292a8d1ca36beee96ed9a96a4a43853c2b5481eab49d65d",
+    "8028f297b36010f19d2aaf6485be2359bfed320525ef615d5e6f483a363527fc"};
 
 constexpr std::string_view kCollectionUuid =
     "018f0000-0000-7000-8000-000000000001";
@@ -448,8 +450,8 @@ int main() {
     const fs::path databasePath = fs::absolute(root / "catalog.sqlite3");
     {
       CatalogDatabase database = CatalogDatabase::open(databasePath);
-      require(database.schemaVersion() == 9, "schema version is incorrect");
-      for (int version = 1; version <= 9; ++version) {
+      require(database.schemaVersion() == 10, "schema version is incorrect");
+      for (int version = 1; version <= 10; ++version) {
         const auto sql = "SELECT COUNT(*) FROM schema_migrations WHERE version=" +
             std::to_string(version) + " AND checksum='" +
             kLfMigrationChecksums[version - 1] + "'";
@@ -459,7 +461,7 @@ int main() {
       require(scalarRaw(databasePath,
                         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' "
                         "AND name NOT LIKE 'sqlite_%' "
-                        "AND name NOT LIKE 'image_search_fts_%'") == 23,
+                        "AND name NOT LIKE 'image_search_fts_%'") == 24,
               "complete catalog schema was not migrated");
       require(database.journalMode() == "wal", "WAL mode is not enabled");
       require(database.foreignKeysEnabled(), "foreign keys are not enabled");
@@ -1434,7 +1436,7 @@ int main() {
     // Open historical all-CRLF and mixed (the reported Windows v5 case) records.
     // Existing data and the original audit trail must survive either reopen.
     for (bool mixed : {false, true}) {
-      for (int version = 1; version <= 9; ++version) {
+      for (int version = 1; version <= 10; ++version) {
         const auto sql = "UPDATE schema_migrations SET checksum='" +
             std::string(mixed && version == 5 ? kLfMigrationChecksums[4]
                                               : kCrlfMigrationChecksums[version - 1]) +
@@ -1443,7 +1445,7 @@ int main() {
       }
       {
         auto reopened = CatalogDatabase::open(databasePath);
-        require(reopened.schemaVersion() == 9 &&
+        require(reopened.schemaVersion() == 10 &&
                     reopened.collectionImageCount(kCollectionUuid) == 2,
                 "historical newline checksums failed or lost catalog data");
 
@@ -1490,7 +1492,7 @@ int main() {
     const fs::path futurePath = fs::absolute(root / "future.sqlite3");
     { CatalogDatabase future = CatalogDatabase::open(futurePath); }
     executeRaw(futurePath,
-               "UPDATE schema_migrations SET version=10 WHERE version=9");
+               "UPDATE schema_migrations SET version=11 WHERE version=10");
     requireThrows([&] { static_cast<void>(CatalogDatabase::open(futurePath)); },
                   "newer");
 
@@ -1516,14 +1518,14 @@ int main() {
     const fs::path deepBackup = deepRoot / L"\u5907\u4efd" / "backup.sqlite3";
     {
       auto deep = CatalogDatabase::open(deepDatabase);
-      require(deep.schemaVersion() == 9,
+      require(deep.schemaVersion() == 10,
               "deep catalog did not initialize the current schema");
       require(deep.path() == deepDatabase.lexically_normal(),
               "deep catalog exposed an OS-only path prefix");
     }
     {
       auto reopened = CatalogDatabase::open(deepDatabase);
-      require(reopened.schemaVersion() == 9,
+      require(reopened.schemaVersion() == 10,
               "deep catalog did not reopen through its logical path");
       reopened.backupTo(deepBackup);
       require(fs::is_regular_file(tagger::core::pathForFilesystem(deepBackup)),

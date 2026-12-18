@@ -343,6 +343,8 @@ struct CatalogImageQuery {
   std::optional<std::uint32_t> minimumRating;
   std::optional<std::uint32_t> maximumRating;
   std::optional<bool> hasNote;
+  std::optional<bool> hasGenerationMetadata;
+  std::optional<std::string> generator;
   std::vector<std::string> availability;
   std::vector<std::string> duplicateStatuses;
   CatalogSortField sortField = CatalogSortField::importedAt;
@@ -406,6 +408,20 @@ struct ImageUserAttributes {
   bool favorite = false;
   std::optional<int> rating;
   std::string note;
+  std::int64_t updatedAt = 0;
+};
+
+struct ImageGenerationMetadata {
+  std::string imageUuid;
+  std::string generator;  // "a1111" | "comfyui" | "novelai" | "other"
+  std::string positivePrompt;
+  std::string negativePrompt;
+  std::string modelName;
+  std::string sampler;
+  std::string seed;
+  std::optional<int> steps;
+  std::optional<double> cfgScale;
+  std::string rawJson;
   std::int64_t updatedAt = 0;
 };
 
@@ -811,6 +827,9 @@ class CatalogDatabase {
       std::string_view query, std::size_t limit) const;
   [[nodiscard]] std::vector<TagSearchResult> findTagsByNames(
       const std::vector<std::string>& names) const;
+  [[nodiscard]] std::vector<TagSearchResult> ensureCustomTags(
+      const std::vector<std::string>& names, std::int64_t createdAt,
+      std::size_t* createdCount = nullptr);
   [[nodiscard]] ImageTagDetails imageTagDetails(
       std::string_view imageUuid) const;
   [[nodiscard]] std::vector<ImageTagDetails> imageTagDetailsBatch(
@@ -823,6 +842,10 @@ class CatalogDatabase {
   [[nodiscard]] ImageUserAttributes updateImageUserAttributes(
       std::string_view imageUuid, bool favorite, std::optional<int> rating,
       std::string note, std::int64_t updatedAt);
+  void upsertImageGenerationMetadata(const ImageGenerationMetadata& metadata);
+  [[nodiscard]] std::optional<ImageGenerationMetadata>
+  findImageGenerationMetadata(std::string_view imageUuid) const;
+  void deleteImageGenerationMetadata(std::string_view imageUuid);
 
   [[nodiscard]] FingerprintSearch searchFingerprints(
       std::string_view imageUuid, int version, std::size_t limit) const;

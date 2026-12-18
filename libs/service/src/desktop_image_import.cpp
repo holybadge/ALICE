@@ -7,6 +7,7 @@
 
 #include "tagger/core/portable_path.hpp"
 #include "tagger/core/uuid.hpp"
+#include "tagger/service/aigc_metadata.hpp"
 #include "tagger/service/image_color_analysis.hpp"
 
 namespace tagger::service {
@@ -323,6 +324,17 @@ DesktopImageImport persistPreparedDesktopImage(
     image = prepareDesktopImage(imageDecoder, image.sourcePath, image.asset.importedAt);
     result.persisted = database.importDesktopImageAsset(image.asset, collectionId);
   }
+  if (result.persisted.created || image.asset.sourceAnalysisIdentity) {
+    try {
+      if (auto meta = extractAigcMetadataFromFile(
+              image.sourcePath, result.persisted.imageUuid,
+              image.asset.importedAt)) {
+        database.upsertImageGenerationMetadata(*meta);
+      }
+    } catch (const std::exception&) {
+      // Malformed optional AIGC chunks must never abort image import.
+    }
+  }
   result.displayName = std::move(image.displayName);
   result.width = image.width;
   result.height = image.height;
@@ -361,6 +373,17 @@ std::vector<std::optional<DesktopImageImport>> persistPreparedDesktopImages(
     auto persisted = database.importDesktopImageAssets(assets, collectionId);
     for (std::size_t index = 0; index < persisted.size(); ++index) {
       auto& prepared = *images[readyIndices[index]];
+      if (persisted[index].created || prepared.asset.sourceAnalysisIdentity) {
+        try {
+          if (auto meta = extractAigcMetadataFromFile(
+                  prepared.sourcePath, persisted[index].imageUuid,
+                  prepared.asset.importedAt)) {
+            database.upsertImageGenerationMetadata(*meta);
+          }
+        } catch (const std::exception&) {
+          // Malformed optional AIGC chunks must never abort batch import.
+        }
+      }
       results[readyIndices[index]] = DesktopImageImport{
           std::move(persisted[index]), std::move(prepared.displayName),
           prepared.width, prepared.height};

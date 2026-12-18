@@ -52,6 +52,8 @@ void requireSchemaVersion(const Json::Value& object, std::string_view role);
     const catalog::CatalogImageSummary& item);
 [[nodiscard]] Json::Value imageTagDetailsJson(
     const catalog::ImageTagDetails& details);
+[[nodiscard]] Json::Value generationMetadataJson(
+    const catalog::ImageGenerationMetadata& metadata);
 void applySourcePixelFormat(const catalog::CatalogDatabase& database,
                             catalog::ImageTagDetails& details);
 [[nodiscard]] std::unique_ptr<CatalogLoopbackAdapter> createInferenceAdapter(

@@ -105,6 +105,124 @@ std::vector<TagSearchResult> CatalogDatabase::findTagsByNames(
   return result;
 }
 
+std::vector<TagSearchResult> CatalogDatabase::ensureCustomTags(
+    const std::vector<std::string>& names, std::int64_t createdAt,
+    std::size_t* createdCount) {
+  if (createdCount) *createdCount = 0;
+  if (names.empty() || names.size() > 500) {
+    throw std::invalid_argument(
+        "custom tag ensure batch must contain 1 to 500 tag names");
+  }
+  std::vector<std::pair<std::string, std::string>> uniqueNames;
+  uniqueNames.reserve(names.size());
+  std::unordered_set<std::string> seen;
+  seen.reserve(names.size());
+  for (const std::string& raw : names) {
+    const std::string normalized = normalizedTagName(raw);
+    if (seen.insert(normalized).second) {
+      uniqueNames.emplace_back(normalized, normalized);
+    }
+  }
+
+  std::unordered_map<std::string, TagSearchResult> resolved;
+  resolved.reserve(uniqueNames.size());
+  for (std::size_t offset = 0; offset < uniqueNames.size(); offset += 100) {
+    const std::size_t end = std::min(uniqueNames.size(), offset + 100);
+    std::vector<std::string> batch;
+    batch.reserve(end - offset);
+    for (std::size_t i = offset; i < end; ++i) {
+      batch.push_back(uniqueNames[i].first);
+    }
+    for (auto& existing : findTagsByNames(batch)) {
+      const std::string norm = normalizedTagName(existing.name);
+      resolved.try_emplace(norm, std::move(existing));
+    }
+  }
+
+  std::vector<std::string> missing;
+  for (const auto& [norm, display] : uniqueNames) {
+    if (!resolved.contains(norm)) missing.push_back(display);
+  }
+
+  if (!missing.empty()) {
+    Transaction transaction(connection_.get());
+    std::int64_t vocabId = 0;
+    {
+      Statement findVocab(
+          connection_.get(),
+          "SELECT id FROM tag_vocabularies WHERE name='alice-custom' AND revision='1'");
+      if (findVocab.step() == SQLITE_ROW) {
+        vocabId = sqlite3_column_int64(findVocab.get(), 0);
+      } else {
+        Statement createVocab(
+            connection_.get(),
+            "INSERT INTO tag_vocabularies(uuid,name,revision,tag_count,created_at) "
+            "VALUES(?,'alice-custom','1',0,?)");
+        createVocab.bindText(1, core::generateUuidV7());
+        createVocab.bindInteger(2, createdAt);
+        if (createVocab.step() != SQLITE_DONE) {
+          fail(connection_.get(), "failed to create custom tag vocabulary");
+        }
+        vocabId = sqlite3_last_insert_rowid(connection_.get());
+      }
+    }
+
+    std::int64_t nextIndex = 0;
+    {
+      Statement maxIdx(
+          connection_.get(),
+          "SELECT COALESCE(MAX(tag_index), -1) + 1 FROM tags WHERE vocabulary_id=?");
+      maxIdx.bindInteger(1, vocabId);
+      if (maxIdx.step() == SQLITE_ROW) {
+        nextIndex = sqlite3_column_int64(maxIdx.get(), 0);
+      }
+    }
+
+    Statement insertTag(
+        connection_.get(),
+        "INSERT INTO tags(uuid,vocabulary_id,tag_index,external_tag_id,name,"
+        "normalized_name,category,source_count) VALUES(?,?,?,?,?,?,0,0)");
+    std::size_t inserted = 0;
+    for (const std::string& tagName : missing) {
+      const std::string tagUuid = core::generateUuidV7();
+      insertTag.reset();
+      insertTag.bindText(1, tagUuid);
+      insertTag.bindInteger(2, vocabId);
+      insertTag.bindInteger(3, nextIndex);
+      insertTag.bindInteger(4, nextIndex);
+      insertTag.bindText(5, tagName);
+      insertTag.bindText(6, tagName);
+      if (insertTag.step() != SQLITE_DONE) {
+        fail(connection_.get(), "failed to insert custom tag");
+      }
+      resolved.emplace(tagName, TagSearchResult{tagUuid, tagName, 0, 0});
+      ++nextIndex;
+      ++inserted;
+    }
+
+    Statement updateCount(
+        connection_.get(),
+        "UPDATE tag_vocabularies SET tag_count=(SELECT COUNT(*) FROM tags "
+        "WHERE vocabulary_id=?) WHERE id=?");
+    updateCount.bindInteger(1, vocabId);
+    updateCount.bindInteger(2, vocabId);
+    if (updateCount.step() != SQLITE_DONE) {
+      fail(connection_.get(), "failed to update custom tag vocabulary count");
+    }
+    transaction.commit();
+    if (createdCount) *createdCount = inserted;
+  }
+
+  std::vector<TagSearchResult> output;
+  output.reserve(uniqueNames.size());
+  for (const auto& [norm, _] : uniqueNames) {
+    if (auto it = resolved.find(norm); it != resolved.end()) {
+      output.push_back(it->second);
+    }
+  }
+  return output;
+}
+
 ImageTagDetails CatalogDatabase::imageTagDetails(
     std::string_view imageUuid) const {
   auto results = imageTagDetailsBatch({std::string(imageUuid)});

@@ -252,6 +252,8 @@ export default function AppWorkspace({
           onOpenShareExport={() => exchange.setShareExportOpen(true)}
           onExportData={exchange.exportData}
           onImportData={exchange.importData}
+          onExportTagSidecars={() => actions.exportTagSidecars()}
+          onImportTagSidecars={() => actions.importTagSidecars()}
           onGalleryModeChange={session.setGalleryMode}
           onGalleryScaleChange={session.setGalleryScale}
           onGridColumnsChange={session.setGridColumns}

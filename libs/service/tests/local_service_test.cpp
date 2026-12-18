@@ -645,7 +645,7 @@ int main() {
     const Json::Value health = parse(service.healthJson());
     require(health["status"].asString() == "ok" &&
                 health["schemaVersion"].asInt() == 1 &&
-                health["catalogSchemaVersion"].asInt() == 9 &&
+                health["catalogSchemaVersion"].asInt() == 10 &&
                 health["capabilities"].size() == 3,
             "health/version handshake is incorrect");
     tagger::inference::ModelRegistryDiagnostics degradedDiagnostics;
@@ -1504,7 +1504,7 @@ int main() {
         "{\"schemaVersion\":1,\"destination\":\"" +
         tagger::core::pathToPortableUtf8(backupSnapshot) + "\"}"));
     require(fs::exists(backupSnapshot) &&
-                backupResponse["schemaVersionDb"].asInt() == 9 &&
+                backupResponse["schemaVersionDb"].asInt() == 10 &&
                 backupResponse["fileSize"].asUInt64() > 0 &&
                 backupResponse["imageCount"].asUInt64() >= 1,
             "catalog backup snapshot response is incomplete");
@@ -1512,7 +1512,7 @@ int main() {
       auto restoredDb = CatalogDatabase::open(backupSnapshot);
       tagger::catalog::CatalogImageQuery countQuery;
       countQuery.limit = 1;
-      require(restoredDb.schemaVersion() == 9 &&
+      require(restoredDb.schemaVersion() == 10 &&
                   restoredDb.queryImages(countQuery).totalCount.value_or(0) ==
                       backupResponse["imageCount"].asUInt64(),
               "catalog backup snapshot cannot be opened or lost records");

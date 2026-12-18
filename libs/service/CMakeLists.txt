@@ -1,4 +1,5 @@
 add_library(tagger_service STATIC
+    src/aigc_metadata.cpp
     src/catalog_inference_execution.cpp
     src/catalog_loopback_adapter.cpp
     src/desktop_asset.cpp
@@ -24,7 +25,7 @@ target_include_directories(tagger_service
 target_compile_features(tagger_service PUBLIC cxx_std_20)
 target_link_libraries(tagger_service
     PUBLIC tagger_catalog ${TAGGER_JSONCPP_TARGET}
-    PRIVATE OpenSSL::Crypto)
+    PRIVATE OpenSSL::Crypto ZLIB::ZLIB)
 
 if(TAGGER_ENABLE_VIPS_THUMBNAILS)
   add_library(tagger_thumbnail_cache_vips STATIC
@@ -90,6 +91,11 @@ if(BUILD_TESTING)
   add_executable(tagger_local_service_tests tests/local_service_test.cpp)
   target_link_libraries(tagger_local_service_tests PRIVATE tagger_service)
   add_test(NAME tagger_local_service_unit COMMAND tagger_local_service_tests)
+
+  add_executable(tagger_aigc_metadata_tests tests/aigc_metadata_test.cpp)
+  target_link_libraries(tagger_aigc_metadata_tests
+      PRIVATE tagger_service ZLIB::ZLIB)
+  add_test(NAME tagger_aigc_metadata_unit COMMAND tagger_aigc_metadata_tests)
 
   add_executable(tagger_local_service_embeddings_tests
       tests/local_service_embeddings_test.cpp)

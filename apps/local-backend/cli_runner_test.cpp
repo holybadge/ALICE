@@ -135,7 +135,7 @@ int main() {
       require(health.exitCode == 0, "health should exit 0");
       const auto healthJson = parseJson(health.stdoutText);
       require(healthJson["ok"].asBool() &&
-                  healthJson["result"]["catalogSchemaVersion"].asInt() == 9,
+                  healthJson["result"]["catalogSchemaVersion"].asInt() == 10,
               "health result invalid");
 
       // 2. collections list (--json-lines)

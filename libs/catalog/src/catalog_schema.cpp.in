@@ -8,14 +8,14 @@ bool schemaChecksumMatches(int version, std::string_view checksum) noexcept {
       "@TAGGER_CATALOG_SCHEMA_V3_SHA256@", "@TAGGER_CATALOG_SCHEMA_V4_SHA256@",
       "@TAGGER_CATALOG_SCHEMA_V5_SHA256@", "@TAGGER_CATALOG_SCHEMA_V6_SHA256@",
       "@TAGGER_CATALOG_SCHEMA_V7_SHA256@", "@TAGGER_CATALOG_SCHEMA_V8_SHA256@",
-      "@TAGGER_CATALOG_SCHEMA_V9_SHA256@"};
+      "@TAGGER_CATALOG_SCHEMA_V9_SHA256@", "@TAGGER_CATALOG_SCHEMA_V10_SHA256@"};
   constexpr std::string_view legacyCrlf[] = {
       "@TAGGER_CATALOG_SCHEMA_V1_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V2_CRLF_SHA256@",
       "@TAGGER_CATALOG_SCHEMA_V3_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V4_CRLF_SHA256@",
       "@TAGGER_CATALOG_SCHEMA_V5_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V6_CRLF_SHA256@",
       "@TAGGER_CATALOG_SCHEMA_V7_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V8_CRLF_SHA256@",
-      "@TAGGER_CATALOG_SCHEMA_V9_CRLF_SHA256@"};
-  return version >= 1 && version <= 9 &&
+      "@TAGGER_CATALOG_SCHEMA_V9_CRLF_SHA256@", "@TAGGER_CATALOG_SCHEMA_V10_CRLF_SHA256@"};
+  return version >= 1 && version <= 10 &&
          (checksum == canonical[version - 1] || checksum == legacyCrlf[version - 1]);
 }
 
@@ -89,6 +89,14 @@ std::string_view schemaV9Sql() noexcept {
 
 std::string_view schemaV9Sha256() noexcept {
   return "@TAGGER_CATALOG_SCHEMA_V9_SHA256@";
+}
+
+std::string_view schemaV10Sql() noexcept {
+  return R"TG_SCHEMA_V10(@TAGGER_CATALOG_SCHEMA_V10@)TG_SCHEMA_V10";
+}
+
+std::string_view schemaV10Sha256() noexcept {
+  return "@TAGGER_CATALOG_SCHEMA_V10_SHA256@";
 }
 
 }  // namespace tagger::catalog::detail

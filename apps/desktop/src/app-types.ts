@@ -242,6 +242,7 @@ export interface StatisticsTagsResponse extends JsonObject {
 
 export type OrientationFilter = "" | "landscape" | "portrait" | "square";
 export type BooleanFilter = "" | "true" | "false";
+export type GeneratorFilter = "" | "a1111" | "comfyui" | "novelai" | "other";
 export type AvailabilityFilter = "available" | "missing" | "permission_denied" | "corrupt";
 export type DuplicateStatusFilter = "candidate" | "confirmed" | "ignored";
 export type TagFilterKind = "required" | "any" | "excluded";
@@ -316,6 +317,19 @@ export interface SelectedTag {
   category: number;
 }
 
+export interface ImageGenerationMetadata {
+  generator: "a1111" | "comfyui" | "novelai" | "other";
+  positivePrompt: string;
+  negativePrompt: string;
+  modelName: string;
+  sampler: string;
+  seed: string;
+  steps: number | null;
+  cfgScale: number | null;
+  rawJson: string;
+  updatedAt: number;
+}
+
 export interface FilterDraft {
   filename: string;
   minimumWidth: string;
@@ -330,6 +344,8 @@ export interface FilterDraft {
   favorite: BooleanFilter;
   minimumRating: string;
   hasNote: BooleanFilter;
+  hasGenerationMetadata: BooleanFilter;
+  generator: GeneratorFilter;
   modifiedFrom: string;
   modifiedThrough: string;
   colorBuckets: number[];
@@ -363,6 +379,8 @@ export interface AppliedFilters {
   minimumRating?: number;
   maximumRating?: number;
   hasNote?: boolean;
+  hasGenerationMetadata?: boolean;
+  generator?: Exclude<GeneratorFilter, "">;
   modifiedAfter?: number;
   modifiedBefore?: number;
   colorBuckets: number[];

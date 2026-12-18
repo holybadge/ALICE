@@ -191,6 +191,15 @@ std::string dispatchMethod(service::LocalService& service,
   if (method == "images.tags.batchGet") {
     return service.getImageTagsBatchJson(paramsJson);
   }
+  if (method == "images.generationMetadata.get") {
+    return service.getImageGenerationMetadataJson(paramsJson);
+  }
+  if (method == "tags.sidecar.export") {
+    return service.exportTagSidecarsJson(paramsJson);
+  }
+  if (method == "tags.sidecar.import") {
+    return service.importTagSidecarsJson(paramsJson);
+  }
   if (method == "images.importFiles") {
     return service.importDesktopImagesJson(paramsJson);
   }

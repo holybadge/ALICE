@@ -375,6 +375,25 @@ Json::Value imageTagDetailsJson(const catalog::ImageTagDetails& details) {
   return result;
 }
 
+Json::Value generationMetadataJson(
+    const catalog::ImageGenerationMetadata& metadata) {
+  Json::Value value(Json::objectValue);
+  value["imageId"] = metadata.imageUuid;
+  value["generator"] = metadata.generator;
+  value["positivePrompt"] = metadata.positivePrompt;
+  value["negativePrompt"] = metadata.negativePrompt;
+  value["modelName"] = metadata.modelName;
+  value["sampler"] = metadata.sampler;
+  value["seed"] = metadata.seed;
+  value["steps"] =
+      metadata.steps ? Json::Value(*metadata.steps) : Json::Value(Json::nullValue);
+  value["cfgScale"] = metadata.cfgScale ? Json::Value(*metadata.cfgScale)
+                                        : Json::Value(Json::nullValue);
+  value["rawJson"] = metadata.rawJson;
+  value["updatedAt"] = Json::Int64(metadata.updatedAt);
+  return value;
+}
+
 void applySourcePixelFormat(const catalog::CatalogDatabase& database,
                             catalog::ImageTagDetails& details) {
   const auto asset = database.findDesktopImageAsset(details.imageUuid);

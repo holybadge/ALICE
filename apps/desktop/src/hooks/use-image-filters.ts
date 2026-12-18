@@ -315,6 +315,8 @@ export function useImageFilters({
         minimumRating: ["minimumRating", "minimumRating", ""],
         maximumRating: ["maximumRating", "minimumRating", ""],
         hasNote: ["hasNote", "hasNote", ""],
+        hasGenerationMetadata: ["hasGenerationMetadata", "hasGenerationMetadata", ""],
+        generator: ["generator", "generator", ""],
         minimumLightness: ["minimumLightness", "minimumLightness", ""],
         maximumLightness: ["maximumLightness", "maximumLightness", ""],
         minimumSaturation: ["minimumSaturation", "minimumSaturation", ""],

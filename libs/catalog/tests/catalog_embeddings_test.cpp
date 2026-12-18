@@ -83,7 +83,7 @@ int main() {
     const fs::path dbPath = fs::absolute(root / "catalog.sqlite3");
     {
     CatalogDatabase db = CatalogDatabase::open(dbPath);
-    require(db.schemaVersion() == 9, "schema version should be 9");
+    require(db.schemaVersion() == 10, "schema version should be 10");
 
     const std::string colA = uuid(1);
     const std::string colB = uuid(2);
