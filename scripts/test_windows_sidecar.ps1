@@ -71,6 +71,7 @@ try {
     # Only the copied closure and Windows system directories are available to
     # the child; developer CUDA/ORT PATH entries must not conceal missing DLLs.
     $startInfo.Environment['PATH'] = $launchRoot + ';' + [Environment]::GetFolderPath('System') + ';' + $env:SystemRoot
+    [void]$startInfo.ArgumentList.Add('--stdio')
     [void]$startInfo.ArgumentList.Add('--database')
     [void]$startInfo.ArgumentList.Add($database)
     $process = [Diagnostics.Process]::new()

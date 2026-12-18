@@ -156,19 +156,19 @@ fn persist_entries(config_path: &Path, entries: &[WatchedDirectory]) -> Result<(
 }
 
 fn trigger_directory_scan(
-    backend: &BackendHandle,
+    request: impl FnOnce(&str, Map<String, Value>) -> Result<Value, String>,
     path: &Path,
     collection_id: Option<&str>,
-    runtime: &Arc<Mutex<HashMap<PathBuf, DirectoryRuntimeInfo>>>,
+    runtime: &Mutex<HashMap<PathBuf, DirectoryRuntimeInfo>>,
 ) -> Result<(), String> {
-    let mut params = Map::from_iter([(
-        "rootPath".into(),
-        Value::String(path.to_string_lossy().to_string()),
-    )]);
-    if let Some(id) = collection_id {
-        params.insert("collectionId".into(), Value::String(id.to_string()));
-    }
-    let result = backend.request("images.scan", params).map(|_| ());
+    let params = Map::from_iter([
+        ("schemaVersion".into(), Value::from(1)),
+        ("id".into(), Value::from(Uuid::now_v7().to_string())),
+        ("root".into(), Value::from(path.to_string_lossy().as_ref())),
+        ("collectionId".into(), Value::from(collection_id)),
+        ("createdAt".into(), Value::from(now_epoch_ms())),
+    ]);
+    let result = request("directories.scan", params).map(|_| ());
     if let Ok(mut stats) = runtime.lock() {
         let info = stats.entry(path.to_path_buf()).or_default();
         match &result {
@@ -283,7 +283,7 @@ impl DirectoryWatchState {
                         });
                         if let Some(entry) = entry {
                             if let Err(error) = trigger_directory_scan(
-                                &worker_backend,
+                                |method, params| worker_backend.request(method, params),
                                 &entry.path,
                                 entry.collection_id.as_deref(),
                                 &worker_runtime,
@@ -481,7 +481,7 @@ impl DirectoryWatchState {
             queue.remove(&entry.path);
         }
         trigger_directory_scan(
-            &self.backend,
+            |method, params| self.backend.request(method, params),
             &entry.path,
             entry.collection_id.as_deref(),
             &self.runtime,
@@ -493,6 +493,46 @@ impl DirectoryWatchState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn watched_directory_submits_scan_contract_with_optional_collection() {
+        let path = std::env::temp_dir().join("alice watched 图片");
+        let runtime = Mutex::new(HashMap::new());
+        let collection = Uuid::now_v7().to_string();
+        for collection_id in [None, Some(collection.as_str())] {
+            let start = now_epoch_ms();
+            trigger_directory_scan(
+                |method, mut params| {
+                    assert_eq!(method, "directories.scan");
+                    let id = params.remove("id").unwrap();
+                    assert_eq!(
+                        Uuid::parse_str(id.as_str().unwrap())
+                            .unwrap()
+                            .get_version_num(),
+                        7
+                    );
+                    let timestamp = params.remove("createdAt").unwrap().as_u64().unwrap();
+                    assert!((start..=now_epoch_ms()).contains(&timestamp));
+                    assert_eq!(
+                        Value::Object(params),
+                        serde_json::json!({
+                            "schemaVersion": 1,
+                            "root": path,
+                            "collectionId": collection_id,
+                        })
+                    );
+                    Ok(Value::Null)
+                },
+                &path,
+                collection_id,
+                &runtime,
+            )
+            .unwrap();
+            let stats = runtime.lock().unwrap();
+            assert!(stats[&path].last_synced_at.is_some());
+            assert!(stats[&path].last_error.is_none());
+        }
+    }
 
     #[test]
     fn trailing_edge_debounce_coalesces_burst_and_never_drops_tail() {

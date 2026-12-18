@@ -9,7 +9,7 @@ ALICE (`0.2.1`) is a C++20 local image catalog with a React/TypeScript/Tauri 2 d
 ## Repository Layout
 
 - `apps/desktop/` — React/TypeScript UI, Tauri 2 host, and native `wgpu` + `egui` viewer
-- `apps/local-backend/` — `tagger_local_backend` sidecar and one-shot `--cli` entry point
+- `apps/local-backend/` — `alice-gallery` sidecar and one-shot CLI
 - `apps/inference-worker/` — Isolated `tagger_inference_worker` subprocess
 - `libs/` — Reusable `core`, `catalog`, `inference`, `service`, and `transport` C++20 libraries
 - `tools/` — Standalone CLI utilities for inference, comparison, and model package installation

@@ -18,7 +18,7 @@
 
 ## 项目简介
 
-记住画面就够了，不必再翻找文件名。ALICE（`0.2.1`）是一款标签导向的开源本地智能图库：原图始终保留在磁盘原位，安装即可围绕标签与 OKLab 主导色高效整理与秒速找图；按需导入本地 AI 模型即可解锁离线自动打标与中英文语义搜图，同时开放结构化 `--cli` 供脚本与 Agent 直接调用。
+记住画面就够了，不必再翻找文件名。ALICE（`0.2.1`）是一款标签导向的开源本地智能图库：原图始终保留在磁盘原位，安装即可围绕标签与 OKLab 主导色高效整理与秒速找图；按需导入本地 AI 模型即可解锁离线自动打标与中英文语义搜图，同时开放结构化 CLI 供脚本与 Agent 直接调用。
 
 ## 功能演示
 
@@ -30,14 +30,14 @@
 
 - **标签导向图库管理**：围绕标签组织整座图库，支持 `AND` / `OR` / `NOT` 组合筛选、内置 10,860 条中文标签翻译词典与自定义 CSV/TSV/JSON 词典覆盖、中英别名联想、一键复制标准英文标签、保存查询，以及最多 6 色 OKLab 主导色按颜色占比检索。
 - **离线本地 AI（自动打标与语义搜索）**：按需导入 `wd-eva02-large-tagger-v3` 等 ONNX 打标模型批量补全标签，导入 SigLIP 2 / CLIP 语义模型实现中英自然语言搜图、外部参考图以图搜图与正负样本微调；推理在独立子进程中按需运行，空闲后自动退出释放显存。
-- **开放 CLI 接口，Agent 友好**：通过 `tagger_local_backend --cli` 提供版本化 JSON 与 `--json-lines` 输出，让本地脚本与 AI Agent 轻松完成查询、检索与受控批量管理（变更操作带显式确认保护）。
+- **开放 CLI 接口，Agent 友好**：通过 `alice-gallery` 提供版本化 JSON 与 `--json-lines` 输出，让本地脚本与 AI Agent 轻松完成查询、检索与受控批量管理（指定破坏性操作需显式确认）。运行 `alice-gallery --help` 查看命令，无需打开图库。
 - **流畅本地看图与文件管理**：原图零复制索引、多图库归属、自定义封面、目录监控、虚拟化瀑布流/网格/列表视图与 `F11` 全屏浏览；内置独立 Rust + `wgpu` + `egui` 原生原图查看器，支持 GPU 分块缩放与无损旋转，并配套 `.taggerpack` v3 隐私分享包与 SHA-256 校验的 `.alicebackup` 整库快照。
 - **重复图片审核**：在同一审核视图中并排比对 SHA-256 精确重复、dHash/aHash 视觉指纹变体及可选 L3 语义相似图片，轻松保留最佳版本。
 - **近乎开箱即用，简易配置**：无需注册登录、无云端依赖。Windows 端开箱内置 **Windows ML + DirectML** 跨厂商 GPU 加速（设置页可按需启用厂商 EP），Linux 端内置即用型 CPU 推理并支持一键接入本机 NVIDIA CUDA，AI 模型通过设置页向导导入。
 
 ## 使用指南与支持平台
 
-完整的双语使用指南（快速上手、安装说明、模型获取与导入、硬件加速、`--cli` 与常见问题）发布在：
+完整的双语使用指南（快速上手、安装说明、模型获取与导入、硬件加速、命令行与常见问题）发布在：
 
 - **在线使用指南（简体中文 / English）**：[https://holybadge.github.io/ALICE/](https://holybadge.github.io/ALICE/)
 - **本地预览**：克隆仓库后可在 `site/` 目录启动本地静态服务预览。
@@ -65,7 +65,7 @@
 | [开发者文档索引](docs/README.md) | 全部技术文档与 SQLite 迁移文件索引（`v1`–`v8`） |
 | [系统架构](docs/architecture.md) | 进程拓扑、仓库布局、数据目录与平台边界 |
 | [领域模型与数据库](docs/domain-and-database.md) | 核心实体、SQLite `schema v8`、`.taggerpack` v3 与 `.alicebackup` |
-| [API 与协议契约](docs/api-contracts.md) | NDJSON RPC 白名单、原生看图器 IPC、`--cli` 契约与查询协议 |
+| [API 与协议契约](docs/api-contracts.md) | NDJSON RPC 白名单、原生看图器 IPC、CLI 契约与查询协议 |
 | [推理与模型](docs/inference-and-models.md) | 打标与语义向量管线、模型包规范、中文词典与执行提供程序 |
 | [UI 系统](docs/ui-system.md) | 虚拟化视图、主题与对比度令牌、原生看图器界面与多语言 |
 | [Linux 构建指南](docs/build-linux.md) | 系统依赖、ONNX Runtime、CMake 预设、`npm run` 入口与 `.deb` 打包 |

@@ -21,6 +21,6 @@ if(BUILD_TESTING)
       PRIVATE tagger_catalog ${TAGGER_JSONCPP_TARGET})
   add_test(NAME tagger_local_backend_integration
            COMMAND tagger_local_backend_integration_tests
-                   $<TARGET_FILE:tagger_local_backend>
+                   $<TARGET_FILE:alice-gallery>
                    ${TAGGER_DESKTOP_ICON})
 endif()

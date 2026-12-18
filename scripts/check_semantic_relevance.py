@@ -29,7 +29,7 @@ def main():
     if not isinstance(cases, list) or not cases or not 1 <= args.top_k <= 100:
         parser.error("provide a nonempty case list and top-k in [1,100]")
     base = [str(args.backend.resolve(strict=True)), "--database",
-            str(args.database.resolve(strict=True)), "--cli", "embeddings",
+            str(args.database.resolve(strict=True)), "embeddings",
             "search", "--model", args.model, "--revision", args.revision,
             "--limit", str(args.top_k)]
     env = {**os.environ, "TAGGER_MODEL_ROOT": str(args.model_root.resolve(strict=True))}

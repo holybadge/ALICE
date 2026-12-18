@@ -31,7 +31,7 @@ def shared_library_dependencies(tree: Path) -> str:
     runtime = tree / "usr/lib/ALICE/runtime/lib"
     result = subprocess.run(
         ["dpkg-shlibdeps", "-O", f"-x{PACKAGE_NAME}", f"-l{runtime}",
-         tree / "usr/bin/alice-desktop", tree / "usr/bin/tagger_local_backend",
+         tree / "usr/bin/alice-desktop", tree / "usr/bin/alice-gallery",
          tree / "usr/bin/tagger_inference_worker", runtime / "libonnxruntime.so.1"],
         cwd=tree.parent, check=True, text=True, stdout=subprocess.PIPE,
     )

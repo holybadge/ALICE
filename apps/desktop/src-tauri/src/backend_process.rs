@@ -84,7 +84,7 @@ impl BackendProcess {
         runtime_library_dir: Option<&Path>,
     ) -> Result<Self, String> {
         let mut command = Command::new(sidecar);
-        command.arg("--database").arg(database);
+        command.arg("--stdio").arg("--database").arg(database);
         #[cfg(target_os = "linux")]
         if let Some(directory) = runtime_library_dir {
             command.env("LD_LIBRARY_PATH", directory);
@@ -579,9 +579,9 @@ pub(crate) fn sidecar_path(executable: &Path) -> Result<PathBuf, String> {
         .parent()
         .ok_or_else(|| "application executable directory is unavailable".to_string())?;
     #[cfg(target_os = "windows")]
-    let name = "tagger_local_backend.exe";
+    let name = "alice-gallery.exe";
     #[cfg(not(target_os = "windows"))]
-    let name = "tagger_local_backend";
+    let name = "alice-gallery";
     Ok(directory.join(name))
 }
 

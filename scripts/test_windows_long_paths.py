@@ -84,7 +84,7 @@ def run_backend(executable: Path, database: str, environment: dict, requests: li
     output: queue.Queue[str | None] = queue.Queue()
     errors: list[str] = []
     with subprocess.Popen(
-        [str(executable), "--database", database], cwd=executable.parent, env=environment,
+        [str(executable), "--stdio", "--database", database], cwd=executable.parent, env=environment,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, encoding="utf-8",
     ) as process:
@@ -171,7 +171,7 @@ def main() -> int:
             report["checks"][role + "ManifestOptIn"] = node is not None and node.text.strip().lower() == "true"
         launch = root / "launch"
         launch.mkdir()
-        copied = launch / "tagger_local_backend.exe"
+        copied = launch / "alice-gallery.exe"
         shutil.copy2(sidecar, copied)
         for dll in runtime.glob("*.dll"):
             shutil.copy2(dll, launch / dll.name)

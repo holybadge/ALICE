@@ -94,11 +94,13 @@ Additional packaging options:
 
 `scripts/build_linux_desktop_deb.sh` orchestrates:
 
-1. `scripts/stage_linux_desktop_bundle.sh`: builds and strips `tagger_local_backend` and `tagger_inference_worker`, stages `runtime/lib/libonnxruntime.so.1`, generates the SHA-256/ELF/`ldd`/health manifest, and collects `runtime/notices/` (requiring `LICENSE`, `ThirdPartyNotices.txt`, and `VERSION_NUMBER` in the ORT SDK root).
+1. `scripts/stage_linux_desktop_bundle.sh`: builds and strips `alice-gallery` and `tagger_inference_worker`, stages `runtime/lib/libonnxruntime.so.1`, generates the SHA-256/ELF/`ldd`/health manifest, and collects `runtime/notices/` (requiring `LICENSE`, `ThirdPartyNotices.txt`, and `VERSION_NUMBER` in the ORT SDK root).
 2. Tauri `.deb` build (output in `apps/desktop/src-tauri/target/release/bundle/deb/`).
 3. `scripts/patch_linux_desktop_deb.py` and `scripts/audit_linux_desktop_deb.py`: computes Debian `Depends` via `dpkg-shlibdeps` across all three binaries and the private ORT library, verifies package metadata and notice digests, and confirms clean CPU-only ELF linkage.
 
-Build release `.deb` packages on the target baseline distribution so Debian soname dependencies match the target OS.
+Build release `.deb` packages on the target baseline distribution so Debian soname dependencies match the target OS. The package audit runs the installed CLI's help, health, and an image query without Tauri's library-path setup.
+
+DEB installs `/usr/bin/alice-gallery`. With Flatpak, run `flatpak run --command=alice-gallery io.github.tagger.desktop --help`; for catalog commands, use an absolute path visible in the sandbox (typically `$HOME/.var/app/io.github.tagger.desktop/data/io.github.tagger.desktop/catalog.sqlite3` for the desktop catalog).
 
 ## Optional Tooling
 

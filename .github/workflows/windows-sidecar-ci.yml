@@ -49,20 +49,21 @@ jobs:
         shell: pwsh
         run: >-
           cmake --build build-windows-ci --target
-          tagger_local_backend tagger_inference_worker
+          alice-gallery tagger_inference_worker
           tagger_portable_path_tests tagger_catalog_database_tests tagger_image_decoder_tests
+          tagger_agent_cli_tests
 
-      - name: Run path, catalog and shared FFmpeg GIF tests
+      - name: Run path, catalog, CLI and shared FFmpeg GIF tests
         shell: pwsh
         run: >-
           ctest --test-dir build-windows-ci --output-on-failure
-          -R "tagger_(portable_path|catalog_database|image_decoder)_unit"
+          -R "tagger_((portable_path|catalog_database|image_decoder)_unit|agent_cli_(unit|entrypoint))"
 
       - name: Smoke Unicode argv and SQLite path
         shell: pwsh
         run: >-
           scripts/test_windows_sidecar.ps1
-          -Sidecar build-windows-ci/tagger_local_backend.exe
+          -Sidecar build-windows-ci/alice-gallery.exe
           -OnnxRuntimeRoot $env:ORT_ROOT
 
       - name: Stage Tauri externalBin closure
@@ -80,7 +81,7 @@ jobs:
         shell: pwsh
         run: >-
           python scripts/test_windows_long_paths.py
-          --sidecar build-windows-ci/tagger_local_backend.exe
+          --sidecar build-windows-ci/alice-gallery.exe
           --runtime-directory apps/desktop/src-tauri/resources/windows/runtime/lib
           --report .ci/windows-long-path-report.json
 

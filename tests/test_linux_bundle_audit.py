@@ -49,7 +49,7 @@ libmissing.so.1 => not found
     def test_rejects_pinned_libonnxruntime_needed_entry(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            binary = root / "tagger_local_backend"
+            binary = root / "alice-gallery"
             binary.write_bytes(b"\x7fELF")
             with patch(
                 "scripts.linux_bundle_audit.run_tool",

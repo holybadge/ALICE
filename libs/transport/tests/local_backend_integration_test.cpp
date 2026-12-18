@@ -86,7 +86,7 @@ int runBackend(const fs::path& backend, const fs::path& database,
                const fs::path& output, const fs::path& errors) {
   const std::wstring command =
       L"set \"TAGGER_MODEL_ROOT=" + modelRoot.wstring() + L"\" && " +
-      quote(backend) + L" --database " + quote(database) + L" < " +
+      quote(backend) + L" --stdio --database " + quote(database) + L" < " +
       quote(input) + L" > " + quote(output) + L" 2> " + quote(errors);
   return _wsystem(command.c_str());
 }
@@ -106,7 +106,7 @@ int runBackend(const fs::path& backend, const fs::path& database,
                const fs::path& modelRoot, const fs::path& input,
                const fs::path& output, const fs::path& errors) {
   const std::string command = "TAGGER_MODEL_ROOT=" + quote(modelRoot) + " " +
-                              quote(backend) + " --database " + quote(database) +
+                              quote(backend) + " --stdio --database " + quote(database) +
                               " < " + quote(input) + " > " + quote(output) +
                               " 2> " + quote(errors);
   return std::system(command.c_str());
@@ -317,7 +317,7 @@ int main(int argc, char** argv) {
                 execution->items[0].input.sourceKey == importedImageId,
             "production inference.create did not persist a typed catalog execution");
 
-    // Stage 3: End-to-end semantic embedding runtime via real tagger_local_backend process
+    // Stage 3: End-to-end semantic embedding runtime via real alice-gallery process
     // (real TextTokenizer + OnnxTextEmbeddingEngine + OnnxImageEmbeddingEngine + embeddings.index).
     const fs::path embPkgDir = modelRoot / "embeddings" / "siglip-integration" / "v1";
     fs::create_directories(embPkgDir);

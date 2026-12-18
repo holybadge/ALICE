@@ -21,7 +21,7 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 alice-desktop /app/bin/alice-desktop
-      - install -Dm755 tagger_local_backend /app/bin/tagger_local_backend
+      - install -Dm755 alice-gallery /app/bin/alice-gallery
       - install -Dm755 tagger_inference_worker /app/bin/tagger_inference_worker
       - mkdir -p /app/lib/ALICE/runtime/lib /app/lib/ALICE/runtime/notices
       - cp -a runtime/lib/. /app/lib/ALICE/runtime/lib/

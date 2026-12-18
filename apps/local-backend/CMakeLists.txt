@@ -1,11 +1,11 @@
-add_executable(tagger_local_backend
+add_executable(alice-gallery
     main.cpp
     cli_runner.cpp
 )
 if(WIN32)
-  target_sources(tagger_local_backend PRIVATE windows.manifest)
+  target_sources(alice-gallery PRIVATE windows.manifest)
 endif()
-target_link_libraries(tagger_local_backend
+target_link_libraries(alice-gallery
     PRIVATE
         tagger_transport
         tagger_image_decoder_opencv
@@ -15,14 +15,14 @@ target_link_libraries(tagger_local_backend
         tagger_model_install_worker
 )
 if(TAGGER_ENABLE_VIPS_THUMBNAILS)
-  target_link_libraries(tagger_local_backend
+  target_link_libraries(alice-gallery
       PRIVATE tagger_thumbnail_cache_vips)
 endif()
 if(WIN32)
-  tagger_stage_onnxruntime_runtime(tagger_local_backend)
+  tagger_stage_onnxruntime_runtime(alice-gallery)
 endif()
 
-install(TARGETS tagger_local_backend DESTINATION bin)
+install(TARGETS alice-gallery DESTINATION bin)
 
 if(BUILD_TESTING)
   add_executable(tagger_agent_cli_tests

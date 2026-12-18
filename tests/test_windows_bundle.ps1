@@ -39,7 +39,7 @@ try {
     New-Item -ItemType Directory -Path $app -Force | Out-Null
     $crtNames = @('msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
     $ffmpegNames = @('avcodec-61.dll', 'avformat-61.dll', 'avutil-59.dll', 'swresample-5.dll', 'swscale-8.dll')
-    $names = @('tagger_local_backend.exe', 'tagger_inference_worker.exe', 'onnxruntime.dll', 'Microsoft.Windows.AI.MachineLearning.dll', 'DirectML.dll') + $crtNames + $ffmpegNames
+    $names = @('alice-gallery.exe', 'tagger_inference_worker.exe', 'onnxruntime.dll', 'Microsoft.Windows.AI.MachineLearning.dll', 'DirectML.dll') + $crtNames + $ffmpegNames
     foreach ($name in (@('alice-desktop.exe') + $names)) { Set-Content -LiteralPath (Join-Path $app $name) -Value "fixture $name" }
     Write-Manifest $app $names
     & $audit -ApplicationDirectory $app -SkipSidecarSmoke
@@ -169,7 +169,7 @@ try {
     $cases++
 
     $manifestPath = Join-Path $app 'manifest.sha256'
-    (Get-Content -LiteralPath $manifestPath) -replace 'tagger_local_backend.exe', 'tagger_local_backend-x86_64-pc-windows-msvc.exe' |
+    (Get-Content -LiteralPath $manifestPath) -replace 'alice-gallery.exe', 'alice-gallery-x86_64-pc-windows-msvc.exe' |
         Set-Content -LiteralPath $manifestPath
     Assert-Rejected { & $audit -ApplicationDirectory $app -SkipSidecarSmoke } 'Unsafe or duplicate'
     Write-Manifest $app $names
@@ -186,7 +186,7 @@ try {
     $stageOptions = @{ BuildDirectory = $app; OnnxRuntimeRoot = (Split-Path -Parent $runtime); TauriDirectory = $payload; MsvcRuntimeDirectory = $crt }
     & $stage @stageOptions
     $stagedManifest = Get-Content -LiteralPath (Join-Path $payload 'resources/windows/runtime/manifest.sha256') -Raw
-    if ($stagedManifest -notmatch '  tagger_local_backend\.exe' -or $stagedManifest -match 'windows-msvc') {
+    if ($stagedManifest -notmatch '  alice-gallery\.exe' -or $stagedManifest -match 'windows-msvc') {
         throw 'Staging manifest must use the installed sidecar name'
     }
     $cases++

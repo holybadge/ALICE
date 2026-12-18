@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "cli_runner.hpp"
 #include "tagger/catalog/catalog_database.hpp"
@@ -38,8 +39,9 @@ namespace {
 
 struct StartupOptions {
   std::filesystem::path databasePath;
-  std::optional<std::filesystem::path> modelRepository;
-  bool cliMode = false;
+  std::filesystem::path modelRepository;
+  bool showHelp = false;
+  bool stdioMode = false;
   std::vector<std::string> cliArgs;
 };
 
@@ -52,39 +54,56 @@ std::string toUtf8Option(std::basic_string_view<Character> value) {
 template <typename Character>
 StartupOptions parseOptions(int argc, Character** argv) {
   StartupOptions options;
+  options.showHelp = argc == 1;
   for (int index = 1; index < argc; ++index) {
-    const std::basic_string_view<Character> option(argv[index]);
-    if (option == std::filesystem::path("--cli").native()) {
-      options.cliMode = true;
-      for (int rest = index + 1; rest < argc; ++rest) {
-        options.cliArgs.push_back(
-            toUtf8Option(std::basic_string_view<Character>(argv[rest])));
+    const auto option = std::basic_string_view<Character>(argv[index]);
+    const auto is = [&](const char* name) {
+      return option == std::filesystem::path(name).native();
+    };
+    if (is("--help") || is("-h")) {
+      if (index + 1 != argc) {
+        throw std::invalid_argument("--help does not accept extra arguments");
       }
+      options.showHelp = true;
       break;
     }
-    if (index + 1 >= argc) {
-      throw std::invalid_argument("backend option requires a value");
+    if (is("--stdio")) {
+      if (options.stdioMode) {
+        throw std::invalid_argument("--stdio must not be repeated");
+      }
+      options.stdioMode = true;
+      continue;
     }
-    ++index;
-    std::filesystem::path path(argv[index]);
-    if (!path.is_absolute()) {
-      throw std::invalid_argument("backend paths must be absolute");
+    if (is("--database") || is("--model-repository")) {
+      auto& destination = is("--database") ? options.databasePath
+                                            : options.modelRepository;
+      if (!destination.empty()) {
+        throw std::invalid_argument("startup option must not be repeated");
+      }
+      if (++index >= argc) {
+        throw std::invalid_argument("startup option requires an absolute path");
+      }
+      std::filesystem::path path(argv[index]);
+      if (!path.is_absolute()) {
+        throw std::invalid_argument("startup paths must be absolute");
+      }
+      destination = path.lexically_normal();
+      continue;
     }
-    path = path.lexically_normal();
-    if ((option == std::filesystem::path("--database").native()) &&
-        options.databasePath.empty()) {
-      options.databasePath = std::move(path);
-    } else if ((option == std::filesystem::path("--model-repository").native()) &&
-               !options.modelRepository) {
-      options.modelRepository = std::move(path);
-    } else {
-      throw std::invalid_argument("backend option is unknown or duplicated");
+    if (options.stdioMode) {
+      throw std::invalid_argument("--stdio does not accept CLI commands or unknown options");
     }
-  }
-  if (options.databasePath.empty()) {
-    throw std::invalid_argument(
-        "usage: tagger_local_backend --database /absolute/path/catalog.sqlite3 "
-        "[--model-repository /absolute/path/repository] [--cli <command> ...]");
+    // Temporarily accept the old CLI delimiter on the renamed executable.
+    const bool legacyCli = is("--cli");
+    if (!legacyCli && option.starts_with(std::filesystem::path("-").native())) {
+      throw std::invalid_argument("unknown startup option; see --help");
+    }
+    for (int rest = index + (legacyCli ? 1 : 0); rest < argc; ++rest) {
+      options.cliArgs.push_back(
+          toUtf8Option(std::basic_string_view<Character>(argv[rest])));
+    }
+    if (options.cliArgs.empty()) options.cliArgs.push_back("help");
+    break;
   }
   return options;
 }
@@ -273,14 +292,27 @@ int run(int argc, Character** argv) {
 #endif
   try {
     const StartupOptions options = parseOptions(argc, argv);
+    if (options.showHelp) {
+      tagger::backend::printBackendHelp();
+      return 0;
+    }
+    if (!options.stdioMode) {
+      if (options.cliArgs.empty()) {
+        throw std::invalid_argument("a CLI command is required; see --help (use --stdio for NDJSON)");
+      }
+      if (tagger::backend::tryRunAgentCliHelp(options.cliArgs)) return 0;
+    }
+    if (options.databasePath.empty()) {
+      throw std::invalid_argument("--database requires an absolute catalog path; see --help");
+    }
     const std::filesystem::path& databasePath = options.databasePath;
     auto database = tagger::catalog::CatalogDatabase::open(databasePath);
     const std::filesystem::path modelRoot =
         tagger::inference::currentPlatformModelRoot();
     std::filesystem::create_directories(tagger::core::pathForFilesystem(modelRoot));
-    if (options.modelRepository) {
+    if (!options.modelRepository.empty()) {
       const auto imported = tagger::inference::installModelRepository(
-          modelRoot, *options.modelRepository,
+          modelRoot, options.modelRepository,
           tagger::inference::kEva02V3RepositoryProfile,
           {tagger::inference::InferenceBackend::tensorRt,
            tagger::inference::InferenceBackend::windowsMl,
@@ -341,7 +373,7 @@ int run(int argc, Character** argv) {
         tagger::inference::probeOnnxInferenceBackends(), std::move(windowsMlHost),
         std::move(embeddingHost));
     service.reloadModelRegistry(sharedModelRegistry, modelDiagnostics);
-    if (options.cliMode) {
+    if (!options.stdioMode) {
       return tagger::backend::runAgentCli(service, options.cliArgs);
     }
     // Only the process starting workers owns restart recovery. A one-shot CLI
@@ -450,7 +482,7 @@ int run(int argc, Character** argv) {
     }
     return 0;
   } catch (const std::exception& error) {
-    std::cerr << "tagger local backend startup failed: " << error.what() << '\n';
+    std::cerr << "alice-gallery: " << error.what() << '\n';
     return 2;
   }
 }

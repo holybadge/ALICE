@@ -86,7 +86,7 @@ if ($RequireGuiSubsystem) {
     } finally { $reader.Dispose() }
     Write-Host 'Verified desktop Windows GUI subsystem (no startup console).'
 }
-$sidecar = Find-FirstFile @('tagger_local_backend.exe') 'sidecar executable'
+$sidecar = Find-FirstFile @('alice-gallery.exe') 'sidecar executable'
 $manifest = Find-FirstFile @('manifest.sha256') 'runtime manifest'
 # ORT must be beside the sidecar; PATH alone cannot override the Windows ORT shim.
 $runtime = $application
@@ -116,7 +116,7 @@ foreach ($line in $manifestLines) {
     }
     $name = $Matches[2]
     $hash = $Matches[1].ToLowerInvariant()
-    if ($name -notmatch '^(tagger_local_backend\.exe|tagger_inference_worker\.exe|[a-zA-Z0-9][a-zA-Z0-9._-]*\.dll)$' -or $entries.ContainsKey($name)) {
+    if ($name -notmatch '^(alice-gallery\.exe|tagger_inference_worker\.exe|[a-zA-Z0-9][a-zA-Z0-9._-]*\.dll)$' -or $entries.ContainsKey($name)) {
         throw "Unsafe or duplicate manifest entry: $name"
     }
     $entries[$name.ToLowerInvariant()] = $hash

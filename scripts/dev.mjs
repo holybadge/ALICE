@@ -236,7 +236,7 @@ function stageLinuxBinary(preset, binaryName, { required = true } = {}) {
 }
 
 function stageLinuxSidecar(preset) {
-  stageLinuxBinary(preset, "tagger_local_backend", { required: true });
+  stageLinuxBinary(preset, "alice-gallery", { required: true });
   stageLinuxBinary(preset, "tagger_inference_worker", { required: false });
 }
 
@@ -251,8 +251,8 @@ function buildLinuxBackend(preset, { fresh = false, target = null, targets = nul
   console.log(`[dev] cmake ${buildArgs.join(" ")}`);
   run("cmake", buildArgs);
   if (stage) {
-    if (!requestedTargets || requestedTargets.includes("tagger_local_backend")) {
-      stageLinuxBinary(preset, "tagger_local_backend", { required: true });
+    if (!requestedTargets || requestedTargets.includes("alice-gallery")) {
+      stageLinuxBinary(preset, "alice-gallery", { required: true });
     }
     if (!requestedTargets || requestedTargets.includes("tagger_inference_worker")) {
       stageLinuxBinary(preset, "tagger_inference_worker", { required: false });
@@ -378,7 +378,7 @@ function cmdDoctor() {
 
   if (rustcVer) {
     const triple = getRustHostTriple();
-    const sidecarName = `tagger_local_backend-${triple}${isWin ? ".exe" : ""}`;
+    const sidecarName = `alice-gallery-${triple}${isWin ? ".exe" : ""}`;
     const sidecarPath = path.join(tauriDir, "binaries", sidecarName);
     report(fs.existsSync(sidecarPath) ? "ok" : "warn", "staged sidecar", fs.existsSync(sidecarPath) ? path.relative(repoRoot, sidecarPath) : "Not staged yet (run `npm run build:backend` or `npm run dev`)");
   }
@@ -429,7 +429,7 @@ function syncWindowsDevRuntime() {
     fs.readdirSync(stagedRuntime).filter((name) => name.toLowerCase().endsWith(".dll")),
   );
   // Remove stale ORT/CUDA DLLs from previous dev runs so Windows DLL loader
-  // does not pick up mismatched provider libraries beside tagger_local_backend.exe.
+  // does not pick up mismatched provider libraries beside alice-gallery.exe.
   const stalePrefixes = [
     "onnxruntime",
     "cublas",
@@ -486,14 +486,14 @@ function cmdDev(argv) {
   ensureDesktopDeps();
   if (!flags.has("--no-backend")) {
     if (isWin) {
-      const stagedSidecar = path.join(tauriDir, "binaries", "tagger_local_backend-x86_64-pc-windows-msvc.exe");
+      const stagedSidecar = path.join(tauriDir, "binaries", "alice-gallery-x86_64-pc-windows-msvc.exe");
       if (flags.has("--rebuild-backend") || !fs.existsSync(stagedSidecar)) {
         runPwsh("scripts/build_windows_host.ps1");
       }
       syncWindowsDevRuntime();
     } else {
       buildLinuxBackend(linuxPreset(flags), {
-        targets: ["tagger_local_backend", "tagger_inference_worker"],
+        targets: ["alice-gallery", "tagger_inference_worker"],
         stage: true,
       });
     }

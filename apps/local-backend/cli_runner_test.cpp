@@ -58,19 +58,26 @@ CliRunResult invokeCli(LocalService& service, std::vector<std::string> args) {
   return {code, captured.str()};
 }
 
+void requireCliError(const CliRunResult& result, std::string_view code) {
+  const auto json = parseJson(result.stdoutText);
+  require(result.exitCode == 2 && !json["ok"].asBool() &&
+              json["error"]["code"].asString() == code,
+          "expected usage error " + std::string(code) + ", got " + result.stdoutText);
+}
+
 std::string uuid(int index) {
   char buffer[40];
   std::snprintf(buffer, sizeof(buffer), "018f0000-0000-7000-8000-%012d", index);
   return std::string(buffer);
 }
 
-NewImageAsset makeImage(int index, std::string name, std::uint32_t width,
-                        std::uint32_t height) {
+NewImageAsset makeImage(const fs::path& directory, int index, std::string name,
+                        std::uint32_t width, std::uint32_t height) {
   NewImageAsset image;
   image.imageUuid = uuid(100 + index);
   image.assetUuid = uuid(200 + index);
-  image.providerAssetId = "/tmp/cli/" + name;
-  image.normalizedPath = fs::path("/tmp/cli") / name;
+  image.normalizedPath = directory / name;
+  image.providerAssetId = tagger::core::pathToPortableUtf8(image.normalizedPath);
   image.displayName = name;
   image.normalizedName = name;
   image.extension = "png";
@@ -99,9 +106,10 @@ int main() {
       const std::string colB = uuid(2);
       (void)db.createCollection(colA, "Illustrations", 100);
       (void)db.createCollection(colB, "Photos", 101);
-      (void)db.addDesktopImageAsset(makeImage(1, "alpha.png", 1920, 1080), colA);
-      (void)db.addDesktopImageAsset(makeImage(2, "beta.png", 1920, 1080), colA);
-      (void)db.addDesktopImageAsset(makeImage(3, "gamma.png", 1080, 1920), colB);
+      const auto imageDir = root / "images";
+      (void)db.addDesktopImageAsset(makeImage(imageDir, 1, "alpha.png", 1920, 1080), colA);
+      (void)db.addDesktopImageAsset(makeImage(imageDir, 2, "beta.png", 1920, 1080), colA);
+      (void)db.addDesktopImageAsset(makeImage(imageDir, 3, "gamma.png", 1080, 1920), colB);
 
       EmbeddingRuntimeHost embHost;
       embHost.listInstalledModels = []() {
@@ -161,6 +169,16 @@ int main() {
       const auto imgJson = parseJson(imgQuery.stdoutText);
       require(imgJson["ok"].asBool() && imgJson["result"]["items"].size() == 2,
               "images query expected 2 landscape items in colA");
+
+      requireCliError(invokeCli(service, {"images", "query", "--match", "exact"}),
+                      "invalid_argument");
+      requireCliError(invokeCli(service, {"rpc", "health", "--params", "{}",
+                                         "--params-file", "not-read.json"}),
+                      "invalid_argument");
+      requireCliError(invokeCli(service, {"rpc", "health", "--params", "{\"a\":1,}"}),
+                      "invalid_json");
+      requireCliError(invokeCli(service, {"rpc", "savedQueries.delete"}),
+                      "destructive_confirmation_required");
 
       // 4. rpc embeddings.upsert + embeddings search/clusters
       const std::string modelId = "siglip2-base";
@@ -242,7 +260,14 @@ int main() {
                   parseJson(confirmed.stdoutText)["result"]["deleted"].asUInt64() == 3,
               "confirmed destructive RPC should succeed");
 
-      // 6. embeddings index creates a queued embeddings.index job for missing images
+      // 6. Validate wait arguments before creating a job, then enqueue normally.
+      requireCliError(invokeCli(service, {"embeddings", "index", "--model", modelId,
+                                         "--revision", rev, "--wait", "--poll-ms", "0"}),
+                      "invalid_argument");
+      requireCliError(invokeCli(service, {"embeddings", "index", "--model", modelId,
+                                         "--revision", rev, "--timeout-sec", "0"}),
+                      "invalid_argument");
+      require(db.listJobs().empty(), "invalid wait options must not enqueue a job");
       const auto indexCmd = invokeCli(
           service, {"embeddings", "index", "--model", modelId, "--revision", rev,
                     "--collection", colA, "--batch-size", "4", "--backend", "onnxCpu"});
@@ -300,18 +325,40 @@ int main() {
                       "succeeded",
               "jobs wait should exit 0 once job succeeds");
 
-      // 9. catalog relink dry-run & apply
+      // 9. catalog relink dry-run & apply (absolute paths on Windows and Linux)
+      const auto oldPrefix = tagger::core::pathToPortableUtf8(imageDir);
+      const auto newPrefix = tagger::core::pathToPortableUtf8(root / "archive");
+      Json::Value relinkParams(Json::objectValue);
+      relinkParams["schemaVersion"] = 1;
+      relinkParams["oldPrefix"] = oldPrefix;
+      relinkParams["newPrefix"] = newPrefix;
+      relinkParams["verifyDisk"] = false;
+      Json::StreamWriterBuilder writer;
+      const auto rpcPreview = invokeCli(
+          service, {"rpc", "catalog.relinkPrefix", "--params",
+                    Json::writeString(writer, relinkParams)});
+      require(rpcPreview.exitCode == 0 &&
+                  parseJson(rpcPreview.stdoutText)["result"]["dryRun"].asBool(),
+              "RPC relink should allow preview without confirmation");
+      relinkParams["dryRun"] = false;
+      requireCliError(invokeCli(service, {"rpc", "catalog.relinkPrefix", "--params",
+                                         Json::writeString(writer, relinkParams)}),
+                      "destructive_confirmation_required");
+      requireCliError(invokeCli(service, {"catalog", "relink", "--from", oldPrefix,
+                                         "--to", newPrefix, "--sample-limit", "-1"}),
+                      "invalid_argument");
+
       const auto relinkDry = invokeCli(
-          service, {"catalog", "relink", "--from", "/tmp/cli", "--to",
-                    "/mnt/archive/cli", "--no-verify"});
+          service, {"catalog", "relink", "--from", oldPrefix, "--to", newPrefix,
+                    "--no-verify"});
       require(relinkDry.exitCode == 0 &&
                   parseJson(relinkDry.stdoutText)["result"]["dryRun"].asBool() &&
                   parseJson(relinkDry.stdoutText)["result"]["matchedCount"].asUInt64() == 3 &&
                   parseJson(relinkDry.stdoutText)["result"]["updatedCount"].asUInt64() == 0,
               "catalog relink dry-run CLI failed");
       const auto relinkApply = invokeCli(
-          service, {"catalog", "relink", "--from", "/tmp/cli", "--to",
-                    "/mnt/archive/cli", "--no-verify", "--apply"});
+          service, {"catalog", "relink", "--from", oldPrefix, "--to", newPrefix,
+                    "--no-verify", "--apply"});
       require(relinkApply.exitCode == 0 &&
                   !parseJson(relinkApply.stdoutText)["result"]["dryRun"].asBool() &&
                   parseJson(relinkApply.stdoutText)["result"]["updatedCount"].asUInt64() == 3,

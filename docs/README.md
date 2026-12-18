@@ -10,7 +10,7 @@ For end-user installation, quick start, model import, and everyday usage in Engl
 | --- | --- |
 | [System Architecture](architecture.md) | Process topology, repository layout, data directories, and platform boundaries |
 | [Domain Model & Database](domain-and-database.md) | Core entities, SQLite schema `v9`, migration chain, `.taggerpack` v3, and `.alicebackup` |
-| [API & Protocol Contracts](api-contracts.md) | Desktop NDJSON RPC allowlist, native viewer IPC, `--cli` JSON contract, and query schema |
+| [API & Protocol Contracts](api-contracts.md) | Desktop NDJSON RPC allowlist, native viewer IPC, CLI JSON contract, and query schema |
 | [Inference & Models](inference-and-models.md) | Tagger and semantic embedding pipelines, model packages, Chinese tag dictionary, and execution providers |
 | [UI System](ui-system.md) | Frontend layout, virtualized views, theme tokens, native viewer window behavior, and localization |
 | [Linux Build Guide](build-linux.md) | Ubuntu/Debian dependencies, ONNX Runtime, CMake presets, Tauri build, and `.deb` packaging |

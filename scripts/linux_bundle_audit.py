@@ -95,7 +95,7 @@ def smoke_health(sidecar: Path, runtime_dir: Path) -> None:
         ):
             environment[variable] = str(root_path / child)
         process = subprocess.run(
-            (str(sidecar), "--database", str(root_path / "catalog.sqlite3")),
+            (str(sidecar), "--stdio", "--database", str(root_path / "catalog.sqlite3")),
             input=request,
             text=True,
             stdout=subprocess.PIPE,

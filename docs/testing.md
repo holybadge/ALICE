@@ -33,7 +33,9 @@ ctest --preset linux-debug --output-on-failure
 ctest --preset windows-release --output-on-failure
 ```
 
-Coverage includes SQLite migrations (`v1`..`v8`), repository CRUD and cursor pagination, tag materialization, dominant color extraction, perceptual fingerprinting and duplicate detection, `tagger_image_decoder_unit` (including dynamic FFmpeg GIF decoding on Windows), NDJSON RPC framing, `--cli` runner, and semantic embedding search/clustering.
+Coverage includes SQLite migrations (`v1`..`v8`), repository CRUD and cursor pagination, tag materialization, dominant color extraction, perceptual fingerprinting and duplicate detection, `tagger_image_decoder_unit` (including dynamic FFmpeg GIF decoding on Windows), NDJSON RPC framing, CLI runner, and semantic embedding search/clustering.
+
+For CLI changes, run `ctest --test-dir <build-dir> --output-on-failure -R 'tagger_agent_cli_(unit|entrypoint)'`. The unit suite checks command behavior and mutation guards. The entrypoint suite needs Python 3 and a built sidecar; it verifies bare invocation and help without catalog or model initialization, rejects invalid mode combinations, and runs health against a temporary catalog in CLI and explicit NDJSON modes.
 
 ### 2. Rust Host & Native Viewer (`cargo test`)
 

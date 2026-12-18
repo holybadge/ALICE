@@ -31,7 +31,7 @@ Key legal boundaries of this exception:
 
 Windows builds use [`cmake/triplets/x64-windows-alice.cmake`](../cmake/triplets/x64-windows-alice.cmake) to link OpenCV statically with `/MT` while compiling FFmpeg dynamically (`--enable-shared --disable-static --disable-autodetect`, LGPL-2.1-or-later configuration without GPL or nonfree components) for animated GIF decoding.
 
-- **Bundled DLLs**: Five shared libraries listed in [`scripts/windows-ffmpeg-dlls.txt`](../scripts/windows-ffmpeg-dlls.txt) (`avcodec-61.dll`, `avformat-61.dll`, `avutil-59.dll`, `swresample-5.dll`, `swscale-8.dll`) are staged next to `tagger_local_backend.exe` and `tagger_inference_worker.exe`, with the full LGPL-2.1 text in `notices/ffmpeg.txt`.
+- **Bundled DLLs**: Five shared libraries listed in [`scripts/windows-ffmpeg-dlls.txt`](../scripts/windows-ffmpeg-dlls.txt) (`avcodec-61.dll`, `avformat-61.dll`, `avutil-59.dll`, `swresample-5.dll`, `swscale-8.dll`) are staged next to `alice-gallery.exe` and `tagger_inference_worker.exe`, with the full LGPL-2.1 text in `notices/ffmpeg.txt`.
 - **User DLL Replacement**: With ALICE closed, users can replace those FFmpeg DLLs with ABI-compatible modified versions and reverse-engineer for debugging such modifications. Release checksums in `manifest.sha256` identify original release files and are verified by audit scripts rather than enforced at application launch.
 
 ## 4. Third-Party Notice Staging

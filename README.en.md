@@ -18,7 +18,7 @@
 
 ## Overview
 
-Remember the image, not the filename. ALICE (`0.2.1`) is a tag-driven, open-source local smart image library built to end messy folder hunting. Keep every original untouched on disk, curate and retrieve images instantly by tags and OKLab dominant colors out of the box, add offline AI auto-tagging and bilingual semantic search on demand, and drive your catalog from scripts or agents via an open `--cli`.
+Remember the image, not the filename. ALICE (`0.2.1`) is a tag-driven, open-source local smart image library built to end messy folder hunting. Keep every original untouched on disk, curate and retrieve images instantly by tags and OKLab dominant colors out of the box, add offline AI auto-tagging and bilingual semantic search on demand, and drive your catalog from scripts or agents via an open CLI.
 
 ## ALICE in action
 
@@ -30,14 +30,14 @@ Remember the image, not the filename. ALICE (`0.2.1`) is a tag-driven, open-sour
 
 - **Tag-Driven Library Management**: Organize collections around structured tags with `AND` / `OR` / `NOT` filtering, a built-in 10,860-entry Chinese tag dictionary plus custom CSV/TSV/JSON overrides, bilingual alias search, one-click standard tag copying, saved queries, and up to 6-color OKLab dominant-color ranking.
 - **Offline Local AI (Auto-Tagging & Semantic Search)**: Import `wd-eva02-large-tagger-v3` (and compatible ONNX taggers) for batch auto-tagging, and SigLIP 2 / CLIP models for English/Chinese natural-language search, external reference-image queries, and positive/negative example refinement — entirely offline with an isolated worker that exits when idle to free VRAM.
-- **Open, Agent-Friendly CLI**: Automate local workflows or connect AI agents via `tagger_local_backend --cli`, featuring versioned JSON and `--json-lines` output alongside explicit confirmation guards for mutating actions.
+- **Open, Agent-Friendly CLI**: Automate local workflows or connect AI agents via `alice-gallery`, with versioned JSON, `--json-lines` output, and explicit confirmation for designated destructive actions. Run `alice-gallery --help` without opening a catalog.
 - **Fast Local Gallery & File Management**: Zero-copy indexing, multi-collection membership, custom covers, folder watching, virtualized masonry/grid/list views with `F11` fullscreen, and an independent Rust + `wgpu` + `egui` native viewer with GPU tiled zoom and non-destructive rotation — plus portable `.taggerpack` v3 sharing bundles and SHA-256 verified `.alicebackup` snapshots.
 - **Duplicate & Similarity Review**: Inspect exact SHA-256 duplicates, perceptual dHash/aHash variants, and optional L3 semantic near-duplicate clusters side by side to keep the best copy.
 - **Simple, Nearly Out-of-the-Box Setup**: Works immediately with no account or cloud dependency. Windows ships with **Windows ML + DirectML** GPU acceleration built in (plus optional vendor EPs in Settings); Linux ships with CPU inference built in and supports enabling local NVIDIA CUDA, with guided in-app model import.
 
 ## User Documentation & Platforms
 
-Full bilingual guides (quick start, installation, model setup, hardware acceleration, `--cli`, and troubleshooting) are published at:
+Full bilingual guides (quick start, installation, model setup, hardware acceleration, CLI, and troubleshooting) are published at:
 
 - **Online User Guide (EN / 简体中文)**: [https://holybadge.github.io/ALICE/](https://holybadge.github.io/ALICE/)
 - **Local Site Preview**: Serve `site/` locally if working from a source checkout.
@@ -65,7 +65,7 @@ ALICE decouples its desktop shell, GPU viewer, local catalog service, and infere
 | [Developer Docs Index](docs/README.md) | Complete index of technical docs and SQLite migrations (`v1`–`v8`) |
 | [System Architecture](docs/architecture.md) | Process topology, repository layout, data directories, platform boundaries |
 | [Domain Model & Database](docs/domain-and-database.md) | Entities, SQLite `schema v8`, `.taggerpack` v3, `.alicebackup` |
-| [API & Protocol Contracts](docs/api-contracts.md) | NDJSON RPC allowlist, native viewer IPC, `--cli` JSON contract, query schema |
+| [API & Protocol Contracts](docs/api-contracts.md) | NDJSON RPC allowlist, native viewer IPC, CLI JSON contract, query schema |
 | [Inference & Models](docs/inference-and-models.md) | Tagger & embedding pipelines, model packages, tag dictionary, EPs |
 | [UI System](docs/ui-system.md) | Virtualized views, themes & contrast tokens, native viewer UI, localization |
 | [Linux Build Guide](docs/build-linux.md) | Dependencies, ONNX Runtime, CMake presets, `npm run` commands, `.deb` packaging |

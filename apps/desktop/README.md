@@ -1,6 +1,6 @@
 # ALICE Desktop Application
 
-The desktop client is built with Tauri 2. At startup, the Rust host launches the C++ `tagger_local_backend` sidecar and stores `catalog.sqlite3` in the platform application-data directory. The frontend communicates with the backend exclusively through the Rust RPC command allowlist.
+The desktop client is built with Tauri 2. At startup, the Rust host launches the C++ `alice-gallery` sidecar and stores `catalog.sqlite3` in the platform application-data directory. The frontend communicates with the backend exclusively through the Rust RPC command allowlist.
 
 ## Local Development
 
@@ -17,7 +17,7 @@ npm run tauri build -- --no-bundle
 When staging the sidecar manually, query the Rust host triple with `rustc -vV` and copy the built binary to:
 
 ```text
-apps/desktop/src-tauri/binaries/tagger_local_backend-<target-triple>[.exe]
+apps/desktop/src-tauri/binaries/alice-gallery-<target-triple>[.exe]
 ```
 
 ## Windows Packaging

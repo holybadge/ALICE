@@ -124,6 +124,7 @@ fn real_linux_cuda_import_restart_and_restore() {
         let (send, receive) = std::sync::mpsc::channel();
         let mut command = std::process::Command::new(restarted.sidecar());
         command
+            .arg("--stdio")
             .arg("--database")
             .arg(data.path().join("inference.sqlite3"))
             .arg("--model-repository")

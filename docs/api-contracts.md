@@ -2,11 +2,11 @@
 
 > **Document Type**: Living Technical Reference
 
-ALICE separates its local interfaces into four explicit contracts: the desktop-to-sidecar NDJSON RPC transport, the native viewer IPC protocol, the one-shot `--cli` interface, and the unified query schema. All external JSON payloads use `camelCase` keys and explicit `schemaVersion: 1`.
+ALICE separates its local interfaces into four explicit contracts: the desktop-to-sidecar NDJSON RPC transport, the native viewer IPC protocol, the one-shot CLI, and the unified query schema. All external JSON payloads use `camelCase` keys and explicit `schemaVersion: 1`.
 
 ## 1. Desktop-to-Sidecar NDJSON RPC
 
-Tauri spawns `tagger_local_backend` and exchanges newline-delimited UTF-8 JSON frames (max 1 MiB per frame) over `stdin`/`stdout`. Protocol framing uses `"v": 1` with RFC 9562 UUIDv7 request IDs; asynchronous progress uses event frames on the same stream:
+Tauri spawns `alice-gallery --stdio --database <absolute-path>` and exchanges newline-delimited UTF-8 JSON frames (max 1 MiB per frame) over `stdin`/`stdout`. Protocol framing uses `"v": 1` with RFC 9562 UUIDv7 request IDs; asynchronous progress uses event frames on the same stream:
 
 ```json
 {"v":1,"id":"0194...","method":"health","params":{}}
@@ -51,9 +51,11 @@ The Tauri host (`apps/desktop/src-tauri/src/native_viewer_host.rs`) exposes two 
 
 The host resolves original file paths and expected byte sizes for the active item and its immediate neighbors via internal `images.original.resolve` and sends them to the viewer child over private `stdin`. As the user navigates, the viewer sends UUID-only `resolve` and `preview` requests on `stdout`, plus `{event: "navigate", viewerId, imageId, direction}` when approaching the end of a paginated list so React can load the next page for that viewer session.
 
-## 3. Controlled Local CLI (`--cli`)
+## 3. Controlled Local CLI (`alice-gallery`)
 
-`tagger_local_backend --database /abs/path/to/catalog.sqlite3 --cli <command> [options]` provides a script- and agent-friendly interface backed by `LocalService` (`apps/local-backend/cli_runner.cpp`). All paths passed to `--database` or `--model-repository` must be absolute.
+`alice-gallery --database /abs/path/to/catalog.sqlite3 <command> [options]` provides a script- and agent-friendly interface backed by `LocalService` (`apps/local-backend/cli_runner.cpp`). Startup paths must be absolute. `--model-repository` imports a model repository; it does not just select a directory for the duration of the command.
+
+Run `alice-gallery` or `alice-gallery --help` for text help or `alice-gallery help` for versioned JSON help. Neither opens a catalog or initializes the model repository. Other commands open the catalog normally, which can create or migrate it.
 
 ### Output & Exit Codes
 
@@ -62,29 +64,33 @@ The host resolves original file paths and expected byte sizes for the active ite
   {"schemaVersion":1,"ok":true,"command":"health","result":{...}}
   {"schemaVersion":1,"ok":false,"command":"...","error":{"code":"...","message":"..."}}
   ```
-- Commands supporting `--json-lines` emit one compact JSON object per line for streaming pipelines.
-- Exit codes: `0` (success), `1` (runtime or not-found error), `2` (invalid arguments, unknown command, or missing destructive confirmation).
+- `--json-lines` emits one compact JSON array entry per line on success, with no envelope or pagination metadata. For `images query` pagination, omit `--json-lines` and pass `result.nextCursor` to `--cursor` with identical filters and sort settings. Command errors still use the JSON envelope.
+- Exit codes: `0` (success), `1` (runtime error, not found, or a wait that did not end in success), `2` (usage, validation, or startup error). Startup errors go to stderr; failed or cancelled jobs can return a result envelope with exit code `1`.
 
 ### CLI Commands
 
 | Command | Purpose |
 | --- | --- |
-| `--cli help` | Print command list and destructive-method guard list |
-| `--cli health` | Report app version, schema version (`8`), capabilities, and backend probes |
-| `--cli collections list [--json-lines]` | List collections |
-| `--cli models list [--json-lines]` | List installed tagger models |
-| `--cli tags search <query> [--limit N] [--json-lines]` | Search vocabulary tags |
-| `--cli images query [filters...] [--sort FIELD] [--direction asc\|desc] [--limit N] [--json-lines]` | Run deterministic catalog query |
-| `--cli images tags <image-id>` | Fetch effective tags and manual decisions for one image |
-| `--cli embeddings models [--json-lines]` | List installed and indexed semantic models |
-| `--cli embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]` | List unindexed available images |
-| `--cli embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like ID]... [--dislike ID]... [--negative-weight W] [--vector JSON] [filters...] [--min-score S] [--limit N] [--json-lines]` | Run multimodal semantic search with optional deterministic filters |
-| `--cli embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]` | Run L3 semantic similarity clustering |
-| `--cli embeddings index --model ID --revision REV [--collection ID] [--batch-size N] [--backend auto\|windowsMl\|onnxCuda\|onnxCpu]` | Enqueue recoverable background embedding job |
-| `--cli jobs list [--status STATUS] [--limit N] [--json-lines]` | List background jobs |
-| `--cli rpc <method> [--params JSON \| --params-file PATH] [--confirm-destructive]` | Invoke any supported NDJSON RPC method |
+| `help` | Print command list and destructive-method guard list |
+| `health` | Report app version, catalog schema version, capabilities, and backend probes |
+| `collections list [--json-lines]` | List collections |
+| `models list [--json-lines]` | List installed tagger models |
+| `tags search <query> [--limit N] [--json-lines]` | Search vocabulary tags |
+| `images query [filters...] [--sort FIELD] [--direction asc\|desc] [--limit N] [--json-lines]` | Run deterministic catalog query |
+| `images tags <image-id>` | Fetch effective tags and manual decisions for one image |
+| `embeddings models [--json-lines]` | List installed and indexed semantic models |
+| `embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]` | List unindexed available images |
+| `embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like ID]... [--dislike ID]... [--negative-weight W] [--vector JSON] [filters...] [--min-score S] [--limit N] [--json-lines]` | Run multimodal semantic search with optional deterministic filters |
+| `embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]` | Run L3 semantic similarity clustering |
+| `embeddings index --model ID --revision REV [options] [--wait]` | Enqueue a recoverable background embedding job and optionally wait |
+| `jobs list [--status STATUS] [--limit N] [--json-lines]` | List background jobs |
+| `jobs wait <job-id> [--poll-ms N] [--timeout-sec N]` | Poll a job until terminal or timeout |
+| `catalog relink --from OLD_PREFIX --to NEW_PREFIX [--apply] [--no-verify] [--sample-limit N]` | Preview or apply a catalog path-prefix update; does not move originals |
+| `rpc <method> [--params JSON \| --params-file PATH] [--confirm-destructive]` | Invoke any supported NDJSON RPC method |
 
-Destructive methods (`images.deleteOriginals`, `images.removeFromIndex`, `collections.delete`, `embeddings.deleteModel`) require explicit `--confirm-destructive` when invoked through `--cli rpc`; omitting it exits with code `2` and `destructive_confirmation_required`.
+One-shot commands do not start or wake desktop workers. If an indexing job remains queued, start a backend on the same catalog or trigger a desktop RPC to wake its worker. `--wait` only polls the catalog.
+
+RPC methods `images.deleteOriginals`, `images.removeFromIndex`, `collections.delete`, `embeddings.deleteModel`, and `savedQueries.delete` require `--confirm-destructive`. So does `catalog.relinkPrefix` when `dryRun` is `false`. Omitting confirmation exits with code `2` and `destructive_confirmation_required`. With the dedicated `catalog relink` command, previews are the default and `--apply` confirms the change.
 
 ## 4. Query & Semantic Search Schema
 

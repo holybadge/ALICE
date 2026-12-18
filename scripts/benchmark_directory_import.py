@@ -41,7 +41,7 @@ def display_relative(path: Path, roots: list[Path]) -> str:
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("roots", nargs="+", type=Path)
-    parser.add_argument("--backend", type=Path, default=Path("build/tagger_local_backend"))
+    parser.add_argument("--backend", type=Path, default=Path("build/alice-gallery"))
     parser.add_argument("--timeout", type=float, default=900.0)
     parser.add_argument("--passes", type=int, default=1,
                         help="Scan each root N times in the same process and temporary catalog.")

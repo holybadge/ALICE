@@ -142,7 +142,7 @@ std::optional<std::filesystem::path> discoverInferenceWorkerExecutable(
   const std::string extension = selfPath->extension().string();
 
   std::vector<std::filesystem::path> candidates;
-  constexpr std::string_view kBackendPrefix = "tagger_local_backend-";
+  constexpr std::string_view kBackendPrefix = "alice-gallery-";
   if (stem.starts_with(kBackendPrefix)) {
     const std::string suffix = stem.substr(kBackendPrefix.size());
     candidates.push_back(directory / ("tagger_inference_worker-" + suffix + extension));

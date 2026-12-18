@@ -1,5 +1,11 @@
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+  add_test(NAME tagger_agent_cli_entrypoint
+           COMMAND ${Python3_EXECUTABLE}
+                   "${CMAKE_CURRENT_SOURCE_DIR}/test_cli_entrypoint.py"
+                   $<TARGET_FILE:alice-gallery>)
+  set_tests_properties(tagger_agent_cli_entrypoint PROPERTIES TIMEOUT 45)
+
   add_test(NAME tagger_regression_samples_python
            COMMAND ${Python3_EXECUTABLE} -m unittest tests/test_regression_samples.py)
   set_tests_properties(tagger_regression_samples_python

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -40,6 +41,38 @@ def parse_dependencies(value: str) -> list[str]:
         if name:
             dependencies.append(name)
     return dependencies
+
+
+def smoke_installed_cli(sidecar: Path, data: Path) -> None:
+    # Exercise the installed layout without Tauri or developer loader overrides.
+    environment = os.environ.copy()
+    environment.pop("LD_LIBRARY_PATH", None)
+    environment["TAGGER_MODEL_ROOT"] = str(data / "models")
+    environment["TAGGER_THUMBNAIL_ENGINE"] = "opencv"
+    environment["XDG_CACHE_HOME"] = str(data / "cache")
+    database = data / "catalog.sqlite3"
+
+    def cli(*args: str) -> str:
+        result = subprocess.run(
+            (str(sidecar), *args), stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, env=environment, timeout=15,
+        )
+        if result.returncode != 0:
+            raise ValueError(f"installed CLI {' '.join(args)} failed: {result.stderr.strip()}")
+        return result.stdout
+
+    if "alice-gallery --database" not in cli("--help") or database.exists():
+        raise ValueError("installed CLI did not show help without opening a catalog")
+    base = ("--database", str(database))
+    health = json.loads(cli(*base, "health"))
+    if not health.get("ok") or not any(
+        backend.get("id") == "onnxCpu" and backend.get("available") is True
+        for backend in health.get("result", {}).get("inferenceBackends", [])
+    ):
+        raise ValueError("installed CLI health did not find the CPU backend")
+    query = json.loads(cli(*base, "images", "query", "--limit", "1"))
+    if not query.get("ok") or query.get("command") != "images query":
+        raise ValueError("installed CLI did not complete a catalog query")
 
 
 def audit_deb(package: Path) -> dict[str, object]:
@@ -83,8 +116,10 @@ def audit_deb(package: Path) -> dict[str, object]:
             stdout=subprocess.DEVNULL,
         )
         extracted = Path(root)
-        sidecar = extracted / "usr/bin/tagger_local_backend"
+        sidecar = extracted / "usr/bin/alice-gallery"
         worker = extracted / "usr/bin/tagger_inference_worker"
+        if (extracted / "usr/bin/tagger_local_backend").exists():
+            raise ValueError("package contains the retired tagger_local_backend executable")
         runtime_candidates = [
             extracted / "usr/lib/ALICE/runtime/lib",
             extracted / "usr/lib/Tagger/runtime/lib",
@@ -105,6 +140,9 @@ def audit_deb(package: Path) -> dict[str, object]:
                 inference_worker=worker,
             ),
         )
+        if actual["sidecar"]["loaderSearchPaths"] != ["$ORIGIN/../lib/ALICE/runtime/lib"]:
+            raise ValueError("installed CLI cannot locate the private runtime relative to its binary")
+        smoke_installed_cli(sidecar, extracted / "cli-smoke")
         crypto = {"libcrypto.so.3": {"libssl3", "libssl3t64"}, "libcrypto.so.4": {"libssl4"}}
         for binary in (actual["sidecar"], actual["inferenceWorker"]):
             if not any(soname in binary["needed"] and names.intersection(dependency_names)
@@ -147,6 +185,7 @@ def audit_deb(package: Path) -> dict[str, object]:
         "noticeSha256": actual["noticeSha256"],
         "runtimeSha256": actual["privateRuntime"][0]["sha256"],
         "health": actual["smoke"]["health"],
+        "cli": "ok",
     }
 
 
@@ -156,7 +195,7 @@ def main() -> int:
     arguments = parser.parse_args()
     try:
         result = audit_deb(arguments.deb)
-    except (OSError, subprocess.CalledProcessError, ValueError, json.JSONDecodeError) as error:
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps(result, ensure_ascii=True, indent=2, sort_keys=True))
     return 0

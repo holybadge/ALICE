@@ -145,8 +145,8 @@ jobs:
       - name: Stage externalBin placeholder
         run: |
           mkdir -p apps/desktop/src-tauri/binaries
-          touch apps/desktop/src-tauri/binaries/tagger_local_backend-x86_64-unknown-linux-gnu
-          chmod +x apps/desktop/src-tauri/binaries/tagger_local_backend-x86_64-unknown-linux-gnu
+          touch apps/desktop/src-tauri/binaries/alice-gallery-x86_64-unknown-linux-gnu
+          chmod +x apps/desktop/src-tauri/binaries/alice-gallery-x86_64-unknown-linux-gnu
           touch apps/desktop/src-tauri/binaries/tagger_inference_worker-x86_64-unknown-linux-gnu
           chmod +x apps/desktop/src-tauri/binaries/tagger_inference_worker-x86_64-unknown-linux-gnu
 

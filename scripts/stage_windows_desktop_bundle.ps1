@@ -18,7 +18,7 @@ $tauriRoot = Join-Path $repositoryRoot "apps/desktop/src-tauri"
 if ($TauriDirectory) { $tauriRoot = [System.IO.Path]::GetFullPath($TauriDirectory) }
 $tauriRoot = [System.IO.Path]::GetFullPath($tauriRoot)
 $binariesTarget = Join-Path $tauriRoot "binaries"
-$sidecarTarget = Join-Path $tauriRoot "binaries/tagger_local_backend-x86_64-pc-windows-msvc.exe"
+$sidecarTarget = Join-Path $tauriRoot "binaries/alice-gallery-x86_64-pc-windows-msvc.exe"
 $workerTarget = Join-Path $tauriRoot "binaries/tagger_inference_worker-x86_64-pc-windows-msvc.exe"
 $runtimeTarget = Join-Path $tauriRoot "resources/windows/runtime/lib"
 $runtimeSource = [IO.Path]::GetFullPath((Join-Path $OnnxRuntimeRoot 'lib'))
@@ -33,9 +33,9 @@ foreach ($relative in @('', 'binaries', 'resources', 'resources/windows', 'resou
         throw "Staging directory must not be a reparse point: $candidate"
     }
 }
-$sidecarSource = Join-Path $BuildDirectory "tagger_local_backend.exe"
+$sidecarSource = Join-Path $BuildDirectory "alice-gallery.exe"
 if (-not (Test-Path -LiteralPath $sidecarSource -PathType Leaf)) {
-    $sidecarSource = Join-Path $BuildDirectory "Release/tagger_local_backend.exe"
+    $sidecarSource = Join-Path $BuildDirectory "Release/alice-gallery.exe"
 }
 $workerSource = Join-Path $BuildDirectory "tagger_inference_worker.exe"
 if (-not (Test-Path -LiteralPath $workerSource -PathType Leaf)) {
@@ -140,7 +140,7 @@ $manifestEntries = ($stagedBinaries + @($runtimeFiles | ForEach-Object { Join-Pa
         $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLowerInvariant()
         # Tauri strips the target triple from externalBin when installing it.
         $installedName = if ($_ -eq $sidecarTarget) {
-            'tagger_local_backend.exe'
+            'alice-gallery.exe'
         } elseif ($hasWorker -and $_ -eq $workerTarget) {
             'tagger_inference_worker.exe'
         } else {

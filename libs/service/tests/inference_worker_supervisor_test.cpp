@@ -65,7 +65,7 @@ bool waitUntil(Predicate&& predicate, std::chrono::milliseconds timeout) {
 
 void testExecutableDiscovery(const fs::path& root) {
   const fs::path plainDir = root / "discover-plain";
-  const fs::path backendPlain = plainDir / "tagger_local_backend";
+  const fs::path backendPlain = plainDir / "alice-gallery";
 #ifdef _WIN32
   const fs::path workerPlain = plainDir / "tagger_inference_worker.exe";
 #else
@@ -79,10 +79,10 @@ void testExecutableDiscovery(const fs::path& root) {
 
   const fs::path tripleDir = root / "discover-triple";
 #ifdef _WIN32
-  const fs::path backendTriple = tripleDir / "tagger_local_backend-x86_64-pc-windows-msvc.exe";
+  const fs::path backendTriple = tripleDir / "alice-gallery-x86_64-pc-windows-msvc.exe";
   const fs::path workerTriple = tripleDir / "tagger_inference_worker-x86_64-pc-windows-msvc.exe";
 #else
-  const fs::path backendTriple = tripleDir / "tagger_local_backend-x86_64-unknown-linux-gnu";
+  const fs::path backendTriple = tripleDir / "alice-gallery-x86_64-unknown-linux-gnu";
   const fs::path workerTriple = tripleDir / "tagger_inference_worker-x86_64-unknown-linux-gnu";
 #endif
   writeFile(backendTriple, "backend");
@@ -92,7 +92,7 @@ void testExecutableDiscovery(const fs::path& root) {
           "triple-suffixed sibling inference worker was not discovered");
 
   const fs::path missingDir = root / "discover-missing";
-  const fs::path backendOnly = missingDir / "tagger_local_backend";
+  const fs::path backendOnly = missingDir / "alice-gallery";
   writeFile(backendOnly, "backend");
   require(!tagger::service::discoverInferenceWorkerExecutable(backendOnly).has_value(),
           "missing inference worker should return nullopt");

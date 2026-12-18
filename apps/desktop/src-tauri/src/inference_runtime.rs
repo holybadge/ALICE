@@ -200,7 +200,7 @@ impl RuntimeState {
         #[cfg(target_os = "windows")]
         {
             self.active_directory()
-                .map(|path| path.join("tagger_local_backend.exe"))
+                .map(|path| path.join("alice-gallery.exe"))
                 .unwrap_or_else(|| self.bundled_sidecar.clone())
         }
         #[cfg(not(target_os = "windows"))]
@@ -241,7 +241,7 @@ impl RuntimeState {
             let destination = _destination;
             copy_if_changed(
                 &self.bundled_sidecar,
-                &destination.join("tagger_local_backend.exe"),
+                &destination.join("alice-gallery.exe"),
             )?;
             if let Some(worker_source) = self
                 .bundled_sidecar
@@ -723,13 +723,14 @@ fn copy_if_changed(source: &Path, destination: &Path) -> Result<(), String> {
 fn probe_cuda(_bundled_sidecar: &Path, directory: &Path) -> Result<(), String> {
     let data = tempfile::tempdir().map_err(|error| error.to_string())?;
     #[cfg(target_os = "windows")]
-    let executable = directory.join("tagger_local_backend.exe");
+    let executable = directory.join("alice-gallery.exe");
     #[cfg(not(target_os = "windows"))]
     let executable = _bundled_sidecar.to_path_buf();
     let mut command = std::process::Command::new(executable);
     #[cfg(target_os = "linux")]
     command.env("LD_LIBRARY_PATH", directory);
     command
+        .arg("--stdio")
         .arg("--database")
         .arg(data.path().join("probe.sqlite3"))
         .env("TAGGER_MODEL_ROOT", data.path().join("models"));

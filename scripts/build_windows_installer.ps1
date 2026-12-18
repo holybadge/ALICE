@@ -82,7 +82,7 @@ try {
             -MsvcRuntimeDirectory $MsvcRuntimeDirectory
     }
     $runtimeRoot = Join-Path $payloadRoot 'resources/windows/runtime'
-    $sidecar = Join-Path $payloadRoot 'binaries/tagger_local_backend-x86_64-pc-windows-msvc.exe'
+    $sidecar = Join-Path $payloadRoot 'binaries/alice-gallery-x86_64-pc-windows-msvc.exe'
     $worker = Join-Path $payloadRoot 'binaries/tagger_inference_worker-x86_64-pc-windows-msvc.exe'
     $hasWorker = Test-Path -LiteralPath $worker -PathType Leaf
     foreach ($required in @($sidecar, (Join-Path $runtimeRoot 'manifest.sha256'), (Join-Path $runtimeRoot 'lib/onnxruntime.dll'))) {
@@ -182,7 +182,7 @@ try {
     foreach ($notice in $noticeFiles) {
         $resources[($notice.FullName -replace '\\', '/')] = "notices/$($notice.Name)"
     }
-    $externalBins = @(((Join-Path $payloadRoot 'binaries/tagger_local_backend') -replace '\\', '/'))
+    $externalBins = @(((Join-Path $payloadRoot 'binaries/alice-gallery') -replace '\\', '/'))
     if ($hasWorker) {
         $externalBins += ((Join-Path $payloadRoot 'binaries/tagger_inference_worker') -replace '\\', '/')
     }
@@ -254,7 +254,7 @@ try {
         $auditRoot = Join-Path $runRoot 'application'
         New-Item -ItemType Directory -Path $auditRoot | Out-Null
         Copy-Item -LiteralPath (Join-Path $applicationRoot 'alice-desktop.exe') -Destination $auditRoot
-        Copy-Item -LiteralPath $sidecar -Destination (Join-Path $auditRoot 'tagger_local_backend.exe')
+        Copy-Item -LiteralPath $sidecar -Destination (Join-Path $auditRoot 'alice-gallery.exe')
         if ($hasWorker) {
             Copy-Item -LiteralPath $worker -Destination (Join-Path $auditRoot 'tagger_inference_worker.exe')
         }
@@ -328,7 +328,7 @@ try {
             if ($OnnxRuntimeRoot) {
                 $normalRuntime = Join-Path $tauriRoot 'resources/windows/runtime/lib'
                 $normalManifest = Join-Path $tauriRoot 'resources/windows/runtime/manifest.sha256'
-                $normalSidecar = Join-Path $tauriRoot 'binaries/tagger_local_backend-x86_64-pc-windows-msvc.exe'
+                $normalSidecar = Join-Path $tauriRoot 'binaries/alice-gallery-x86_64-pc-windows-msvc.exe'
                 if ((Test-Path -LiteralPath $normalRuntime -PathType Container) -and
                     (Test-Path -LiteralPath $normalManifest -PathType Leaf) -and
                     (Test-Path -LiteralPath $normalSidecar -PathType Leaf)) {
@@ -347,7 +347,7 @@ try {
                     }
                     $normalFiles | Copy-Item -Destination $applicationRoot -Force
                     Copy-Item -LiteralPath $normalManifest -Destination $applicationRoot -Force
-                    Copy-Item -LiteralPath $normalSidecar -Destination (Join-Path $applicationRoot 'tagger_local_backend.exe') -Force
+                    Copy-Item -LiteralPath $normalSidecar -Destination (Join-Path $applicationRoot 'alice-gallery.exe') -Force
                     $normalWorker = Join-Path $tauriRoot 'binaries/tagger_inference_worker-x86_64-pc-windows-msvc.exe'
                     if (Test-Path -LiteralPath $normalWorker -PathType Leaf) {
                         Copy-Item -LiteralPath $normalWorker -Destination (Join-Path $applicationRoot 'tagger_inference_worker.exe') -Force

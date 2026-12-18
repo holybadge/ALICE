@@ -82,12 +82,12 @@ Useful options:
 - `-MsvcRuntimeDirectory <dir>` — Explicit `Microsoft.VC*.CRT` directory override (pair with `-OnnxRuntimeRoot`)
 - `npm run package -- --stage-only` — Run `scripts/stage_windows_desktop_bundle.ps1` only
 
-Installers and audit artifacts are written to `.ci/windows-installers/<run-id>/` (with raw Tauri bundles in `apps/desktop/src-tauri/target/release/bundle/`).
+Installers and audit artifacts are written to `.ci/windows-installers/<run-id>/` (with raw Tauri bundles in `apps/desktop/src-tauri/target/release/bundle/`). The installer does not add the CLI to `PATH`. Run `.\alice-gallery.exe --help` from the ALICE installation directory, or invoke the executable by absolute path.
 
 ### Automated Packaging Audits
 
 `build_windows_installer.ps1` enforces:
-1. `/MT` static linkage on `tagger_local_backend.exe` and `tagger_inference_worker.exe`, plus the 4 official x64 app-local MSVC Release CRT DLLs (`msvcp140.dll`, `msvcp140_1.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`) and 5 dynamic FFmpeg DLLs.
+1. `/MT` static linkage on `alice-gallery.exe` and `tagger_inference_worker.exe`, plus the 4 official x64 app-local MSVC Release CRT DLLs (`msvcp140.dll`, `msvcp140_1.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`) and 5 dynamic FFmpeg DLLs.
 2. Clean Windows ML + DirectML runtime closure with generated `resources/windows/runtime/manifest.sha256`.
 3. Project notices (`LICENSE`, `NOTICE`, `WINDOWS-ML-EXCEPTION.txt`) and all 18 files in `notices/` (including `microsoft-components.txt`).
 4. Absence of symlinks or directory junctions across source and staging trees.
@@ -103,7 +103,7 @@ python scripts/check_windows_terms.py $unpacked --unpacked-online
 
 Official builds ship unsigned by default and publish `SHA256SUMS.txt` for download integrity verification. When integrating Authenticode code signing (hardware/CA certificate via `signtool` or Microsoft Artifact Signing), follow this signing order so manifest digests remain consistent:
 
-1. Build Release `alice-desktop.exe`, `tagger_local_backend.exe`, and `tagger_inference_worker.exe`.
+1. Build Release `alice-desktop.exe`, `alice-gallery.exe`, and `tagger_inference_worker.exe`.
 2. Sign ALICE-authored executables in isolated release staging (leaving Microsoft-signed third-party DLLs untouched) with SHA-256 and a trusted RFC 3161 timestamp server.
 3. Regenerate `manifest.sha256` from the signed sidecar executables before running bundle audits.
 4. Configure Tauri `certificateThumbprint` or `signCommand` to sign the desktop binary, NSIS installer, and uninstaller, then generate final `SHA256SUMS.txt`.

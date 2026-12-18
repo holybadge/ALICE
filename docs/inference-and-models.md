@@ -27,7 +27,7 @@ MODEL_ROOT/
 
 - **Repository Import (`models.install` v2 / `--model-repository`)**: Accepts an absolute, regular, non-symlink directory containing top-level `model.onnx` and `selected_tags.csv`. The C++ installer rejects Git LFS pointer files and symlinks, validates the CSV schema, stages files inside an undiscoverable `MODEL_ROOT/.staging-*` directory, computes SHA-256 digests, writes a strict schema v1 `manifest.json`, re-verifies hashes and tag counts, and atomically renames the package into place. When `semanticModel` and `sourceArtifact` share identical bytes, both roles map to a single `model.onnx`. After install, the backend hot-reloads `ModelRegistry` and notifies any active `tagger_inference_worker` via `reload-models`.
 - **Standalone Packaging**: `scripts/prepare_model_package.py` prepares distributable strict packages, and `tagger_model_package_install` installs either repository directories or prepared `manifest.json` packages from the command line.
-- **Startup Isolation**: `tagger_local_backend` isolates any corrupted or duplicate `(modelId, revision)` packages at startup, reporting `status: "degraded"` and controlled `modelDiagnostics` codes in `health` while keeping valid packages and gallery features operational.
+- **Startup Isolation**: `alice-gallery` isolates any corrupted or duplicate `(modelId, revision)` packages at startup, reporting `status: "degraded"` and controlled `modelDiagnostics` codes in `health` while keeping valid packages and gallery features operational.
 
 ## Semantic Embedding Pipeline
 

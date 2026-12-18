@@ -16,7 +16,7 @@ flowchart LR
         Tauri -->|stdin/stdout IPC & UUID resolve| Viewer
     end
 
-    subgraph Backend["Local C++20 Sidecar (tagger_local_backend)"]
+    subgraph Backend["Local C++20 Sidecar (alice-gallery)"]
         RPC["NDJSON RPC Transport"]
         Service["LocalService Facade"]
         Catalog["Catalog & SQLite (WAL)"]
@@ -35,7 +35,7 @@ flowchart LR
     end
 
     Tauri <-->|Private stdin/stdout NDJSON| RPC
-    CLI["tagger_local_backend --cli"] --> Service
+    CLI["alice-gallery"] --> Service
     Supervisor -->|On-demand spawn & idle exit| InfWorker
     Catalog --> DB[("catalog.sqlite3")]
     InfWorker --> DB
@@ -48,14 +48,14 @@ flowchart LR
 2. **Native Image Viewer (`apps/desktop/src-tauri/src/native_viewer/`)**: Independent Rust process rendered with `wgpu` + `egui` + `winit`. Each initial open spawns an isolated viewer instance with its own `viewerId`, pagination session, directional raw-byte prefetcher (bounded at 96 MiB total / 48 MiB per file), and GPU tiled mipmap renderer (up to 4096 px tiles with linear-light mipmaps and trilinear downsampling).
 3. **Local Backend Sidecar (`apps/local-backend/`)**: C++20 process communicating exclusively over private `stdin`/`stdout` NDJSON frames (logs go to `stderr`). It owns SQLite WAL access, typed background job workers (`directories.scan`, `thumbnails.create`, `duplicates.detect`, `models.install`), and the `InferenceWorkerSupervisor`.
 4. **Isolated Inference Worker (`apps/inference-worker/`)**: Separate C++20 executable (`tagger_inference_worker`) spawned on demand by `InferenceWorkerSupervisor` whenever tagger or semantic-embedding jobs are queued. It processes jobs over a dedicated SQLite WAL connection, forwards `job.updated` frames to the parent, and exits automatically after an idle timeout (default 30 seconds, configurable via `TAGGER_INFERENCE_WORKER_IDLE_MS`) to release GPU VRAM. Setting `TAGGER_INPROCESS_INFERENCE_WORKER=1` runs the worker in-process for diagnostics.
-5. **One-Shot Local CLI (`tagger_local_backend --cli`)**: Reuses `LocalService` directly in-process against the SQLite database for script and local agent automation.
+5. **One-Shot Local CLI (`alice-gallery`)**: Reuses `LocalService` directly in-process against the SQLite database for script and local agent automation.
 
 ## Repository Layout
 
 | Path | Responsibility |
 | --- | --- |
 | `apps/desktop/` | React/TypeScript frontend (`src/`), Tauri 2 host and native viewer (`src-tauri/src/`), static assets (`public/`) |
-| `apps/local-backend/` | `tagger_local_backend` sidecar entry point and `--cli` runner |
+| `apps/local-backend/` | `alice-gallery` sidecar and CLI runner |
 | `apps/inference-worker/` | `tagger_inference_worker` isolated inference subprocess |
 | `libs/core/` | Shared primitives, RFC 9562 UUIDv7 generation/validation, hashing, filesystem helpers |
 | `libs/catalog/` | SQLite `CatalogDatabase`, embedded schema migrations (`v1`..`v8`), repositories, query builder, SIMD semantic cache |
@@ -67,14 +67,22 @@ flowchart LR
 | `tests/` | C++ integration tests (`CMakeLists.txt`), Python `unittest` suites, PowerShell packaging/terms checks, and regression fixtures |
 | `docs/` | Developer documentation and SQLite schema files (`schema-v1.sql`..`schema-v8.sql`) |
 
-## Naming Compatibility
+## Executable Naming and Upgrade Compatibility
 
 The user-facing product name is **ALICE**. Internal identifiers are preserved for upgrade and configuration compatibility across releases:
 
-- C++ namespace `tagger::` and executables `tagger_local_backend`, `tagger_inference_worker`, `tagger_model_*`
+- C++ namespace `tagger::` and internal executables `tagger_inference_worker`, `tagger_model_*`
 - Environment variables prefixed with `TAGGER_*`
 - Tauri application identifier `io.github.tagger.desktop` and custom protocol `tagger-asset://`
 - Exchange archive extension `.taggerpack`
+
+### Local CLI and Desktop Sidecar
+
+The public command is `alice-gallery` (`alice-gallery.exe` on Windows), not `alice`, to avoid colliding with existing tools. A bare invocation prints text help. CLI commands use `alice-gallery --database /absolute/path/catalog.sqlite3 <command> [options]`; Tauri launches the sidecar by absolute path with `--stdio`. Mode selection never depends on stdin being a TTY or on the filename.
+
+- If a script invokes `tagger_local_backend --cli`, switch it to `alice-gallery` and drop `--cli`. The new binary still accepts the old delimiter during migration, but installers do not provide an executable with the old name. Integrations that used implicit NDJSON must add `--stdio`.
+- The rename does not change the catalog format or location, model storage, app identifier, or NDJSON framing. The inference worker keeps its internal name and is discovered next to the renamed sidecar.
+- DEB installs the command in `/usr/bin`. On Windows invoke the executable from the application directory; Flatpak usage is sandboxed (see [Linux build guide](build-linux.md)).
 
 ## Data Directory Structure
 

@@ -5,14 +5,16 @@
 
 #include <json/json.h>
 
+#include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
-#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -46,6 +48,8 @@ std::string writeCompactJson(const Json::Value& value) {
 Json::Value parseJsonStrict(std::string_view text, std::string_view role) {
   Json::CharReaderBuilder builder;
   builder["collectComments"] = false;
+  builder["allowComments"] = false;
+  builder["allowTrailingCommas"] = false;
   builder["rejectDupKeys"] = true;
   builder["failIfExtra"] = true;
   std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
@@ -59,20 +63,14 @@ Json::Value parseJsonStrict(std::string_view text, std::string_view role) {
 }
 
 std::uint64_t parseUnsignedFlag(std::string_view value, std::string_view flag) {
-  std::size_t consumed = 0;
-  const std::string raw(value);
-  unsigned long long parsed = 0;
-  try {
-    parsed = std::stoull(raw, &consumed, 10);
-  } catch (const std::exception&) {
+  std::uint64_t parsed = 0;
+  const auto end = value.data() + value.size();
+  const auto [ptr, error] = std::from_chars(value.data(), end, parsed);
+  if (error != std::errc{} || ptr != end) {
     throw CliUsageError("invalid_argument",
                         std::string(flag) + " must be a non-negative integer");
   }
-  if (consumed != raw.size()) {
-    throw CliUsageError("invalid_argument",
-                        std::string(flag) + " must be a non-negative integer");
-  }
-  return static_cast<std::uint64_t>(parsed);
+  return parsed;
 }
 
 double parseDoubleFlag(std::string_view value, std::string_view flag) {
@@ -113,58 +111,88 @@ const std::string& requireNextArg(const std::vector<std::string>& args,
   return args[++index];
 }
 
+constexpr std::string_view kDestructiveRpcMethods[] = {
+    "images.deleteOriginals",
+    "images.removeFromIndex",
+    "collections.delete",
+    "embeddings.deleteModel",
+    "savedQueries.delete",
+};
+constexpr std::string_view kCliUsage =
+    "alice-gallery --database /absolute/path/catalog.sqlite3 "
+    "[--model-repository /absolute/path/repository] <command> [options]";
+constexpr std::string_view kCliCommands[] = {
+    "help (versioned JSON, no database required)",
+    "health",
+    "collections list [--json-lines]",
+    "models list [--json-lines]",
+    "tags search <query> [--limit N] [--json-lines]",
+    "images query [--collection ID] [--filename TEXT [--match substring|prefix|exact]] "
+      "[--text QUERY] [--favorite true|false] [--min-rating N] [--max-rating N] "
+      "[--has-note true|false] [--has-generation-metadata true|false] [--generator NAME] "
+      "[--tag-all ID]... [--tag-any ID]... [--tag-none ID]... "
+      "[--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] "
+      "[--cursor TOKEN] [--limit N] [--json-lines]",
+    "images tags <image-id>",
+    "embeddings models [--json-lines]",
+    "embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]",
+    "embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] "
+      "[--like IMAGE_ID]... [--dislike IMAGE_ID]... "
+      "[--negative-weight W] [--vector JSON_ARRAY] [--collection ID] [--tag-all ID]... "
+      "[--orientation landscape|portrait|square] [--min-score S] [--include-seeds] "
+      "[--limit N] [--json-lines]",
+    "embeddings clusters --model ID --revision REV [--collection ID] "
+      "[--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]",
+    "embeddings index --model ID --revision REV [--collection ID] "
+      "[--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu] "
+      "[--wait [--poll-ms N] [--timeout-sec N]]",
+    "jobs list [--status STATUS] [--limit N] [--json-lines]",
+    "jobs wait <job-id> [--poll-ms N] [--timeout-sec N]",
+    "catalog relink --from OLD_PREFIX --to NEW_PREFIX [--apply] [--no-verify] [--sample-limit N]",
+    "rpc <method> [--params JSON | --params-file PATH] [--confirm-destructive]",
+};
+constexpr std::string_view kCliNotes[] = {
+    "Startup paths must be absolute. --model-repository imports a model repository.",
+    "--json-lines writes one array entry per line without envelope or pagination metadata; "
+    "errors still use a JSON envelope.",
+    "Use the JSON envelope's nextCursor with images query --cursor to continue a page.",
+    "Image sort fields: importedAt (default, desc), modifiedAt, filename, width, height, "
+    "fileSize, hue, lightness, random.",
+    "catalog relink previews by default. --apply writes changes; --no-verify skips disk checks.",
+    "embeddings index queues work but does not wake the desktop worker. Start or wake "
+    "a backend on the same catalog to process the queue; --wait only polls job status.",
+    "Waiting defaults: --poll-ms 200 (1-60000), --timeout-sec 600 (0-86400).",
+    "rpc catalog.relinkPrefix also needs --confirm-destructive when dryRun is false.",
+    "Exit codes: 0 success, 1 runtime/job failure or not found, 2 usage/validation error. "
+    "Startup failures are written to stderr and exit 2.",
+};
+
 bool isDestructiveRpcMethod(std::string_view method) {
-  static const std::set<std::string_view> kDestructive = {
-      "images.deleteOriginals",
-      "images.removeFromIndex",
-      "collections.delete",
-      "embeddings.deleteModel",
-  };
-  return kDestructive.contains(method);
+  return std::find(std::begin(kDestructiveRpcMethods),
+                   std::end(kDestructiveRpcMethods), method) !=
+         std::end(kDestructiveRpcMethods);
+}
+
+void requireDestructiveConfirmation(std::string_view method, bool confirmed) {
+  if (!confirmed) {
+    throw CliUsageError(
+        "destructive_confirmation_required",
+        "method '" + std::string(method) +
+            "' is destructive and requires explicit --confirm-destructive");
+  }
 }
 
 Json::Value helpResultJson() {
   Json::Value root(Json::objectValue);
-  root["usage"] =
-      "tagger_local_backend --database /abs/path/catalog.sqlite3 --cli <command> [options]";
+  root["usage"] = std::string(kCliUsage);
   Json::Value commands(Json::arrayValue);
-  commands.append("health");
-  commands.append("collections list");
-  commands.append("models list");
-  commands.append("tags search <query> [--limit N] [--json-lines]");
-  commands.append(
-      "images query [--collection ID] [--filename TEXT] [--match substring|prefix|exact] "
-      "[--text QUERY] [--favorite true|false] [--min-rating N] [--max-rating N] "
-      "[--has-note true|false] [--tag-all ID]... [--tag-any ID]... [--tag-none ID]... "
-      "[--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] "
-      "[--cursor TOKEN] [--limit N] [--json-lines]");
-  commands.append("images tags <image-id>");
-  commands.append("embeddings models");
-  commands.append(
-      "embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]");
-  commands.append(
-      "embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] "
-      "[--like IMAGE_ID]... [--dislike IMAGE_ID]... "
-      "[--negative-weight W] [--vector JSON_ARRAY] [--collection ID] [--tag-all ID]... "
-      "[--orientation landscape|portrait|square] [--min-score S] [--include-seeds] "
-      "[--limit N] [--json-lines]");
-  commands.append(
-      "embeddings clusters --model ID --revision REV [--collection ID] "
-      "[--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]");
-  commands.append(
-      "embeddings index --model ID --revision REV [--collection ID] "
-      "[--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu] "
-      "[--wait] [--poll-ms N] [--timeout-sec N]");
-  commands.append("jobs list [--status STATUS] [--limit N] [--json-lines]");
-  commands.append("jobs wait <job-id> [--poll-ms N] [--timeout-sec N]");
-  commands.append(
-      "rpc <method> [--params JSON | --params-file PATH] [--confirm-destructive]");
+  for (const auto command : kCliCommands) commands.append(std::string(command));
   root["commands"] = std::move(commands);
+  Json::Value notes(Json::arrayValue);
+  for (const auto note : kCliNotes) notes.append(std::string(note));
+  root["notes"] = std::move(notes);
   Json::Value destructive(Json::arrayValue);
-  destructive.append("images.deleteOriginals");
-  destructive.append("images.removeFromIndex");
-  destructive.append("collections.delete");
-  destructive.append("embeddings.deleteModel");
+  for (const auto method : kDestructiveRpcMethods) destructive.append(std::string(method));
   root["destructiveMethodsRequiringConfirmation"] = std::move(destructive);
   return root;
 }
@@ -203,15 +231,18 @@ void emitError(std::string_view command, std::string_view code,
   std::cout << writeCompactJson(envelope) << '\n' << std::flush;
 }
 
-int waitForJob(service::LocalService& service, const std::string& commandName,
-               const std::string& jobId, std::uint64_t pollMs,
-               std::uint64_t timeoutSec) {
+void validateJobWaitOptions(std::uint64_t pollMs, std::uint64_t timeoutSec) {
   if (pollMs == 0 || pollMs > 60000) {
     throw CliUsageError("invalid_argument", "--poll-ms must be within [1, 60000]");
   }
   if (timeoutSec > 86400) {
     throw CliUsageError("invalid_argument", "--timeout-sec must be <= 86400");
   }
+}
+
+int waitForJob(service::LocalService& service, const std::string& commandName,
+               const std::string& jobId, std::uint64_t pollMs,
+               std::uint64_t timeoutSec) {
   const auto deadline =
       std::chrono::steady_clock::now() + std::chrono::seconds(timeoutSec);
   Json::Value req(Json::objectValue);
@@ -242,14 +273,33 @@ int waitForJob(service::LocalService& service, const std::string& commandName,
 
 }  // namespace
 
+void printBackendHelp() {
+  std::cout << "ALICE local catalog CLI and desktop sidecar\n\nUsage:\n  " << kCliUsage
+            << "\n  alice-gallery help     (versioned JSON help)"
+            << "\n  alice-gallery [--help] (text help, also -h)"
+            << "\n\nFor desktop integrations only (NDJSON over stdin/stdout):\n"
+            << "  alice-gallery --stdio --database /absolute/path/catalog.sqlite3 "
+               "[--model-repository /absolute/path/repository]\n\nCommands:\n";
+  for (const auto command : kCliCommands) std::cout << "  " << command << '\n';
+  std::cout << "\nCommands write versioned JSON to stdout.\n";
+  for (const auto note : kCliNotes) std::cout << "  " << note << '\n';
+  std::cout << "\nRPC methods requiring --confirm-destructive:\n";
+  for (const auto method : kDestructiveRpcMethods) std::cout << "  " << method << '\n';
+}
+
+bool tryRunAgentCliHelp(const std::vector<std::string>& args) {
+  if (!args.empty() && args[0] != "help" && args[0] != "--help" && args[0] != "-h") {
+    return false;
+  }
+  emitSuccess("help", helpResultJson(), false, nullptr);
+  return true;
+}
+
 int runAgentCli(service::LocalService& service,
                 const std::vector<std::string>& args) {
   std::string commandName;
   try {
-    if (args.empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
-      emitSuccess("help", helpResultJson(), false, nullptr);
-      return 0;
-    }
+    if (tryRunAgentCliHelp(args)) return 0;
 
     const std::string& group = args[0];
     if (group == "health") {
@@ -355,7 +405,7 @@ int runAgentCli(service::LocalService& service,
         Json::Value tagNone(Json::arrayValue);
         std::optional<std::string> filenameText;
         std::optional<std::string> cursorToken;
-        std::string filenameMatch = "substring";
+        std::optional<std::string> filenameMatch;
         std::string sortField = "importedAt";
         std::string sortDirection = "desc";
         std::uint64_t limit = 50;
@@ -408,9 +458,12 @@ int runAgentCli(service::LocalService& service,
             throw CliUsageError("invalid_argument", "unknown option: " + flag);
           }
         }
+        if (filenameMatch && !filenameText) {
+          throw CliUsageError("invalid_argument", "--match requires --filename");
+        }
         if (filenameText) {
           Json::Value fn(Json::objectValue);
-          fn["match"] = filenameMatch;
+          fn["match"] = filenameMatch.value_or("substring");
           fn["value"] = *filenameText;
           fn["extensions"] = Json::Value(Json::arrayValue);
           query["filename"] = std::move(fn);
@@ -649,8 +702,8 @@ int runAgentCli(service::LocalService& service,
         std::optional<std::uint64_t> batchSize;
         std::optional<std::string> backend;
         bool wait = false;
-        std::uint64_t pollMs = 200;
-        std::uint64_t timeoutSec = 600;
+        std::optional<std::uint64_t> waitPollMs;
+        std::optional<std::uint64_t> waitTimeoutSec;
         for (std::size_t i = 2; i < args.size(); ++i) {
           const std::string& flag = args[i];
           if (flag == "--model") {
@@ -666,9 +719,9 @@ int runAgentCli(service::LocalService& service,
           } else if (flag == "--wait") {
             wait = true;
           } else if (flag == "--poll-ms") {
-            pollMs = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+            waitPollMs = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
           } else if (flag == "--timeout-sec") {
-            timeoutSec = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+            waitTimeoutSec = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
           } else {
             throw CliUsageError("invalid_argument", "unknown option: " + flag);
           }
@@ -677,6 +730,13 @@ int runAgentCli(service::LocalService& service,
           throw CliUsageError("missing_argument",
                               "embeddings index requires --model and --revision");
         }
+        if (!wait && (waitPollMs || waitTimeoutSec)) {
+          throw CliUsageError("invalid_argument", "--poll-ms and --timeout-sec require --wait");
+        }
+        const auto pollMs = waitPollMs.value_or(200);
+        const auto timeoutSec = waitTimeoutSec.value_or(600);
+        if (wait) validateJobWaitOptions(pollMs, timeoutSec);
+
         Json::Value req(Json::objectValue);
         req["schemaVersion"] = 1;
         req["modelId"] = modelId;
@@ -724,6 +784,7 @@ int runAgentCli(service::LocalService& service,
             throw CliUsageError("invalid_argument", "unknown option: " + flag);
           }
         }
+        validateJobWaitOptions(pollMs, timeoutSec);
         return waitForJob(service, commandName, jobId, pollMs, timeoutSec);
       }
       if (args[1] != "list") {
@@ -813,41 +874,47 @@ int runAgentCli(service::LocalService& service,
       }
       const std::string& method = args[1];
       std::optional<std::string> rawParams;
+      std::optional<std::string> paramsFile;
       bool confirmDestructive = false;
       for (std::size_t i = 2; i < args.size(); ++i) {
         const std::string& flag = args[i];
-        if (flag == "--params") {
-          rawParams = requireNextArg(args, i, flag);
-        } else if (flag == "--params-file") {
-          const std::string& filePath = requireNextArg(args, i, flag);
-          const auto native = core::pathFromPortableUtf8(filePath);
-          std::ifstream input(core::pathForFilesystem(native), std::ios::binary);
-          if (!input) {
-            throw CliUsageError("invalid_argument",
-                                "failed to open params file: " + filePath);
+        if (flag == "--params" || flag == "--params-file") {
+          if (rawParams || paramsFile) {
+            throw CliUsageError("invalid_argument", "use only one of --params or --params-file");
           }
-          std::ostringstream buffer;
-          buffer << input.rdbuf();
-          rawParams = buffer.str();
+          const auto& value = requireNextArg(args, i, flag);
+          if (flag == "--params") rawParams = value;
+          else paramsFile = value;
         } else if (flag == "--confirm-destructive") {
           confirmDestructive = true;
         } else {
           throw CliUsageError("invalid_argument", "unknown option: " + flag);
         }
       }
-      if (isDestructiveRpcMethod(method) && !confirmDestructive) {
-        throw CliUsageError(
-            "destructive_confirmation_required",
-            "method '" + method +
-                "' is destructive and requires explicit --confirm-destructive");
+      if (isDestructiveRpcMethod(method)) {
+        requireDestructiveConfirmation(method, confirmDestructive);
+      }
+      if (paramsFile) {
+        const auto native = core::pathFromPortableUtf8(*paramsFile);
+        std::ifstream input(core::pathForFilesystem(native), std::ios::binary);
+        if (!input) {
+          throw CliUsageError("invalid_argument", "failed to open params file: " + *paramsFile);
+        }
+        std::ostringstream buffer;
+        buffer << input.rdbuf();
+        rawParams = buffer.str();
       }
 
       Json::Value params(Json::objectValue);
       if (rawParams) {
-        params = parseJsonStrict(*rawParams, "--params");
+        params = parseJsonStrict(*rawParams, paramsFile ? "--params-file" : "--params");
         if (!params.isObject()) {
           throw CliUsageError("invalid_argument", "rpc params must be a JSON object");
         }
+      }
+      if (method == "catalog.relinkPrefix" && params.isMember("dryRun") &&
+          params["dryRun"].isBool() && !params["dryRun"].asBool()) {
+        requireDestructiveConfirmation(method, confirmDestructive);
       }
       Json::Value frame(Json::objectValue);
       frame["v"] = transport::kNdjsonRpcVersion;

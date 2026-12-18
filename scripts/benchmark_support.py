@@ -120,7 +120,7 @@ class LocalBackendBenchmark:
         environment: dict[str, str],
     ) -> None:
         self._process = subprocess.Popen(
-            [str(backend), "--database", str(database)],
+            [str(backend), "--stdio", "--database", str(database)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

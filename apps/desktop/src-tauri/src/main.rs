@@ -637,8 +637,7 @@ mod tests {
 
     #[test]
     fn backend_startup_failure_preserves_stderr_for_current_and_later_requests() {
-        let diagnostic =
-            "tagger local backend startup failed: catalog migration checksum does not match";
+        let diagnostic = "alice-gallery: catalog migration checksum does not match";
         let (backend, events) = failing_backend(Some(diagnostic));
         let first_error = backend.request("health", Map::new()).unwrap_err();
         assert!(first_error.contains(diagnostic), "{first_error}");

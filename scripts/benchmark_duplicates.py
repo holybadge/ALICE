@@ -37,7 +37,7 @@ FINGERPRINT_COLUMNS = (
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--database", type=Path, required=True)
-    parser.add_argument("--backend", type=Path, default=Path("build/tagger_local_backend"))
+    parser.add_argument("--backend", type=Path, default=Path("build/alice-gallery"))
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--count", type=int, default=3565)
     selection.add_argument("--all", action="store_true")

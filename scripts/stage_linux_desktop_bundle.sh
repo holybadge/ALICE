@@ -12,7 +12,7 @@ if [[ -z "${ort_root}" ]]; then
   fi
 fi
 tauri_root="${repo_root}/apps/desktop/src-tauri"
-sidecar_target="${tauri_root}/binaries/tagger_local_backend-x86_64-unknown-linux-gnu"
+sidecar_target="${tauri_root}/binaries/alice-gallery-x86_64-unknown-linux-gnu"
 worker_target="${tauri_root}/binaries/tagger_inference_worker-x86_64-unknown-linux-gnu"
 runtime_target="${tauri_root}/resources/linux/runtime/lib"
 
@@ -38,12 +38,14 @@ cmake -S "${repo_root}" -B "${build_dir}" \
   -DONNXRUNTIME_INCLUDE_DIRS:PATH="${ort_root}/include" \
   -DONNXRUNTIME_LIB_DIR:PATH="${ort_root}/lib" \
   -DONNXRUNTIME_LIBRARY:FILEPATH="${ort_root}/lib/libonnxruntime.so.1"
-cmake --build "${build_dir}" --target tagger_local_backend tagger_inference_worker
+cmake --build "${build_dir}" --target alice-gallery tagger_inference_worker
 
 mkdir -p "$(dirname "${sidecar_target}")" "${runtime_target}"
-install -m 0755 "${build_dir}/tagger_local_backend" "${sidecar_target}"
+install -m 0755 "${build_dir}/alice-gallery" "${sidecar_target}"
 strip --strip-unneeded "${sidecar_target}"
-patchelf --remove-rpath "${sidecar_target}"
+# The installed CLI also loads the bundled CPU runtime without Tauri's
+# LD_LIBRARY_PATH. DEB and Flatpak both install this relative layout.
+patchelf --set-rpath '$ORIGIN/../lib/ALICE/runtime/lib' "${sidecar_target}"
 install -m 0755 "${build_dir}/tagger_inference_worker" "${worker_target}"
 strip --strip-unneeded "${worker_target}"
 patchelf --remove-rpath "${worker_target}"

@@ -230,7 +230,7 @@ int main() { int value = 0; return std::span<int>(&value, 1).front(); }'
     if ($ConfigureOnly) { Write-Host "Configuration passed. Logs: $logRoot"; return }
     $targets = @('tagger_image_decoder_tests', 'tagger_source_pixel_format_tests', 'tagger_local_service_tests', 'tagger_catalog_database_tests',
         'tagger_model_install_tests', 'tagger_model_install_worker_tests', 'tagger_inference_worker_supervisor_tests',
-        'tagger_local_backend', 'tagger_inference_worker')
+        'alice-gallery', 'tagger_inference_worker')
     $buildArguments = @('--build', $BuildDirectory, '--target') + $targets
     if ($Parallel -gt 0) { $buildArguments += @('--parallel', "$Parallel") }
     Invoke-Logged 'build' $cmake $buildArguments
@@ -243,7 +243,7 @@ int main() { int value = 0; return std::span<int>(&value, 1).front(); }'
     "MSVC /MT audit passed: $($projectCommands.Count) project commands." | Tee-Object -FilePath (Join-Path $logRoot 'runtime-audit.log') | Out-Host
     # Child PowerShell isolates helper environment changes and propagates errors.
     $pwsh = Join-Path $PSHOME 'pwsh.exe'
-    Invoke-Logged 'sidecar-smoke' $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'test_windows_sidecar.ps1'), '-Sidecar', (Join-Path $BuildDirectory 'tagger_local_backend.exe'), '-OnnxRuntimeRoot', $OnnxRuntimeRoot)
+    Invoke-Logged 'sidecar-smoke' $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'test_windows_sidecar.ps1'), '-Sidecar', (Join-Path $BuildDirectory 'alice-gallery.exe'), '-OnnxRuntimeRoot', $OnnxRuntimeRoot)
     Invoke-Logged 'stage' $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'stage_windows_desktop_bundle.ps1'), '-BuildDirectory', $BuildDirectory, '-OnnxRuntimeRoot', $OnnxRuntimeRoot)
     Write-Host "Windows C++ build, tests, /MT audit, smoke and staging passed. Logs: $logRoot"
     Write-Host 'Next: build/run the desktop client using docs/build-windows.md.'
