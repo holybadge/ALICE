@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.tagger.desktop</id>
+  <name>ALICE</name>
+  <summary>Local-first zero-copy smart image gallery with offline AI tagging and semantic search</summary>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.holybadge">
+    <name>ALICE Contributors</name>
+  </developer>
+  <description>
+    <p>
+      ALICE is a local-first desktop image gallery that indexes your local folders in place
+      without copying or locking original files.
+    </p>
+    <ul>
+      <li>Multi-dimensional filtering by tags, OKLab dominant colors, ratings, favorites, notes, and AIGC generation metadata (ComfyUI, A1111/Forge, NovelAI)</li>
+      <li>Optional offline ONNX auto-tagging (WD EVA02 / PixAI Tagger) and semantic text/image search (SigLIP / CLIP) in an isolated inference worker</li>
+      <li>Hardware-accelerated native image viewer with animation playback, quick triage, and artist reference tools</li>
+      <li>Exact SHA-256 and visual duplicate review, smart collections, LoRA .txt sidecars, and .alicebackup snapshots</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.tagger.desktop.desktop</launchable>
+  <url type="homepage">https://github.com/holybadge/ALICE</url>
+  <url type="bugtracker">https://github.com/holybadge/ALICE/issues</url>
+  <url type="help">https://holybadge.github.io/ALICE/</url>
+  <content_rating type="oars-1.1" />
+  <provides>
+    <binary>alice-desktop</binary>
+  </provides>
+  <releases>
+    <release version="0.2.1" date="2026-12-18">
+      <description>
+        <p>Local-first smart gallery baseline with offline ONNX tagging, semantic search, AIGC metadata parsing, and native wgpu viewer.</p>
+      </description>
+    </release>
+  </releases>
+</component>

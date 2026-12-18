@@ -37,6 +37,8 @@ cmake-build-*/
 *.deb
 *.rpm
 *.AppImage
+*.flatpak
+packaging/flatpak/.flatpak-staging/
 coverage/
 .coverage
 htmlcov/

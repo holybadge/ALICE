@@ -64,4 +64,12 @@ export const modelEnglish = {
   "打标模型导入任务已创建；完成后将自动加载模型。": "Import queued. The tagging model will load automatically.",
   "所选推理后端当前不可用或模型不支持，请改用自动策略。": "The selected backend is unavailable or incompatible with this model. Switch to Auto.",
   "已创建 {0} 张图片的本地推理任务。": "Queued {0} images for local inference.",
+  "已下载并校验 {0}，正在导入…": "Downloaded and verified {0}. Importing…",
+  "已下载并校验 {0}：{1}": "Downloaded and verified {0}: {1}",
+  "已下载并导入 {0}。": "Downloaded and imported {0}.",
+  "已取消模型下载。": "Model download canceled.",
+  "正在校验 ({0}/{1}) {2}…": "Verifying ({0}/{1}) {2}…",
+  "正在下载 ({0}/{1}) {2} · {3}": "Downloading ({0}/{1}) {2} · {3}",
+  "正在连接镜像源并准备下载…": "Connecting to mirror and preparing download…",
+  "已下载并导入 {0}，{1}。请在下方构建索引。": "Downloaded and imported {0} ({1}). Build the index below.",
 };

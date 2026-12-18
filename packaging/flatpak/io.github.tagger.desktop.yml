@@ -1,0 +1,35 @@
+id: io.github.tagger.desktop
+runtime: org.gnome.Platform
+runtime-version: "47"
+sdk: org.gnome.Sdk
+command: alice-desktop
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # Optional explicit network actions only (manual update check & user-triggered model downloads).
+  - --share=network
+  # In-place indexing of user image folders without copying originals into a managed vault.
+  - --filesystem=xdg-pictures:rw
+  - --filesystem=xdg-download:ro
+  - --talk-name=org.freedesktop.FileManager1
+
+modules:
+  - name: alice-desktop-bundle
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 alice-desktop /app/bin/alice-desktop
+      - install -Dm755 tagger_local_backend /app/bin/tagger_local_backend
+      - install -Dm755 tagger_inference_worker /app/bin/tagger_inference_worker
+      - mkdir -p /app/lib/ALICE/runtime/lib /app/lib/ALICE/runtime/notices
+      - cp -a runtime/lib/. /app/lib/ALICE/runtime/lib/
+      - cp -a runtime/notices/. /app/lib/ALICE/runtime/notices/
+      - install -Dm644 io.github.tagger.desktop.desktop /app/share/applications/io.github.tagger.desktop.desktop
+      - install -Dm644 io.github.tagger.desktop.metainfo.xml /app/share/metainfo/io.github.tagger.desktop.metainfo.xml
+      - install -Dm644 icon-128.png /app/share/icons/hicolor/128x128/apps/io.github.tagger.desktop.png
+      - install -Dm644 icon-32.png /app/share/icons/hicolor/32x32/apps/io.github.tagger.desktop.png
+    sources:
+      - type: dir
+        path: .flatpak-staging
