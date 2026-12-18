@@ -167,6 +167,7 @@ enum ViewerEvent {
         generation: u64,
         image_id: String,
         frame: gpu::Frame,
+        animation: Vec<(gpu::Frame, std::time::Duration)>,
         upload_millis: u128,
         decode_millis: u128,
     },
@@ -229,6 +230,25 @@ fn constrained_offset(view: ViewUniform, candidate: [f32; 2]) -> [f32; 2] {
     ]
 }
 
+fn actual_pixel_scale(view: ViewUniform) -> f32 {
+    let rotated = (view.rotation_quarters as i32).rem_euclid(2) != 0;
+    let source = if rotated {
+        [view.image_size[1], view.image_size[0]]
+    } else {
+        view.image_size
+    };
+    if source[0] <= 0.0 || source[1] <= 0.0 || view.viewport[0] <= 0.0 || view.viewport[1] <= 0.0 {
+        return 1.0;
+    }
+    let fit = (view.viewport[0] * FIT_FRACTION / source[0])
+        .min(view.viewport[1] * FIT_FRACTION / source[1])
+        .min(1.0);
+    if fit <= f32::EPSILON {
+        return 1.0;
+    }
+    (1.0 / fit).clamp(0.25, 16.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -277,6 +297,21 @@ mod tests {
             [5000.0, -5000.0],
         );
         assert_eq!(constrained, [420.0, -252.0]);
+    }
+
+    #[test]
+    fn actual_pixel_scale_matches_inverse_fit_and_respects_rotation() {
+        let large = view([1000.0, 1000.0], [2000.0, 1000.0], 1.0, 0.0);
+        // fit = min(1000*0.92/2000, 1000*0.92/1000) = 0.46 -> 1/fit = 2.1739...
+        assert!((super::actual_pixel_scale(large) - (2000.0 / 920.0)).abs() < 0.01);
+
+        let small = view([1000.0, 1000.0], [400.0, 300.0], 1.0, 0.0);
+        // fit = 1.0 (not upscaled) -> 1:1 scale is 1.0
+        assert!((super::actual_pixel_scale(small) - 1.0).abs() < 0.001);
+
+        let rotated = view([1000.0, 500.0], [1000.0, 400.0], 1.0, 1.0);
+        // rotated source = [400, 1000], fit = 500*0.92/1000 = 0.46 -> 1/fit = 2.1739
+        assert!((super::actual_pixel_scale(rotated) - (1000.0 / 460.0)).abs() < 0.01);
     }
 
     #[test]

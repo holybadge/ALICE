@@ -1,8 +1,12 @@
 use super::{gpu::Frame, ViewerEvent, ViewerImage};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use image::{DynamicImage, ImageDecoder, ImageReader, RgbaImage};
+use image::{
+    codecs::{gif::GifDecoder, webp::WebPDecoder},
+    AnimationDecoder, DynamicImage, ImageDecoder, ImageFormat, ImageReader, RgbaImage,
+};
 use std::{
-    io::Cursor,
+    fs::File,
+    io::{BufReader, Cursor},
     path::PathBuf,
     sync::mpsc,
     time::{Duration, Instant, SystemTime},
@@ -10,6 +14,8 @@ use std::{
 
 const PREFETCH_BYTES: u64 = 96 * 1024 * 1024;
 const PREFETCH_IDLE: Duration = Duration::from_millis(100);
+const ANIMATION_MAX_FRAMES: usize = 240;
+const ANIMATION_MAX_BYTES: u64 = 160 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Source {
@@ -77,10 +83,77 @@ fn prepare<T>(source: Source, upload: impl FnOnce(RgbaImage) -> T) -> Option<Pre
 enum Decoded<T> {
     Ready(T),
     Upload(RgbaImage),
+    Animation(Vec<(RgbaImage, Duration)>),
+}
+
+fn normalized_frame_delay(delay: image::Delay, is_gif: bool) -> Duration {
+    let (numer, denom) = delay.numer_denom_ms();
+    let ms = if denom == 0 {
+        100
+    } else {
+        (u64::from(numer) / u64::from(denom)).max(0)
+    };
+    let clamped = if is_gif && ms < 20 {
+        100
+    } else {
+        ms.clamp(16, 10_000)
+    };
+    Duration::from_millis(clamped)
+}
+
+pub(super) fn decode_animation_frames(
+    path: &PathBuf,
+) -> Result<Option<Vec<(RgbaImage, Duration)>>, String> {
+    let reader = ImageReader::open(path)
+        .map_err(|e| e.to_string())?
+        .with_guessed_format()
+        .map_err(|e| e.to_string())?;
+    let format = reader.format();
+    let (raw_frames, is_gif) = match format {
+        Some(ImageFormat::Gif) => {
+            let file = File::open(path).map_err(|e| e.to_string())?;
+            let decoder = GifDecoder::new(BufReader::new(file)).map_err(|e| e.to_string())?;
+            (decoder.into_frames(), true)
+        }
+        Some(ImageFormat::WebP) => {
+            let file = File::open(path).map_err(|e| e.to_string())?;
+            let decoder = WebPDecoder::new(BufReader::new(file)).map_err(|e| e.to_string())?;
+            if !decoder.has_animation() {
+                return Ok(None);
+            }
+            (decoder.into_frames(), false)
+        }
+        _ => return Ok(None),
+    };
+
+    let mut frames = Vec::new();
+    let mut total_bytes = 0_u64;
+    for frame_result in raw_frames {
+        if frames.len() >= ANIMATION_MAX_FRAMES {
+            break;
+        }
+        let frame = frame_result.map_err(|e| e.to_string())?;
+        let delay = normalized_frame_delay(frame.delay(), is_gif);
+        let buffer = frame.into_buffer();
+        let bytes = u64::from(buffer.width()) * u64::from(buffer.height()) * 4;
+        if !frames.is_empty() && total_bytes.saturating_add(bytes) > ANIMATION_MAX_BYTES {
+            break;
+        }
+        total_bytes = total_bytes.saturating_add(bytes);
+        frames.push((buffer, delay));
+    }
+    if frames.len() > 1 {
+        Ok(Some(frames))
+    } else {
+        Ok(None)
+    }
 }
 
 fn decode<T>(source: &Source, prepared: Option<Prepared<T>>) -> Result<Decoded<T>, String> {
     let modified = source.validate()?;
+    if let Ok(Some(frames)) = decode_animation_frames(&source.path) {
+        return Ok(Decoded::Animation(frames));
+    }
     if let Some(hit) = prepared.filter(|p| p.source == *source && Some(p.modified) == modified) {
         eprintln!("native viewer prefetch hit: id={}", source.id);
         return Ok(Decoded::Ready(hit.frame));
@@ -124,14 +197,32 @@ pub(super) fn run_decoder(
                             }
                             let decode_millis = started.elapsed().as_millis();
                             let upload_started = Instant::now();
-                            let frame = match result {
-                                Decoded::Ready(frame) => frame,
-                                Decoded::Upload(rgba) => upload(&rgba),
+                            let (frame, animation) = match result {
+                                Decoded::Ready(frame) => (frame, Vec::new()),
+                                Decoded::Upload(rgba) => (upload(&rgba), Vec::new()),
+                                Decoded::Animation(raw_frames) => {
+                                    let mut uploaded = Vec::with_capacity(raw_frames.len());
+                                    let mut superseded = None;
+                                    for (rgba, delay) in raw_frames {
+                                        if let Ok(newer) = receiver.try_recv() {
+                                            superseded = Some(newer);
+                                            break;
+                                        }
+                                        uploaded.push((upload(&rgba), delay));
+                                    }
+                                    if let Some(newer) = superseded {
+                                        request = newer;
+                                        continue;
+                                    }
+                                    let first = uploaded[0].0.clone();
+                                    (first, uploaded)
+                                }
                             };
                             ViewerEvent::Decoded {
                                 generation,
                                 image_id: source.id,
                                 frame,
+                                animation,
                                 decode_millis,
                                 upload_millis: upload_started.elapsed().as_millis(),
                             }
@@ -250,5 +341,37 @@ mod tests {
             },
         );
         assert_eq!(events.get(), 1);
+    }
+
+    #[test]
+    fn animated_gif_decodes_multiple_frames_with_clamped_delays() {
+        use image::{codecs::gif::GifEncoder, Delay, Frame as ImageFrame, Rgba};
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("anim.gif");
+        {
+            let file = File::create(&path).unwrap();
+            let mut encoder = GifEncoder::new(file);
+            let frame_a = ImageFrame::from_parts(
+                RgbaImage::from_pixel(8, 8, Rgba([255, 0, 0, 255])),
+                0,
+                0,
+                Delay::from_numer_denom_ms(80, 1),
+            );
+            let frame_b = ImageFrame::from_parts(
+                RgbaImage::from_pixel(8, 8, Rgba([0, 255, 0, 255])),
+                0,
+                0,
+                Delay::from_numer_denom_ms(120, 1),
+            );
+            encoder.encode_frames([frame_a, frame_b]).unwrap();
+        }
+        let decoded = decode_animation_frames(&path)
+            .expect("animated gif decode should succeed")
+            .expect("animated gif should yield multiple frames");
+        assert_eq!(decoded.len(), 2);
+        assert_eq!(decoded[0].0.dimensions(), (8, 8));
+        assert!(decoded[0].1 >= Duration::from_millis(60));
+        assert!(decoded[1].1 >= Duration::from_millis(100));
     }
 }

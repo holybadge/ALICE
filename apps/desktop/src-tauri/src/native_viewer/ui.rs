@@ -18,6 +18,11 @@ pub(super) struct ViewerViewFlags {
     pub(super) flip_x: bool,
     pub(super) grayscale: bool,
     pub(super) always_on_top: bool,
+    pub(super) animated: bool,
+    pub(super) animation_paused: bool,
+    pub(super) animation_frame_index: usize,
+    pub(super) animation_frame_count: usize,
+    pub(super) actual_pixel_scale: f32,
 }
 
 #[derive(Default)]
@@ -31,6 +36,8 @@ pub(super) struct InterfaceActions {
     pub(super) zoom_in: bool,
     pub(super) zoom_out: bool,
     pub(super) set_scale: Option<f32>,
+    pub(super) zoom_actual_pixels: bool,
+    pub(super) toggle_animation_play: bool,
     pub(super) reset: bool,
     pub(super) rotate_counterclockwise: bool,
     pub(super) rotate_clockwise: bool,
@@ -201,6 +208,34 @@ pub(super) fn draw_interface(
                         .color(palette.muted_text),
                 );
             }
+            if view_flags.animated && view_flags.animation_frame_count > 1 && inner.width() >= 640.
+            {
+                left.add_space(6.);
+                let label = format!(
+                    "{} {}/{}",
+                    if view_flags.animation_paused {
+                        "▶"
+                    } else {
+                        "⏸"
+                    },
+                    view_flags.animation_frame_index + 1,
+                    view_flags.animation_frame_count,
+                );
+                if left
+                    .add(
+                        egui::Button::new(egui::RichText::new(label).size(11.5))
+                            .fill(palette.surface_hover)
+                            .corner_radius(6),
+                    )
+                    .on_hover_text(tr(
+                        "暂停或继续动画 (Space)，暂停时 [ / ] 逐帧步进",
+                        "Pause/resume animation (Space); use [ / ] to step frames when paused",
+                    ))
+                    .clicked()
+                {
+                    actions.toggle_animation_play = true;
+                }
+            }
 
             // Keep the zoom controls centered even when the page count changes.
             let zoom = egui::Rect::from_center_size(inner.center(), egui::vec2(204., 32.));
@@ -208,11 +243,16 @@ pub(super) fn draw_interface(
             center.spacing_mut().item_spacing.x = 4.;
             actions.zoom_out = button(&mut center, ViewerIcon::ZoomOut, tr("缩小", "Zoom out"));
             let fitted = (scale - 1.0).abs() < 0.001;
+            let is_actual_pixels = view_flags.actual_pixel_scale > 0.0
+                && (scale - view_flags.actual_pixel_scale).abs() < 0.015
+                && !fitted;
             center.spacing_mut().combo_width = 96.;
             egui::ComboBox::from_id_salt("native-viewer-scale-preset")
                 .width(96.)
                 .selected_text(if fitted {
                     tr("适合窗口", "Fit").into()
+                } else if is_actual_pixels {
+                    "1:1".into()
                 } else {
                     format!("{scale:.2}×")
                 })
@@ -230,9 +270,22 @@ pub(super) fn draw_interface(
                             actions.set_scale = Some(preset);
                         }
                     }
+                    ui.separator();
+                    if ui
+                        .selectable_label(
+                            is_actual_pixels,
+                            tr("原始像素 1:1 (A)", "Actual 1:1 (A)"),
+                        )
+                        .clicked()
+                    {
+                        actions.zoom_actual_pixels = true;
+                    }
                 })
                 .response
-                .on_hover_text(tr("相对适合窗口的缩放倍数", "Zoom relative to fit"));
+                .on_hover_text(tr(
+                    "相对适合窗口的缩放倍数（按 A 切换 1:1 原始像素）",
+                    "Zoom relative to fit (press A to toggle 1:1 actual pixels)",
+                ));
             actions.zoom_in = button(&mut center, ViewerIcon::ZoomIn, tr("放大", "Zoom in"));
             actions.reset = button(
                 &mut center,

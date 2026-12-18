@@ -83,9 +83,10 @@ pub(super) struct TileUniform {
     size: [f32; 2],
 }
 
+#[derive(Clone)]
 pub(super) struct Frame {
     pub(super) size: [u32; 2],
-    tiles: Vec<wgpu::BindGroup>,
+    tiles: Arc<Vec<wgpu::BindGroup>>,
 }
 
 // Resource creation can run on the decoder thread. Only the window thread
@@ -105,7 +106,7 @@ pub(super) struct GpuState {
     pub(super) config: wgpu::SurfaceConfiguration,
     pub(super) pipeline: wgpu::RenderPipeline,
     pub(super) uploader: Arc<Uploader>,
-    pub(super) tiles: Vec<wgpu::BindGroup>,
+    pub(super) tiles: Arc<Vec<wgpu::BindGroup>>,
     pub(super) uniform: ViewUniform,
     uniform_buffer: wgpu::Buffer,
     pub(super) canvas_origin: [f32; 2],
@@ -285,7 +286,7 @@ impl GpuState {
             queue,
             config,
             pipeline,
-            tiles: vec![],
+            tiles: Arc::new(Vec::new()),
             uniform,
             uniform_buffer,
             canvas_origin: [0.0, 0.0],
@@ -324,6 +325,10 @@ impl GpuState {
     pub(super) fn present(&mut self, frame: Frame) {
         self.uniform.image_size = frame.size.map(|v| v as f32);
         self.tiles = frame.tiles;
+    }
+
+    pub(super) fn clear_tiles(&mut self) {
+        self.tiles = Arc::new(Vec::new());
     }
 }
 
@@ -427,7 +432,7 @@ impl Uploader {
         self.queue.submit([encoder.finish()]);
         Frame {
             size: display_size,
-            tiles,
+            tiles: Arc::new(tiles),
         }
     }
 }
@@ -488,7 +493,7 @@ impl GpuState {
                     1.0,
                 );
                 pass.set_pipeline(&self.pipeline);
-                for bind_group in &self.tiles {
+                for bind_group in self.tiles.iter() {
                     pass.set_bind_group(0, bind_group, &[]);
                     pass.draw(0..6, 0..1);
                 }

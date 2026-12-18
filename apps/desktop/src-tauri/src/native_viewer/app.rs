@@ -6,21 +6,21 @@ use super::ui::{
     ViewerViewFlags,
 };
 use super::{
-    constrained_offset, StartupBounds, ViewerAccentPalette, ViewerCommand, ViewerEvent,
-    ViewerImage, ViewerTheme, TOP_CHROME_HEIGHT,
+    actual_pixel_scale, constrained_offset, StartupBounds, ViewerAccentPalette, ViewerCommand,
+    ViewerEvent, ViewerImage, ViewerTheme, TOP_CHROME_HEIGHT,
 };
 use std::{
     collections::{HashMap, HashSet},
     io::{self, Write},
     sync::{mpsc, Arc},
     thread,
-    time::Instant,
+    time::{Duration, Instant},
 };
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalPosition, PhysicalSize},
     event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent},
-    event_loop::{ActiveEventLoop, EventLoopProxy},
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy},
     keyboard::{Key, NamedKey},
     window::{Icon, ResizeDirection, Window, WindowAttributes, WindowId, WindowLevel},
 };
@@ -60,6 +60,10 @@ pub(super) struct ViewerApp {
     load_started: Option<Instant>,
     page_request_pending: bool,
     always_on_top: bool,
+    animation_frames: Vec<(super::gpu::Frame, Duration)>,
+    animation_index: usize,
+    animation_next_tick: Option<Instant>,
+    animation_paused: bool,
     bounds: Option<StartupBounds>,
 }
 
@@ -97,6 +101,10 @@ impl ViewerApp {
             load_started: None,
             page_request_pending: false,
             always_on_top: false,
+            animation_frames: Vec::new(),
+            animation_index: 0,
+            animation_next_tick: None,
+            animation_paused: false,
             bounds,
         }
     }
@@ -188,14 +196,62 @@ impl ViewerApp {
         self.window.as_ref().map(|window| window.request_redraw());
     }
 
+    fn toggle_actual_pixel_scale(&mut self) {
+        let Some(gpu) = &mut self.gpu else {
+            return;
+        };
+        let target = actual_pixel_scale(gpu.uniform);
+        if (gpu.uniform.scale - target).abs() < 0.015 {
+            gpu.uniform.scale = 1.0;
+            gpu.uniform.offset = [0.0, 0.0];
+        } else {
+            gpu.uniform.scale = target;
+            gpu.uniform.offset = constrained_offset(gpu.uniform, [0.0, 0.0]);
+        }
+        self.request_redraw();
+    }
+
+    fn toggle_animation_play(&mut self) {
+        if self.animation_frames.len() <= 1 {
+            return;
+        }
+        self.animation_paused = !self.animation_paused;
+        if self.animation_paused {
+            self.animation_next_tick = None;
+        } else {
+            let delay = self.animation_frames[self.animation_index].1;
+            self.animation_next_tick = Some(Instant::now() + delay);
+        }
+        self.request_redraw();
+    }
+
+    fn step_animation_frame(&mut self, delta: isize) {
+        let count = self.animation_frames.len();
+        if count <= 1 {
+            return;
+        }
+        self.animation_paused = true;
+        self.animation_next_tick = None;
+        let next = (self.animation_index as isize + delta).rem_euclid(count as isize) as usize;
+        self.animation_index = next;
+        if let Some(gpu) = &mut self.gpu {
+            gpu.present(self.animation_frames[next].0.clone());
+        }
+        self.request_redraw();
+    }
+
     fn load_current(&mut self) {
         self.generation += 1;
         self.load_error = None;
         self.load_started = Some(Instant::now());
+        self.animation_frames.clear();
+        self.animation_index = 0;
+        self.animation_next_tick = None;
+        self.animation_paused = false;
         self.reset_view();
         if let Some(gpu) = &mut self.gpu {
             // Never pair a new title or sidebar with the previous original.
-            gpu.tiles.clear();
+            gpu.clear_tiles();
         }
         self.show_preview();
         if let Some(window) = &self.window {
@@ -407,6 +463,12 @@ impl ViewerApp {
         }
         if let Some(scale) = actions.set_scale {
             self.set_scale(scale);
+        }
+        if actions.zoom_actual_pixels {
+            self.toggle_actual_pixel_scale();
+        }
+        if actions.toggle_animation_play {
+            self.toggle_animation_play();
         }
         if actions.reset {
             self.reset_view();
@@ -711,6 +773,7 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                 generation,
                 image_id,
                 frame,
+                animation,
                 decode_millis,
                 upload_millis,
             } => {
@@ -720,6 +783,14 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                 let [width, height] = frame.size;
                 let Some(gpu) = &mut self.gpu else { return };
                 gpu.present(frame);
+                self.animation_frames = animation;
+                self.animation_index = 0;
+                self.animation_paused = false;
+                self.animation_next_tick = if self.animation_frames.len() > 1 {
+                    Some(Instant::now() + self.animation_frames[0].1)
+                } else {
+                    None
+                };
                 self.load_error = None;
                 let total_millis = self
                     .load_started
@@ -823,6 +894,14 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                         .as_ref()
                         .is_some_and(|gpu| gpu.uniform.grayscale > 0.5),
                     always_on_top: self.always_on_top,
+                    animated: self.animation_frames.len() > 1,
+                    animation_paused: self.animation_paused,
+                    animation_frame_index: self.animation_index,
+                    animation_frame_count: self.animation_frames.len(),
+                    actual_pixel_scale: self
+                        .gpu
+                        .as_ref()
+                        .map_or(1.0, |gpu| actual_pixel_scale(gpu.uniform)),
                 };
                 let mut actions = InterfaceActions::default();
                 let output = self.egui_context.run(raw_input, |context| {
@@ -992,6 +1071,10 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                         self.reset_view();
                         self.request_redraw();
                     }
+                    Key::Character("a") | Key::Character("A") => self.toggle_actual_pixel_scale(),
+                    Key::Named(NamedKey::Space) => self.toggle_animation_play(),
+                    Key::Character("[") => self.step_animation_frame(-1),
+                    Key::Character("]") => self.step_animation_frame(1),
                     Key::Character("r") | Key::Character("R") => {
                         self.rotate_counterclockwise();
                         self.request_redraw();
@@ -1043,6 +1126,31 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.animation_paused || self.animation_frames.len() <= 1 {
+            event_loop.set_control_flow(ControlFlow::Wait);
+            return;
+        }
+        let Some(next_tick) = self.animation_next_tick else {
+            event_loop.set_control_flow(ControlFlow::Wait);
+            return;
+        };
+        let now = Instant::now();
+        if now >= next_tick {
+            self.animation_index = (self.animation_index + 1) % self.animation_frames.len();
+            let (frame, delay) = &self.animation_frames[self.animation_index];
+            if let Some(gpu) = &mut self.gpu {
+                gpu.present(frame.clone());
+            }
+            let scheduled = now + *delay;
+            self.animation_next_tick = Some(scheduled);
+            self.request_redraw();
+            event_loop.set_control_flow(ControlFlow::WaitUntil(scheduled));
+        } else {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(next_tick));
         }
     }
 }
