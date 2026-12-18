@@ -1,7 +1,10 @@
 #include "tagger/service/desktop_image_import.hpp"
 
+#include <algorithm>
 #include <chrono>
-#include <future>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
 #include <stdexcept>
 #include <thread>
 
@@ -151,89 +154,118 @@ std::vector<std::optional<PreparedDesktopImage>> prepareDesktopImages(
     throw std::invalid_argument("desktop image preparation failure codes have wrong size");
   }
   constexpr std::size_t kPreparationConcurrency = 4;
-  using Future = std::future<std::optional<PreparedDesktopImage>>;
-  struct Pending {
-    std::size_t index;
-    Future future;
-  };
   std::vector<std::optional<PreparedDesktopImage>> results(paths.size());
-  std::vector<Pending> pending;
-  pending.reserve(kPreparationConcurrency);
-  std::size_t next = 0;
-  bool stopped = false;
-  const auto launch = [&](std::size_t index) {
-    const auto policy = reusable[index] ? std::launch::deferred : std::launch::async;
-    pending.push_back(Pending{
-        index,
-        std::async(policy, [&imageDecoder, path = paths[index],
-                            cached = std::move(reusable[index]), importedAt,
-                            failureCodes, index]() mutable
-            -> std::optional<PreparedDesktopImage> {
-          try {
-            if (cached) return std::move(cached);
-            return prepareDesktopImage(imageDecoder, path, importedAt);
-          } catch (const inference::ImageDecodeError& error) {
-            if (failureCodes) {
-              switch (error.code()) {
-                case inference::DecodeErrorCode::fileNotFound:
-                  (*failureCodes)[index] = "file_not_found";
-                  break;
-                case inference::DecodeErrorCode::fileTooLarge:
-                  (*failureCodes)[index] = "file_too_large";
-                  break;
-                case inference::DecodeErrorCode::unsupportedFormat:
-                  (*failureCodes)[index] = "unsupported_format";
-                  break;
-                case inference::DecodeErrorCode::invalidHeader:
-                  (*failureCodes)[index] = "invalid_image_header";
-                  break;
-                case inference::DecodeErrorCode::dimensionLimitExceeded:
-                  (*failureCodes)[index] = "dimension_limit_exceeded";
-                  break;
-                case inference::DecodeErrorCode::pixelLimitExceeded:
-                  (*failureCodes)[index] = "pixel_limit_exceeded";
-                  break;
-                case inference::DecodeErrorCode::memoryLimitExceeded:
-                  (*failureCodes)[index] = "memory_limit_exceeded";
-                  break;
-                case inference::DecodeErrorCode::decodeFailed:
-                  (*failureCodes)[index] = "image_decode_failed";
-                  break;
-              }
-            }
-          } catch (const std::invalid_argument&) {
-            if (failureCodes) (*failureCodes)[index] = "invalid_source_file";
-          } catch (const std::exception&) {
-            if (failureCodes) (*failureCodes)[index] = "image_prepare_failed";
+  std::vector<std::size_t> workIndices;
+  workIndices.reserve(paths.size());
+  for (std::size_t index = 0; index < paths.size(); ++index) {
+    if (reusable[index]) {
+      results[index] = std::move(reusable[index]);
+    } else {
+      workIndices.push_back(index);
+    }
+  }
+  if (workIndices.empty()) {
+    return results;
+  }
+
+  const std::size_t workerCount =
+      std::min<std::size_t>(kPreparationConcurrency, workIndices.size());
+  std::mutex queueMutex;
+  std::condition_variable workAvailable;
+  std::condition_variable slotAvailable;
+  std::deque<std::size_t> queue;
+  std::size_t inFlight = 0;
+  bool doneDispatching = false;
+
+  std::vector<std::thread> workers;
+  workers.reserve(workerCount);
+  for (std::size_t w = 0; w < workerCount; ++w) {
+    workers.emplace_back([&]() {
+      while (true) {
+        std::size_t index = 0;
+        {
+          std::unique_lock lock(queueMutex);
+          workAvailable.wait(lock, [&] {
+            return !queue.empty() || doneDispatching;
+          });
+          if (queue.empty()) {
+            return;
           }
-          return std::nullopt;
-        })});
-  };
-  while (next < paths.size() || !pending.empty()) {
-    while (next < paths.size() && pending.size() < kPreparationConcurrency) {
+          index = queue.front();
+          queue.pop_front();
+        }
+        std::optional<PreparedDesktopImage> prepared;
+        std::string failureCode;
+        try {
+          prepared = prepareDesktopImage(imageDecoder, paths[index], importedAt);
+        } catch (const inference::ImageDecodeError& error) {
+          switch (error.code()) {
+            case inference::DecodeErrorCode::fileNotFound:
+              failureCode = "file_not_found";
+              break;
+            case inference::DecodeErrorCode::fileTooLarge:
+              failureCode = "file_too_large";
+              break;
+            case inference::DecodeErrorCode::unsupportedFormat:
+              failureCode = "unsupported_format";
+              break;
+            case inference::DecodeErrorCode::invalidHeader:
+              failureCode = "invalid_image_header";
+              break;
+            case inference::DecodeErrorCode::dimensionLimitExceeded:
+              failureCode = "dimension_limit_exceeded";
+              break;
+            case inference::DecodeErrorCode::pixelLimitExceeded:
+              failureCode = "pixel_limit_exceeded";
+              break;
+            case inference::DecodeErrorCode::memoryLimitExceeded:
+              failureCode = "memory_limit_exceeded";
+              break;
+            case inference::DecodeErrorCode::decodeFailed:
+              failureCode = "image_decode_failed";
+              break;
+          }
+        } catch (const std::invalid_argument&) {
+          failureCode = "invalid_source_file";
+        } catch (const std::exception&) {
+          failureCode = "image_prepare_failed";
+        }
+        results[index] = std::move(prepared);
+        if (failureCodes && !failureCode.empty()) {
+          (*failureCodes)[index] = std::move(failureCode);
+        }
+        {
+          std::lock_guard lock(queueMutex);
+          --inFlight;
+        }
+        slotAvailable.notify_one();
+      }
+    });
+  }
+
+  for (const std::size_t index : workIndices) {
+    if (shouldContinue && !shouldContinue()) {
+      break;
+    }
+    {
+      std::unique_lock lock(queueMutex);
+      slotAvailable.wait(lock, [&] { return inFlight < kPreparationConcurrency; });
       if (shouldContinue && !shouldContinue()) {
-        stopped = true;
         break;
       }
-      launch(next++);
+      queue.push_back(index);
+      ++inFlight;
     }
-    if (pending.empty() && stopped) break;
-    std::size_t ready = pending.size();
-    while (ready == pending.size()) {
-      for (std::size_t index = 0; index < pending.size(); ++index) {
-        const auto status = pending[index].future.wait_for(std::chrono::milliseconds(0));
-        if (status == std::future_status::ready ||
-            status == std::future_status::deferred) {
-          ready = index;
-          break;
-        }
-      }
-      if (ready == pending.size()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    auto& task = pending[ready];
-    results[task.index] = task.future.get();
-    pending.erase(pending.begin() + static_cast<std::ptrdiff_t>(ready));
-    if (shouldContinue && !shouldContinue()) stopped = true;
+    workAvailable.notify_one();
+  }
+
+  {
+    std::lock_guard lock(queueMutex);
+    doneDispatching = true;
+  }
+  workAvailable.notify_all();
+  for (auto& worker : workers) {
+    if (worker.joinable()) worker.join();
   }
   return results;
 }
@@ -291,6 +323,13 @@ PreparedDesktopImage prepareDesktopImage(
   image.animated = inspected.header.animated;
   applyImageColorAnalysis(decoded, image);
   image.importedAt = importedAt;
+  std::optional<catalog::ImageGenerationMetadata> generationMetadata;
+  try {
+    generationMetadata =
+        extractAigcMetadataFromFile(path, image.imageUuid, importedAt);
+  } catch (const std::exception&) {
+    // Malformed optional AIGC chunks must never abort image preparation.
+  }
   if (image.fileSize != source.size || sourceIdentity(rawPath) != source) {
     throw inference::ImageDecodeError(inference::DecodeErrorCode::decodeFailed,
                                       "image source changed during preparation");
@@ -305,6 +344,7 @@ PreparedDesktopImage prepareDesktopImage(
   result.asset = std::move(image);
   result.sourcePath = rawPath;
   result.sourceModifiedTime = source.modifiedTime;
+  result.generationMetadata = std::move(generationMetadata);
   return result;
 }
 
@@ -324,13 +364,12 @@ DesktopImageImport persistPreparedDesktopImage(
     image = prepareDesktopImage(imageDecoder, image.sourcePath, image.asset.importedAt);
     result.persisted = database.importDesktopImageAsset(image.asset, collectionId);
   }
-  if (result.persisted.created || image.asset.sourceAnalysisIdentity) {
+  if (!image.asset.reuseSnapshot.has_value() &&
+      image.generationMetadata.has_value()) {
     try {
-      if (auto meta = extractAigcMetadataFromFile(
-              image.sourcePath, result.persisted.imageUuid,
-              image.asset.importedAt)) {
-        database.upsertImageGenerationMetadata(*meta);
-      }
+      auto meta = std::move(*image.generationMetadata);
+      meta.imageUuid = result.persisted.imageUuid;
+      database.upsertImageGenerationMetadata(meta);
     } catch (const std::exception&) {
       // Malformed optional AIGC chunks must never abort image import.
     }
@@ -371,22 +410,32 @@ std::vector<std::optional<DesktopImageImport>> persistPreparedDesktopImages(
 
   try {
     auto persisted = database.importDesktopImageAssets(assets, collectionId);
+    std::vector<catalog::ImageGenerationMetadata> generationMetadataBatch;
+    generationMetadataBatch.reserve(persisted.size());
     for (std::size_t index = 0; index < persisted.size(); ++index) {
       auto& prepared = *images[readyIndices[index]];
-      if (persisted[index].created || prepared.asset.sourceAnalysisIdentity) {
-        try {
-          if (auto meta = extractAigcMetadataFromFile(
-                  prepared.sourcePath, persisted[index].imageUuid,
-                  prepared.asset.importedAt)) {
-            database.upsertImageGenerationMetadata(*meta);
-          }
-        } catch (const std::exception&) {
-          // Malformed optional AIGC chunks must never abort batch import.
-        }
+      if (!prepared.asset.reuseSnapshot.has_value() &&
+          prepared.generationMetadata.has_value()) {
+        auto meta = std::move(*prepared.generationMetadata);
+        meta.imageUuid = persisted[index].imageUuid;
+        generationMetadataBatch.push_back(std::move(meta));
       }
       results[readyIndices[index]] = DesktopImageImport{
           std::move(persisted[index]), std::move(prepared.displayName),
           prepared.width, prepared.height};
+    }
+    if (!generationMetadataBatch.empty()) {
+      try {
+        database.upsertImageGenerationMetadataBatch(generationMetadataBatch);
+      } catch (const std::exception&) {
+        for (const auto& meta : generationMetadataBatch) {
+          try {
+            database.upsertImageGenerationMetadata(meta);
+          } catch (const std::exception&) {
+            // Malformed optional AIGC chunks must never abort batch import.
+          }
+        }
+      }
     }
     return results;
   } catch (const std::exception&) {

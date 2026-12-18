@@ -1432,6 +1432,73 @@ int main() {
                       "018f0000-0000-7000-8000-000000000023",
               "database reopen lost inference execution data");
     }
+    {
+      const fs::path batchPath = fs::absolute(root / "batch_ops.sqlite3");
+      CatalogDatabase batchDb = CatalogDatabase::open(batchPath);
+      NewImageAsset underRoot = testImage(
+          root, "018f0000-0000-7000-8000-000000000091",
+          "018f0000-0000-7000-8000-000000000092");
+      underRoot.providerAssetId = "/batch/art/a.png";
+      underRoot.normalizedPath = testImagePath(root, "batch/art/a.png");
+      underRoot.displayName = "a.png";
+      underRoot.normalizedName = "a.png";
+      static_cast<void>(batchDb.addDesktopImageAsset(underRoot));
+
+      NewImageAsset siblingPrefix = testImage(
+          root, "018f0000-0000-7000-8000-000000000093",
+          "018f0000-0000-7000-8000-000000000094");
+      siblingPrefix.providerAssetId = "/batch/art2/b.png";
+      siblingPrefix.normalizedPath = testImagePath(root, "batch/art2/b.png");
+      siblingPrefix.displayName = "b.png";
+      siblingPrefix.normalizedName = "b.png";
+      static_cast<void>(batchDb.addDesktopImageAsset(siblingPrefix));
+
+      const auto scoped = batchDb.listDesktopImageAvailabilityUnderPrefix(
+          testImagePath(root, "batch/art"));
+      require(scoped.size() == 1 &&
+                  scoped[0].imageUuid == underRoot.imageUuid &&
+                  scoped[0].availability == "available" &&
+                  scoped[0].assetsMatch,
+              "prefix availability scan leaked sibling directory or misread state");
+
+      batchDb.updateDesktopImageAvailabilityBatch(
+          {{underRoot.imageUuid, "missing"},
+           {siblingPrefix.imageUuid, "available"}},
+          2500);
+      const auto updatedScoped = batchDb.listDesktopImageAvailabilityUnderPrefix(
+          testImagePath(root, "batch/art"));
+      require(updatedScoped.size() == 1 &&
+                  updatedScoped[0].availability == "missing" &&
+                  updatedScoped[0].assetsMatch,
+              "batch availability update did not update target row");
+
+      ImageGenerationMetadata metaA;
+      metaA.imageUuid = underRoot.imageUuid;
+      metaA.generator = "a1111";
+      metaA.positivePrompt = "1girl, blue sky";
+      metaA.modelName = "demo-a";
+      metaA.steps = 20;
+      metaA.cfgScale = 7.0;
+      metaA.updatedAt = 2501;
+
+      ImageGenerationMetadata metaB;
+      metaB.imageUuid = siblingPrefix.imageUuid;
+      metaB.generator = "comfyui";
+      metaB.positivePrompt = "landscape, sunset";
+      metaB.modelName = "demo-b";
+      metaB.steps = 30;
+      metaB.cfgScale = 5.5;
+      metaB.updatedAt = 2502;
+
+      batchDb.upsertImageGenerationMetadataBatch({metaA, metaB});
+      const auto loadedA = batchDb.findImageGenerationMetadata(underRoot.imageUuid);
+      const auto loadedB = batchDb.findImageGenerationMetadata(siblingPrefix.imageUuid);
+      require(loadedA && loadedA->positivePrompt == "1girl, blue sky" &&
+                  loadedA->steps == 20 && loadedB &&
+                  loadedB->generator == "comfyui" &&
+                  loadedB->positivePrompt == "landscape, sunset",
+              "batch generation metadata upsert failed");
+    }
 
     // Open historical all-CRLF and mixed (the reported Windows v5 case) records.
     // Existing data and the original audit trail must survive either reopen.

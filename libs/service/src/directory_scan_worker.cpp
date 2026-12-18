@@ -3,11 +3,11 @@
 #include <json/json.h>
 
 #include <algorithm>
-#include <future>
 #include <memory>
 #include <optional>
 #include <set>
 #include <stdexcept>
+#include <unordered_set>
 #include <vector>
 
 #include "tagger/core/portable_path.hpp"
@@ -118,10 +118,20 @@ void DirectoryScanWorker::start() {
   thread_ = std::thread([this] { run(); });
 }
 
-void DirectoryScanWorker::notify() { wake_.notify_one(); }
+void DirectoryScanWorker::notify() {
+  {
+    std::lock_guard lock(mutex_);
+    wakeRequested_ = true;
+  }
+  wake_.notify_one();
+}
 
 void DirectoryScanWorker::stop() {
-  stopping_ = true;
+  {
+    std::lock_guard lock(mutex_);
+    stopping_ = true;
+    wakeRequested_ = true;
+  }
   wake_.notify_all();
   if (thread_.joinable()) thread_.join();
 }
@@ -171,6 +181,8 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
   if (const auto current = database.findJob(job.uuid)) emitJob(*current);
 
   constexpr std::size_t kPersistenceBatchSize = 32;
+  std::unordered_set<std::string> verifiedAvailablePaths;
+  verifiedAvailablePaths.reserve(files.size());
   std::uint64_t completed = 0;
   for (std::size_t offset = 0; offset < files.size();
        offset += kPersistenceBatchSize) {
@@ -195,14 +207,22 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
     if (stopping_) return;
     const auto afterPreparation = database.findJob(job.uuid);
     if (!afterPreparation || afterPreparation->status != catalog::JobStatus::running) return;
-    if (stopping_) return;
-    const auto beforePersist = database.findJob(job.uuid);
-    if (!beforePersist ||
-        beforePersist->status != catalog::JobStatus::running) return;
-    static_cast<void>(persistPreparedDesktopImages(
+    std::vector<std::string> candidateNormalizedPaths(preparedImages.size());
+    for (std::size_t index = 0; index < preparedImages.size(); ++index) {
+      if (preparedImages[index]) {
+        candidateNormalizedPaths[index] =
+            core::pathToPortableUtf8(preparedImages[index]->asset.normalizedPath);
+      }
+    }
+    const auto persisted = persistPreparedDesktopImages(
         database, imageDecoder_, std::move(preparedImages),
         collectionId ? std::optional<std::string_view>(*collectionId)
-                     : std::nullopt));
+                     : std::nullopt);
+    for (std::size_t index = 0; index < persisted.size(); ++index) {
+      if (persisted[index] && !candidateNormalizedPaths[index].empty()) {
+        verifiedAvailablePaths.insert(std::move(candidateNormalizedPaths[index]));
+      }
+    }
     completed += end - offset;
     database.updateJobProgress(job.uuid, completed, files.size(), nowMilliseconds());
     if (const auto progressed = database.findJob(job.uuid)) emitJob(*progressed);
@@ -217,30 +237,44 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
   if (normalizedRootError || !normalizedRoot.is_absolute()) {
     throw std::runtime_error("directory scan root could not be normalized");
   }
-  for (const auto& asset : database.listDesktopImageAssets()) {
+  std::vector<catalog::DesktopImageAvailabilityUpdate> availabilityUpdates;
+  for (const auto& asset :
+       database.listDesktopImageAvailabilityUnderPrefix(normalizedRoot)) {
     const auto relative =
         asset.normalizedPath.lexically_relative(normalizedRoot);
     if (relative.empty() || relative.is_absolute() ||
         *relative.begin() == std::filesystem::path("..")) {
       continue;
     }
-    std::error_code statusError;
-    const auto status = std::filesystem::status(core::pathForFilesystem(asset.normalizedPath), statusError);
-    const auto statusCondition = statusError.default_error_condition();
-    const bool missing =
-        !statusError ? !std::filesystem::exists(status)
-                     : statusCondition == std::make_error_condition(
-                                              std::errc::no_such_file_or_directory) ||
-                           statusCondition == std::make_error_condition(
-                                                  std::errc::not_a_directory);
-    const std::string_view availability =
-        missing ? "missing"
-                : statusError ? "permission_denied"
-                              : std::filesystem::is_regular_file(status)
-                                    ? "available"
-                                    : "missing";
-    database.updateDesktopImageAvailability(asset.imageUuid, availability, now);
+    std::string_view availability;
+    if (verifiedAvailablePaths.contains(
+            core::pathToPortableUtf8(asset.normalizedPath))) {
+      availability = "available";
+    } else {
+      std::error_code statusError;
+      const auto status = std::filesystem::status(
+          core::pathForFilesystem(asset.normalizedPath), statusError);
+      const auto statusCondition = statusError.default_error_condition();
+      const bool missing =
+          !statusError
+              ? !std::filesystem::exists(status)
+              : statusCondition == std::make_error_condition(
+                                       std::errc::no_such_file_or_directory) ||
+                    statusCondition == std::make_error_condition(
+                                           std::errc::not_a_directory);
+      availability = missing ? "missing"
+                             : statusError
+                                   ? "permission_denied"
+                                   : std::filesystem::is_regular_file(status)
+                                         ? "available"
+                                         : "missing";
+    }
+    if (asset.availability != availability || !asset.assetsMatch) {
+      availabilityUpdates.push_back(
+          {asset.imageUuid, std::string(availability)});
+    }
   }
+  database.updateDesktopImageAvailabilityBatch(availabilityUpdates, now);
   database.succeedJob(job.uuid, now);
   if (const auto succeeded = database.findJob(job.uuid)) emitJob(*succeeded);
 }
@@ -254,7 +288,8 @@ void DirectoryScanWorker::run() {
       if (!job) {
         std::unique_lock lock(mutex_);
         wake_.wait_for(lock, std::chrono::seconds(1),
-                       [this] { return stopping_.load(); });
+                       [this] { return stopping_.load() || wakeRequested_; });
+        wakeRequested_ = false;
         continue;
       }
       emitJob(*job);

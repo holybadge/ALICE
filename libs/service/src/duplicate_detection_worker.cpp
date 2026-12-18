@@ -448,10 +448,20 @@ void DuplicateDetectionWorker::start() {
   thread_ = std::thread([this] { run(); });
 }
 
-void DuplicateDetectionWorker::notify() { wake_.notify_one(); }
+void DuplicateDetectionWorker::notify() {
+  {
+    std::lock_guard lock(mutex_);
+    wakeRequested_ = true;
+  }
+  wake_.notify_one();
+}
 
 void DuplicateDetectionWorker::stop() {
-  stopping_ = true;
+  {
+    std::lock_guard lock(mutex_);
+    stopping_ = true;
+    wakeRequested_ = true;
+  }
   wake_.notify_all();
   if (thread_.joinable()) thread_.join();
 }
@@ -476,7 +486,8 @@ void DuplicateDetectionWorker::run() {
       if (!job) {
         std::unique_lock lock(mutex_);
         wake_.wait_for(lock, std::chrono::seconds(1),
-                       [this] { return stopping_.load(); });
+                       [this] { return stopping_.load() || wakeRequested_; });
+        wakeRequested_ = false;
         continue;
       }
       emit(*job);

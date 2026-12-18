@@ -763,4 +763,43 @@ CatalogDatabase::listDesktopImageAssets() const {
   return result;
 }
 
+std::vector<DesktopImageAvailabilityState>
+CatalogDatabase::listDesktopImageAvailabilityUnderPrefix(
+    const std::filesystem::path& normalizedRoot) const {
+  std::string prefix = core::pathToPortableUtf8(normalizedRoot);
+  if (prefix.empty()) return {};
+  if (prefix.back() != '/') {
+    prefix.push_back('/');
+  }
+  std::string upperBound = prefix;
+  upperBound.back() = static_cast<char>('/' + 1);
+
+  Statement statement(
+      connection_.get(),
+      "SELECT i.uuid,ia.normalized_path,i.availability,"
+      "NOT EXISTS(SELECT 1 FROM image_assets ia2 "
+      "WHERE ia2.image_id=i.id AND ia2.provider='desktop_path' "
+      "AND ia2.availability<>i.availability) "
+      "FROM image_assets ia "
+      "JOIN images i ON i.id=ia.image_id "
+      "WHERE ia.provider='desktop_path' "
+      "AND ia.normalized_path>=? AND ia.normalized_path<? "
+      "AND ia.id=(SELECT MIN(ia0.id) FROM image_assets ia0 "
+      "WHERE ia0.image_id=i.id AND ia0.provider='desktop_path') "
+      "ORDER BY i.id");
+  statement.bindText(1, prefix);
+  statement.bindText(2, upperBound);
+  std::vector<DesktopImageAvailabilityState> result;
+  while (statement.step() == SQLITE_ROW) {
+    DesktopImageAvailabilityState item;
+    item.imageUuid = std::string(columnText(statement.get(), 0));
+    item.normalizedPath =
+        core::pathFromPortableUtf8(columnText(statement.get(), 1));
+    item.availability = std::string(columnText(statement.get(), 2));
+    item.assetsMatch = sqlite3_column_int(statement.get(), 3) != 0;
+    result.push_back(std::move(item));
+  }
+  return result;
+}
+
 }  // namespace tagger::catalog

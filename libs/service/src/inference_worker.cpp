@@ -278,11 +278,19 @@ void InferenceWorker::runUntilIdle(std::chrono::milliseconds idleTimeout) {
 }
 
 void InferenceWorker::notify() {
+  {
+    std::lock_guard lock(mutex_);
+    wakeRequested_ = true;
+  }
   wake_.notify_one();
 }
 
 void InferenceWorker::stop() {
-  stopping_ = true;
+  {
+    std::lock_guard lock(mutex_);
+    stopping_ = true;
+    wakeRequested_ = true;
+  }
   wake_.notify_all();
   if (thread_.joinable())
     thread_.join();
@@ -867,10 +875,14 @@ void InferenceWorker::run(std::optional<std::chrono::milliseconds> idleTimeout) 
         const auto remaining = *idleTimeout - elapsed;
         const auto waitSlice = std::min(remaining, std::chrono::milliseconds(500));
         std::unique_lock lock(mutex_);
-        wake_.wait_for(lock, waitSlice);
+        wake_.wait_for(lock, waitSlice,
+                       [this] { return stopping_.load() || wakeRequested_; });
+        wakeRequested_ = false;
       } else {
         std::unique_lock lock(mutex_);
-        wake_.wait_for(lock, std::chrono::milliseconds(500));
+        wake_.wait_for(lock, std::chrono::milliseconds(500),
+                       [this] { return stopping_.load() || wakeRequested_; });
+        wakeRequested_ = false;
       }
       continue;
     }

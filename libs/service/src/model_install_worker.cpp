@@ -86,10 +86,20 @@ void ModelInstallWorker::start() {
   thread_ = std::thread([this] { run(); });
 }
 
-void ModelInstallWorker::notify() { wake_.notify_one(); }
+void ModelInstallWorker::notify() {
+  {
+    std::lock_guard lock(mutex_);
+    wakeRequested_ = true;
+  }
+  wake_.notify_one();
+}
 
 void ModelInstallWorker::stop() {
-  stopping_ = true;
+  {
+    std::lock_guard lock(mutex_);
+    stopping_ = true;
+    wakeRequested_ = true;
+  }
   wake_.notify_all();
   if (thread_.joinable()) thread_.join();
 }
@@ -163,7 +173,8 @@ void ModelInstallWorker::run() {
       }
       std::unique_lock lock(mutex_);
       wake_.wait_for(lock, std::chrono::milliseconds(250),
-                     [this] { return stopping_.load(); });
+                     [this] { return stopping_.load() || wakeRequested_; });
+      wakeRequested_ = false;
     }
   } catch (const std::exception&) {
     // Worker failures are isolated from the RPC process. A later backend

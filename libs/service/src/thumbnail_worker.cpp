@@ -86,10 +86,20 @@ void ThumbnailWorker::start() {
   thread_ = std::thread([this] { run(); });
 }
 
-void ThumbnailWorker::notify() { wake_.notify_one(); }
+void ThumbnailWorker::notify() {
+  {
+    std::lock_guard lock(mutex_);
+    wakeRequested_ = true;
+  }
+  wake_.notify_one();
+}
 
 void ThumbnailWorker::stop() {
-  stopping_ = true;
+  {
+    std::lock_guard lock(mutex_);
+    stopping_ = true;
+    wakeRequested_ = true;
+  }
   wake_.notify_all();
   if (thread_.joinable()) thread_.join();
 }
@@ -207,7 +217,8 @@ void ThumbnailWorker::run() {
       if (!job) {
         std::unique_lock lock(mutex_);
         wake_.wait_for(lock, std::chrono::seconds(1),
-                       [this] { return stopping_.load(); });
+                       [this] { return stopping_.load() || wakeRequested_; });
+        wakeRequested_ = false;
         continue;
       }
       emitJob(*job);

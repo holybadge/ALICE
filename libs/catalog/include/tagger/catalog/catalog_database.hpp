@@ -658,6 +658,18 @@ struct DesktopImageAssetReference {
   std::size_t assetCount = 0;
 };
 
+struct DesktopImageAvailabilityState {
+  std::string imageUuid;
+  std::filesystem::path normalizedPath;
+  std::string availability;
+  bool assetsMatch = true;
+};
+
+struct DesktopImageAvailabilityUpdate {
+  std::string imageUuid;
+  std::string availability;
+};
+
 struct PathRelinkSample {
   std::string imageUuid;
   std::string oldPath;
@@ -812,9 +824,15 @@ class CatalogDatabase {
   findDesktopImageAsset(std::string_view imageUuid) const;
   [[nodiscard]] std::vector<DesktopImageAssetReference>
   listDesktopImageAssets() const;
+  [[nodiscard]] std::vector<DesktopImageAvailabilityState>
+  listDesktopImageAvailabilityUnderPrefix(
+      const std::filesystem::path& normalizedRoot) const;
   void updateDesktopImageAvailability(std::string_view imageUuid,
                                       std::string_view availability,
                                       std::int64_t updatedAt);
+  void updateDesktopImageAvailabilityBatch(
+      const std::vector<DesktopImageAvailabilityUpdate>& updates,
+      std::int64_t updatedAt);
   [[nodiscard]] PathRelinkResult relinkPathPrefix(
       std::string_view oldPrefix, std::string_view newPrefix, bool dryRun,
       bool verifyDisk, std::int64_t updatedAt, std::size_t sampleLimit = 10);
@@ -863,6 +881,8 @@ class CatalogDatabase {
       std::string_view imageUuid, bool favorite, std::optional<int> rating,
       std::string note, std::int64_t updatedAt);
   void upsertImageGenerationMetadata(const ImageGenerationMetadata& metadata);
+  void upsertImageGenerationMetadataBatch(
+      const std::vector<ImageGenerationMetadata>& batch);
   [[nodiscard]] std::optional<ImageGenerationMetadata>
   findImageGenerationMetadata(std::string_view imageUuid) const;
   void deleteImageGenerationMetadata(std::string_view imageUuid);

@@ -738,6 +738,58 @@ void CatalogDatabase::updateDesktopImageAvailability(
   transaction.commit();
 }
 
+void CatalogDatabase::updateDesktopImageAvailabilityBatch(
+    const std::vector<DesktopImageAvailabilityUpdate>& updates,
+    std::int64_t updatedAt) {
+  if (updates.empty()) return;
+  for (const auto& entry : updates) {
+    requireUuid(entry.imageUuid, "image UUID");
+    if (entry.availability != "available" && entry.availability != "missing" &&
+        entry.availability != "permission_denied") {
+      throw std::invalid_argument("desktop image availability is invalid");
+    }
+  }
+  Transaction transaction(connection_.get());
+  Statement current(
+      connection_.get(),
+      "SELECT i.availability,EXISTS(SELECT 1 FROM image_assets ia "
+      "WHERE ia.image_id=i.id AND ia.provider='desktop_path' "
+      "AND ia.availability<>?) FROM images i WHERE i.uuid=?");
+  Statement image(connection_.get(),
+                  "UPDATE images SET availability=?,updated_at=? WHERE uuid=?");
+  Statement asset(
+      connection_.get(),
+      "UPDATE image_assets SET availability=?,updated_at=? WHERE image_id="
+      "(SELECT id FROM images WHERE uuid=?) AND provider='desktop_path'");
+  for (const auto& entry : updates) {
+    current.reset();
+    current.bindText(1, entry.availability);
+    current.bindText(2, entry.imageUuid);
+    if (current.step() != SQLITE_ROW) {
+      throw std::out_of_range("image was not found");
+    }
+    if (columnText(current.get(), 0) == entry.availability &&
+        sqlite3_column_int(current.get(), 1) == 0) {
+      continue;
+    }
+    image.reset();
+    image.bindText(1, entry.availability);
+    image.bindInteger(2, updatedAt);
+    image.bindText(3, entry.imageUuid);
+    if (image.step() != SQLITE_DONE || sqlite3_changes(connection_.get()) != 1) {
+      throw std::out_of_range("image was not found");
+    }
+    asset.reset();
+    asset.bindText(1, entry.availability);
+    asset.bindInteger(2, updatedAt);
+    asset.bindText(3, entry.imageUuid);
+    if (asset.step() != SQLITE_DONE) {
+      fail(connection_.get(), "failed to update desktop asset availability");
+    }
+  }
+  transaction.commit();
+}
+
 ImageUserAttributes CatalogDatabase::updateImageUserAttributes(
     std::string_view imageUuid, bool favorite, std::optional<int> rating,
     std::string note, std::int64_t updatedAt) {
@@ -768,20 +820,29 @@ ImageUserAttributes CatalogDatabase::updateImageUserAttributes(
 
 void CatalogDatabase::upsertImageGenerationMetadata(
     const ImageGenerationMetadata& metadata) {
-  requireUuid(metadata.imageUuid, "image UUID");
-  if (metadata.generator != "a1111" && metadata.generator != "comfyui" &&
-      metadata.generator != "novelai" && metadata.generator != "other") {
-    throw std::invalid_argument("generation metadata generator is invalid");
+  upsertImageGenerationMetadataBatch({metadata});
+}
+
+void CatalogDatabase::upsertImageGenerationMetadataBatch(
+    const std::vector<ImageGenerationMetadata>& batch) {
+  if (batch.empty()) return;
+  for (const auto& metadata : batch) {
+    requireUuid(metadata.imageUuid, "image UUID");
+    if (metadata.generator != "a1111" && metadata.generator != "comfyui" &&
+        metadata.generator != "novelai" && metadata.generator != "other") {
+      throw std::invalid_argument("generation metadata generator is invalid");
+    }
+    if (metadata.steps && *metadata.steps < 0) {
+      throw std::invalid_argument("generation metadata steps must be non-negative");
+    }
+    if (metadata.cfgScale &&
+        (!std::isfinite(*metadata.cfgScale) || *metadata.cfgScale < 0.0)) {
+      throw std::invalid_argument("generation metadata cfgScale must be non-negative");
+    }
   }
-  if (metadata.steps && *metadata.steps < 0) {
-    throw std::invalid_argument("generation metadata steps must be non-negative");
-  }
-  if (metadata.cfgScale &&
-      (!std::isfinite(*metadata.cfgScale) || *metadata.cfgScale < 0.0)) {
-    throw std::invalid_argument("generation metadata cfgScale must be non-negative");
-  }
-  const std::int64_t imageId =
-      requireId(connection_.get(), "images", metadata.imageUuid);
+
+  Transaction transaction(connection_.get());
+  Statement findImage(connection_.get(), "SELECT id FROM images WHERE uuid=?");
   Statement statement(
       connection_.get(),
       "INSERT INTO image_generation_metadata("
@@ -799,22 +860,32 @@ void CatalogDatabase::upsertImageGenerationMetadata(
       "cfg_scale=excluded.cfg_scale,"
       "raw_json=excluded.raw_json,"
       "updated_at=excluded.updated_at");
-  statement.bindInteger(1, imageId);
-  statement.bindText(2, metadata.generator);
-  statement.bindText(3, metadata.positivePrompt);
-  statement.bindText(4, metadata.negativePrompt);
-  statement.bindText(5, metadata.modelName);
-  statement.bindText(6, metadata.sampler);
-  statement.bindText(7, metadata.seed);
-  if (metadata.steps) statement.bindInteger(8, *metadata.steps);
-  else statement.bindNull(8);
-  if (metadata.cfgScale) statement.bindReal(9, *metadata.cfgScale);
-  else statement.bindNull(9);
-  statement.bindText(10, metadata.rawJson);
-  statement.bindInteger(11, metadata.updatedAt);
-  if (statement.step() != SQLITE_DONE) {
-    fail(connection_.get(), "failed to upsert image generation metadata");
+  for (const auto& metadata : batch) {
+    findImage.reset();
+    findImage.bindText(1, metadata.imageUuid);
+    if (findImage.step() != SQLITE_ROW) {
+      throw std::out_of_range("image was not found");
+    }
+    const std::int64_t imageId = sqlite3_column_int64(findImage.get(), 0);
+    statement.reset();
+    statement.bindInteger(1, imageId);
+    statement.bindText(2, metadata.generator);
+    statement.bindText(3, metadata.positivePrompt);
+    statement.bindText(4, metadata.negativePrompt);
+    statement.bindText(5, metadata.modelName);
+    statement.bindText(6, metadata.sampler);
+    statement.bindText(7, metadata.seed);
+    if (metadata.steps) statement.bindInteger(8, *metadata.steps);
+    else statement.bindNull(8);
+    if (metadata.cfgScale) statement.bindReal(9, *metadata.cfgScale);
+    else statement.bindNull(9);
+    statement.bindText(10, metadata.rawJson);
+    statement.bindInteger(11, metadata.updatedAt);
+    if (statement.step() != SQLITE_DONE) {
+      fail(connection_.get(), "failed to upsert image generation metadata");
+    }
   }
+  transaction.commit();
 }
 
 std::optional<ImageGenerationMetadata>

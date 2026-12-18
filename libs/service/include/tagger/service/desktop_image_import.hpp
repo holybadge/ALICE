@@ -26,6 +26,7 @@ struct PreparedDesktopImage {
   std::uint32_t height = 0;
   std::filesystem::path sourcePath;
   std::filesystem::file_time_type sourceModifiedTime;
+  std::optional<catalog::ImageGenerationMetadata> generationMetadata;
 };
 
 // Filesystem checks and one catalog read run on the connection-owning thread.

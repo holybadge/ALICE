@@ -63,6 +63,7 @@ class InferenceWorker {
   std::atomic<bool> stopping_{false};
   std::mutex mutex_;
   std::condition_variable wake_;
+  bool wakeRequested_{false};
   std::thread thread_;
 };
 
