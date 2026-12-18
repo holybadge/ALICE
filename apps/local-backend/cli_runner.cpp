@@ -756,6 +756,54 @@ int runAgentCli(service::LocalService& service,
       return 0;
     }
 
+    if (group == "catalog") {
+      commandName = "catalog";
+      if (args.size() < 2 || args[1] != "relink") {
+        throw CliUsageError(
+            "missing_argument",
+            "usage: catalog relink --from <old-prefix> --to <new-prefix> [--apply] [--no-verify] [--sample-limit N]");
+      }
+      commandName = "catalog relink";
+      std::optional<std::string> oldPrefix;
+      std::optional<std::string> newPrefix;
+      bool dryRun = true;
+      bool verifyDisk = true;
+      std::uint64_t sampleLimit = 10;
+      for (std::size_t i = 2; i < args.size(); ++i) {
+        const std::string& flag = args[i];
+        if (flag == "--from") {
+          oldPrefix = requireNextArg(args, i, flag);
+        } else if (flag == "--to") {
+          newPrefix = requireNextArg(args, i, flag);
+        } else if (flag == "--apply") {
+          dryRun = false;
+        } else if (flag == "--no-verify") {
+          verifyDisk = false;
+        } else if (flag == "--sample-limit") {
+          sampleLimit = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+        } else {
+          throw CliUsageError("invalid_argument", "unknown option: " + flag);
+        }
+      }
+      if (!oldPrefix || !newPrefix) {
+        throw CliUsageError(
+            "missing_argument",
+            "catalog relink requires --from <old-prefix> and --to <new-prefix>");
+      }
+      Json::Value req(Json::objectValue);
+      req["schemaVersion"] = 1;
+      req["oldPrefix"] = *oldPrefix;
+      req["newPrefix"] = *newPrefix;
+      req["dryRun"] = dryRun;
+      req["verifyDisk"] = verifyDisk;
+      req["sampleLimit"] = Json::UInt64(sampleLimit);
+      const auto res = parseJsonStrict(
+          service.relinkPathPrefixJson(writeCompactJson(req)),
+          "catalog.relinkPrefix");
+      emitSuccess(commandName, res, false, nullptr);
+      return 0;
+    }
+
     if (group == "rpc") {
       commandName = "rpc";
       if (args.size() < 2) {

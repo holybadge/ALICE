@@ -56,6 +56,78 @@ struct DataExchangeState {
     data_dir: PathBuf,
 }
 
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StorageModeInfo {
+    portable: bool,
+    data_dir: String,
+    reason: String,
+    marker_path: Option<String>,
+}
+
+fn resolve_data_dir(
+    executable: &std::path::Path,
+    standard_dir: PathBuf,
+    env_override: Option<std::ffi::OsString>,
+) -> (PathBuf, StorageModeInfo) {
+    let exe_dir = executable.parent().map(std::path::Path::to_path_buf);
+    let marker_path = exe_dir
+        .as_ref()
+        .map(|dir| dir.join("portable.flag").display().to_string());
+
+    if let Some(raw_env) = env_override {
+        let trimmed = raw_env.to_string_lossy().trim().to_string();
+        if !trimmed.is_empty() {
+            let candidate = PathBuf::from(&trimmed);
+            if candidate.is_absolute() {
+                let info = StorageModeInfo {
+                    portable: true,
+                    data_dir: candidate.display().to_string(),
+                    reason: "env".into(),
+                    marker_path,
+                };
+                return (candidate, info);
+            }
+        }
+    }
+
+    if let Some(dir) = &exe_dir {
+        if dir.join("portable.flag").exists() || dir.join("alice-portable").exists() {
+            let data_dir = dir.join("alice-data");
+            let info = StorageModeInfo {
+                portable: true,
+                data_dir: data_dir.display().to_string(),
+                reason: "marker".into(),
+                marker_path,
+            };
+            return (data_dir, info);
+        }
+        let existing_portable = dir.join("alice-data");
+        if existing_portable.is_dir() {
+            let info = StorageModeInfo {
+                portable: true,
+                data_dir: existing_portable.display().to_string(),
+                reason: "directory".into(),
+                marker_path,
+            };
+            return (existing_portable, info);
+        }
+    }
+
+    let info = StorageModeInfo {
+        portable: false,
+        data_dir: standard_dir.display().to_string(),
+        reason: "standard".into(),
+        marker_path,
+    };
+    (standard_dir, info)
+}
+
+#[tauri::command]
+fn storage_mode_info(state: State<'_, StorageModeInfo>) -> StorageModeInfo {
+    state.inner().clone()
+}
+
 // Only preview a file chosen by the native dialog. Do not give the webview
 // unrestricted local file access or import anything before the user saves.
 #[tauri::command]
@@ -408,12 +480,17 @@ fn main() {
             }
         })
         .setup(|app| {
-            let data_dir = app
+            let standard_data_dir = app
                 .path()
                 .app_data_dir()
                 .map_err(|error| format!("application data directory is unavailable: {error}"))?;
-            std::fs::create_dir_all(&data_dir)?;
             let executable = std::env::current_exe()?;
+            let (data_dir, storage_info) = resolve_data_dir(
+                &executable,
+                standard_data_dir,
+                std::env::var_os("ALICE_PORTABLE_DIR"),
+            );
+            std::fs::create_dir_all(&data_dir)?;
             let bundled_runtime = bundled_runtime_library_dir(app.handle());
             let runtime = inference_runtime::RuntimeState::new(
                 data_dir.clone(),
@@ -439,6 +516,7 @@ fn main() {
             )
             .map_err(std::io::Error::other)?;
             app.manage(instance_guard);
+            app.manage(storage_info);
             app.manage(BackendState {
                 handle: backend.clone(),
                 data_dir: data_dir.clone(),
@@ -471,6 +549,7 @@ fn main() {
             set_watched_directory_paused,
             sync_watched_directory_now,
             check_for_updates,
+            storage_mode_info,
             trash_catalog_images,
             export_catalog_data,
             import_catalog_data,
@@ -687,6 +766,49 @@ mod tests {
         );
         assert!(tokens.contains(&"ipc:"));
         assert!(tokens.contains(&"http://ipc.localhost"));
+    }
+
+    #[test]
+    fn resolve_data_dir_supports_portable_env_marker_directory_and_standard() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let exe_dir = root.path().join("bin");
+        std::fs::create_dir_all(&exe_dir).expect("exe dir");
+        let exe = exe_dir.join("alice-desktop");
+        let standard = root.path().join("standard-data");
+
+        // 1. Standard mode by default
+        let (dir, info) = resolve_data_dir(&exe, standard.clone(), None);
+        assert_eq!(dir, standard);
+        assert!(!info.portable);
+        assert_eq!(info.reason, "standard");
+
+        // 2. ALICE_PORTABLE_DIR env override
+        let env_dir = root.path().join("custom-portable");
+        let (dir, info) = resolve_data_dir(
+            &exe,
+            standard.clone(),
+            Some(env_dir.as_os_str().to_os_string()),
+        );
+        assert_eq!(dir, env_dir);
+        assert!(info.portable);
+        assert_eq!(info.reason, "env");
+
+        // 3. Adjacent portable.flag marker file
+        let marker = exe_dir.join("portable.flag");
+        std::fs::write(&marker, b"").expect("marker");
+        let (dir, info) = resolve_data_dir(&exe, standard.clone(), None);
+        assert_eq!(dir, exe_dir.join("alice-data"));
+        assert!(info.portable);
+        assert_eq!(info.reason, "marker");
+        std::fs::remove_file(&marker).expect("remove marker");
+
+        // 4. Existing adjacent alice-data directory
+        let portable_data = exe_dir.join("alice-data");
+        std::fs::create_dir_all(&portable_data).expect("alice-data");
+        let (dir, info) = resolve_data_dir(&exe, standard.clone(), None);
+        assert_eq!(dir, portable_data);
+        assert!(info.portable);
+        assert_eq!(info.reason, "directory");
     }
 
     #[test]

@@ -46,6 +46,7 @@ export const BACKEND_METHODS = [
   "health",
   "inference.windowsMl.status",
   "inference.windowsMl.installProviders",
+  "catalog.relinkPrefix",
   "models.list",
   "models.install",
   "inference.create",
@@ -280,6 +281,55 @@ export function trashCatalogImages(
 
 export function syncWatchedDirectoryNow(path: string): Promise<WatchedDirectoryStatus> {
   return invoke<WatchedDirectoryStatus>("sync_watched_directory_now", { path });
+}
+
+export interface StorageModeInfo {
+  portable: boolean;
+  dataDir: string;
+  reason: "env" | "marker" | "directory" | "standard";
+  markerPath: string | null;
+}
+
+export async function getStorageModeInfo(): Promise<StorageModeInfo | null> {
+  try {
+    return await invoke<StorageModeInfo>("storage_mode_info");
+  } catch {
+    return null;
+  }
+}
+
+export interface PathRelinkSample {
+  imageId: string;
+  oldPath: string;
+  newPath: string;
+  targetExists: boolean;
+}
+
+export interface PathRelinkResult extends JsonObject {
+  matchedCount: number;
+  updatedCount: number;
+  conflictCount: number;
+  existingTargetCount: number;
+  missingTargetCount: number;
+  dryRun: boolean;
+  samples: PathRelinkSample[];
+}
+
+export function relinkCatalogPathPrefix(params: {
+  oldPrefix: string;
+  newPrefix: string;
+  dryRun: boolean;
+  verifyDisk?: boolean;
+  sampleLimit?: number;
+}): Promise<PathRelinkResult> {
+  return callBackend<PathRelinkResult>("catalog.relinkPrefix", {
+    schemaVersion: 1,
+    oldPrefix: params.oldPrefix,
+    newPrefix: params.newPrefix,
+    dryRun: params.dryRun,
+    verifyDisk: params.verifyDisk ?? true,
+    sampleLimit: params.sampleLimit ?? 8,
+  });
 }
 
 export function checkForUpdates(): Promise<UpdateCheckResult> {

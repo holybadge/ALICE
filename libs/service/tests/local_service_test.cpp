@@ -1524,6 +1524,47 @@ int main() {
               tagger::core::pathToPortableUtf8(backupSnapshot) + "\"}"));
         },
         "already exists");
+    // Phase 2 Slice 2.3: root-folder path prefix relink (dry-run preview & apply).
+    {
+      const fs::path movedDir = fs::absolute(root / "relinked-root");
+      fs::create_directories(movedDir);
+      const fs::path movedFile = movedDir / physicalFile.filename();
+      fs::rename(physicalFile, movedFile);
+      const Json::Value dryRunResp = parse(thumbnailService.relinkPathPrefixJson(
+          "{\"schemaVersion\":1,\"oldPrefix\":\"" +
+          tagger::core::pathToPortableUtf8(physicalFile.parent_path()) +
+          "\",\"newPrefix\":\"" + tagger::core::pathToPortableUtf8(movedDir) +
+          "\",\"dryRun\":true,\"verifyDisk\":true}"));
+      require(dryRunResp["dryRun"].asBool() &&
+                  dryRunResp["matchedCount"].asUInt64() >= 1 &&
+                  dryRunResp["updatedCount"].asUInt64() == 0 &&
+                  dryRunResp["existingTargetCount"].asUInt64() >= 1,
+              "catalog.relinkPrefix dry-run preview mismatch");
+
+      const Json::Value applyResp = parse(thumbnailService.relinkPathPrefixJson(
+          "{\"schemaVersion\":1,\"oldPrefix\":\"" +
+          tagger::core::pathToPortableUtf8(physicalFile.parent_path()) +
+          "\",\"newPrefix\":\"" + tagger::core::pathToPortableUtf8(movedDir) +
+          "\",\"dryRun\":false,\"verifyDisk\":true}"));
+      require(!applyResp["dryRun"].asBool() &&
+                  applyResp["updatedCount"].asUInt64() >= 1,
+              "catalog.relinkPrefix apply did not update asset path");
+
+      const auto relinkedAsset = database.findDesktopImageAsset(physicalImageId);
+      require(relinkedAsset && relinkedAsset->normalizedPath == movedFile.lexically_normal(),
+              "relinked asset path was not persisted");
+
+      // Relink back so subsequent physical-file tests continue cleanly.
+      fs::rename(movedFile, physicalFile);
+      const Json::Value revertResp = parse(thumbnailService.relinkPathPrefixJson(
+          "{\"schemaVersion\":1,\"oldPrefix\":\"" +
+          tagger::core::pathToPortableUtf8(movedDir) +
+          "\",\"newPrefix\":\"" +
+          tagger::core::pathToPortableUtf8(physicalFile.parent_path()) +
+          "\",\"dryRun\":false,\"verifyDisk\":true}"));
+      require(revertResp["updatedCount"].asUInt64() >= 1,
+              "catalog.relinkPrefix revert failed");
+    }
     const fs::path copyDestination = fs::absolute(root / "copied-files");
     fs::create_directories(copyDestination);
     const Json::Value copied = parse(thumbnailService.copyOriginalImagesJson(

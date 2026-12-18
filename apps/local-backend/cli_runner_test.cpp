@@ -299,6 +299,23 @@ int main() {
                   parseJson(waitOk.stdoutText)["result"]["job"]["status"].asString() ==
                       "succeeded",
               "jobs wait should exit 0 once job succeeds");
+
+      // 9. catalog relink dry-run & apply
+      const auto relinkDry = invokeCli(
+          service, {"catalog", "relink", "--from", "/tmp/cli", "--to",
+                    "/mnt/archive/cli", "--no-verify"});
+      require(relinkDry.exitCode == 0 &&
+                  parseJson(relinkDry.stdoutText)["result"]["dryRun"].asBool() &&
+                  parseJson(relinkDry.stdoutText)["result"]["matchedCount"].asUInt64() == 3 &&
+                  parseJson(relinkDry.stdoutText)["result"]["updatedCount"].asUInt64() == 0,
+              "catalog relink dry-run CLI failed");
+      const auto relinkApply = invokeCli(
+          service, {"catalog", "relink", "--from", "/tmp/cli", "--to",
+                    "/mnt/archive/cli", "--no-verify", "--apply"});
+      require(relinkApply.exitCode == 0 &&
+                  !parseJson(relinkApply.stdoutText)["result"]["dryRun"].asBool() &&
+                  parseJson(relinkApply.stdoutText)["result"]["updatedCount"].asUInt64() == 3,
+              "catalog relink --apply CLI failed");
     }
 
     fs::remove_all(tagger::core::pathForDirectoryTraversal(root));

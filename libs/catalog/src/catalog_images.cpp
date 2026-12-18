@@ -861,4 +861,189 @@ void CatalogDatabase::deleteImageGenerationMetadata(std::string_view imageUuid) 
   }
 }
 
+namespace {
+
+std::string normalizePrefixForRelink(std::string_view raw, const char* role) {
+  if (raw.empty()) {
+    throw std::invalid_argument(std::string(role) + " must not be empty");
+  }
+  const std::filesystem::path parsed =
+      core::pathFromPortableUtf8(raw).lexically_normal();
+  std::string out = core::pathToPortableUtf8(parsed);
+  while (out.size() > 1 && (out.back() == '/' || out.back() == '\\')) {
+    if (out.size() == 3 && out[1] == ':') break;  // keep Windows drive root like C:/
+    out.pop_back();
+  }
+  if (out.empty()) {
+    throw std::invalid_argument(std::string(role) + " is invalid");
+  }
+  const bool isAbsolute =
+      out.front() == '/' ||
+      (out.size() >= 2 && std::isalpha(static_cast<unsigned char>(out[0])) &&
+       out[1] == ':') ||
+      (out.size() >= 2 && out[0] == '\\' && out[1] == '\\');
+  if (!isAbsolute) {
+    throw std::invalid_argument(std::string(role) + " must be an absolute path");
+  }
+  return out;
+}
+
+bool matchRelinkPrefix(std::string_view candidate, std::string_view oldPrefix,
+                       std::string& suffixOut) {
+  auto normalizeSlash = [](char c) -> char { return c == '\\' ? '/' : c; };
+  const bool caseInsensitive =
+      oldPrefix.size() >= 2 && oldPrefix[1] == ':';
+  if (candidate.size() < oldPrefix.size()) return false;
+  for (std::size_t i = 0; i < oldPrefix.size(); ++i) {
+    char a = normalizeSlash(candidate[i]);
+    char b = normalizeSlash(oldPrefix[i]);
+    if (caseInsensitive) {
+      a = static_cast<char>(std::tolower(static_cast<unsigned char>(a)));
+      b = static_cast<char>(std::tolower(static_cast<unsigned char>(b)));
+    }
+    if (a != b) return false;
+  }
+  if (candidate.size() == oldPrefix.size()) {
+    suffixOut.clear();
+    return true;
+  }
+  const bool prefixEndsWithSlash =
+      !oldPrefix.empty() && (oldPrefix.back() == '/' || oldPrefix.back() == '\\');
+  if (prefixEndsWithSlash) {
+    suffixOut.assign(candidate.substr(oldPrefix.size()));
+    return true;
+  }
+  const char boundary = candidate[oldPrefix.size()];
+  if (boundary != '/' && boundary != '\\') {
+    return false;
+  }
+  suffixOut.assign(candidate.substr(oldPrefix.size() + 1));
+  return true;
+}
+
+}  // namespace
+
+PathRelinkResult CatalogDatabase::relinkPathPrefix(
+    std::string_view oldPrefix, std::string_view newPrefix, bool dryRun,
+    bool verifyDisk, std::int64_t updatedAt, std::size_t sampleLimit) {
+  const std::string normOld = normalizePrefixForRelink(oldPrefix, "oldPrefix");
+  const std::string normNew = normalizePrefixForRelink(newPrefix, "newPrefix");
+  if (normOld == normNew) {
+    throw std::invalid_argument("oldPrefix and newPrefix must differ");
+  }
+
+  struct CandidateRow {
+    std::int64_t assetId = 0;
+    std::int64_t imageId = 0;
+    std::string imageUuid;
+    std::string oldPath;
+    std::string newPath;
+    bool targetExists = false;
+  };
+
+  std::unordered_set<std::string> occupiedPaths;
+  std::vector<CandidateRow> candidates;
+  {
+    Statement stmt(
+        connection_.get(),
+        "SELECT ia.id,ia.image_id,i.uuid,ia.normalized_path,ia.provider_asset_id "
+        "FROM image_assets ia JOIN images i ON i.id=ia.image_id "
+        "WHERE ia.provider='desktop_path' ORDER BY ia.id ASC");
+    while (stmt.step() == SQLITE_ROW) {
+      const std::int64_t assetId = sqlite3_column_int64(stmt.get(), 0);
+      const std::int64_t imageId = sqlite3_column_int64(stmt.get(), 1);
+      const std::string imageUuid(columnText(stmt.get(), 2));
+      const std::string currentPath(columnText(stmt.get(), 3));
+      occupiedPaths.insert(std::string(columnText(stmt.get(), 4)));
+      std::string suffix;
+      if (!matchRelinkPrefix(currentPath, normOld, suffix)) continue;
+
+      std::filesystem::path joined = core::pathFromPortableUtf8(normNew);
+      if (!suffix.empty()) {
+        joined /= core::pathFromPortableUtf8(suffix);
+      }
+      const std::string mappedPath =
+          core::pathToPortableUtf8(joined.lexically_normal());
+      candidates.push_back(
+          {assetId, imageId, imageUuid, currentPath, mappedPath, false});
+    }
+  }
+
+  PathRelinkResult result;
+  result.dryRun = dryRun;
+  result.matchedCount = candidates.size();
+
+  std::unordered_set<std::string> plannedTargets;
+  std::vector<CandidateRow> applicable;
+  applicable.reserve(candidates.size());
+  for (auto& row : candidates) {
+    if (occupiedPaths.count(row.newPath) > 0 ||
+        !plannedTargets.insert(row.newPath).second) {
+      ++result.conflictCount;
+      continue;
+    }
+    if (verifyDisk) {
+      std::error_code ec;
+      row.targetExists = std::filesystem::is_regular_file(
+          core::pathForFilesystem(core::pathFromPortableUtf8(row.newPath)), ec);
+      if (row.targetExists) ++result.existingTargetCount;
+      else ++result.missingTargetCount;
+    }
+    if (result.samples.size() < sampleLimit) {
+      result.samples.push_back(
+          {row.imageUuid, row.oldPath, row.newPath, row.targetExists});
+    }
+    applicable.push_back(std::move(row));
+  }
+
+  if (!dryRun && !applicable.empty()) {
+    Transaction tx(connection_.get());
+    Statement updateAsset(
+        connection_.get(),
+        "UPDATE image_assets SET provider_asset_id=?,normalized_path=?,"
+        "updated_at=? WHERE id=?");
+    Statement updateAssetWithAvail(
+        connection_.get(),
+        "UPDATE image_assets SET provider_asset_id=?,normalized_path=?,"
+        "availability=?,updated_at=? WHERE id=?");
+    Statement updateImageAvail(
+        connection_.get(),
+        "UPDATE images SET availability=?,updated_at=? WHERE id=?");
+
+    for (const auto& row : applicable) {
+      if (verifyDisk) {
+        const char* avail = row.targetExists ? "available" : "missing";
+        updateAssetWithAvail.reset();
+        updateAssetWithAvail.bindText(1, row.newPath);
+        updateAssetWithAvail.bindText(2, row.newPath);
+        updateAssetWithAvail.bindText(3, avail);
+        updateAssetWithAvail.bindInteger(4, updatedAt);
+        updateAssetWithAvail.bindInteger(5, row.assetId);
+        if (updateAssetWithAvail.step() != SQLITE_DONE) {
+          fail(connection_.get(), "failed to relink desktop image asset");
+        }
+        updateImageAvail.reset();
+        updateImageAvail.bindText(1, avail);
+        updateImageAvail.bindInteger(2, updatedAt);
+        updateImageAvail.bindInteger(3, row.imageId);
+        if (updateImageAvail.step() != SQLITE_DONE) {
+          fail(connection_.get(), "failed to update relinked image availability");
+        }
+      } else {
+        updateAsset.reset();
+        updateAsset.bindText(1, row.newPath);
+        updateAsset.bindText(2, row.newPath);
+        updateAsset.bindInteger(3, updatedAt);
+        updateAsset.bindInteger(4, row.assetId);
+        if (updateAsset.step() != SQLITE_DONE) {
+          fail(connection_.get(), "failed to relink desktop image asset");
+        }
+      }
+      ++result.updatedCount;
+    }
+    tx.commit();
+  }
+  return result;
+}
+
 }  // namespace tagger::catalog

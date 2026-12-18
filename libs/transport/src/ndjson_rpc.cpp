@@ -104,6 +104,9 @@ std::string dispatchMethod(service::LocalService& service,
   if (method == "catalog.backup") {
     return service.backupCatalogJson(paramsJson);
   }
+  if (method == "catalog.relinkPrefix") {
+    return service.relinkPathPrefixJson(paramsJson);
+  }
   if (method == "embeddings.models.list") {
     requireEmptyParams();
     return service.listEmbeddingModelsJson();

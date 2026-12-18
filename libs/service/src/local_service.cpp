@@ -647,6 +647,68 @@ std::string LocalService::backupCatalogJson(std::string_view requestJson) const 
   return writeJson(envelope(std::move(response)));
 }
 
+std::string LocalService::relinkPathPrefixJson(std::string_view requestJson) {
+  const Json::Value root = parseJson(requestJson, "catalog relink request");
+  requireObjectMembers(
+      root,
+      {"schemaVersion", "oldPrefix", "newPrefix", "dryRun", "verifyDisk",
+       "updatedAt", "sampleLimit"},
+      {"schemaVersion", "oldPrefix", "newPrefix"}, "catalog relink request");
+  requireSchemaVersion(root, "catalog relink request");
+  const std::string oldPrefix =
+      requiredString(root, "oldPrefix", "catalog relink request");
+  const std::string newPrefix =
+      requiredString(root, "newPrefix", "catalog relink request");
+  bool dryRun = true;
+  if (root.isMember("dryRun")) {
+    if (!root["dryRun"].isBool()) {
+      throw std::invalid_argument("catalog relink request.dryRun must be boolean");
+    }
+    dryRun = root["dryRun"].asBool();
+  }
+  bool verifyDisk = true;
+  if (root.isMember("verifyDisk")) {
+    if (!root["verifyDisk"].isBool()) {
+      throw std::invalid_argument(
+          "catalog relink request.verifyDisk must be boolean");
+    }
+    verifyDisk = root["verifyDisk"].asBool();
+  }
+  std::int64_t updatedAt =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now().time_since_epoch())
+          .count();
+  if (root.isMember("updatedAt")) {
+    updatedAt = requiredInteger(root, "updatedAt", "catalog relink request");
+  }
+  std::size_t sampleLimit = 10;
+  if (root.isMember("sampleLimit")) {
+    const auto rawLimit =
+        requiredUnsigned(root, "sampleLimit", "catalog relink request");
+    sampleLimit = static_cast<std::size_t>(std::min<std::uint64_t>(rawLimit, 50));
+  }
+  const auto result = database_.relinkPathPrefix(
+      oldPrefix, newPrefix, dryRun, verifyDisk, updatedAt, sampleLimit);
+  Json::Value response(Json::objectValue);
+  response["matchedCount"] = Json::UInt64(result.matchedCount);
+  response["updatedCount"] = Json::UInt64(result.updatedCount);
+  response["conflictCount"] = Json::UInt64(result.conflictCount);
+  response["existingTargetCount"] = Json::UInt64(result.existingTargetCount);
+  response["missingTargetCount"] = Json::UInt64(result.missingTargetCount);
+  response["dryRun"] = result.dryRun;
+  Json::Value samples(Json::arrayValue);
+  for (const auto& s : result.samples) {
+    Json::Value item(Json::objectValue);
+    item["imageId"] = s.imageUuid;
+    item["oldPath"] = s.oldPath;
+    item["newPath"] = s.newPath;
+    item["targetExists"] = s.targetExists;
+    samples.append(std::move(item));
+  }
+  response["samples"] = std::move(samples);
+  return writeJson(envelope(std::move(response)));
+}
+
 std::string LocalService::createModelInstallJobJson(std::string_view requestJson) {
   const Json::Value root = parseJson(requestJson, "create model install request");
   if (!root["schemaVersion"].isInt()) {

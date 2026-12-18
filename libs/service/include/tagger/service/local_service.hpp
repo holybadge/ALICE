@@ -97,6 +97,7 @@ class LocalService {
   [[nodiscard]] std::string windowsMlStatusJson() const;
   [[nodiscard]] std::string installWindowsMlProvidersJson();
   [[nodiscard]] std::string backupCatalogJson(std::string_view requestJson) const;
+  [[nodiscard]] std::string relinkPathPrefixJson(std::string_view requestJson);
   [[nodiscard]] std::string listEmbeddingModelsJson() const;
   [[nodiscard]] std::string installEmbeddingModelJson(
       std::string_view requestJson);

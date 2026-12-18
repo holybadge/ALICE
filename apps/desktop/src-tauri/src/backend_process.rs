@@ -485,6 +485,7 @@ pub(crate) fn allowed_methods() -> BTreeSet<&'static str> {
         "inference.windowsMl.status",
         "inference.windowsMl.installProviders",
         "catalog.backup",
+        "catalog.relinkPrefix",
         "embeddings.models.list",
         "embeddings.models.install",
         "embeddings.upsert",

@@ -671,6 +671,73 @@ button.settings-help:is(:hover, :focus-visible) {
   font-size: 0.71rem;
 }
 
+.relink-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 560px;
+}
+
+.relink-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.relink-input-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.relink-sample-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.relink-sample-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--ui-text-muted);
+  min-width: 0;
+}
+
+.relink-sample-list code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relink-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.relink-badge.ok {
+  background: color-mix(in srgb, var(--ui-success) 16%, transparent);
+  color: var(--ui-success);
+}
+
+.relink-badge.miss {
+  background: color-mix(in srgb, var(--ui-danger) 14%, transparent);
+  color: var(--ui-danger);
+}
+
+.relink-data-dir {
+  display: block;
+  margin-top: 3px;
+  word-break: break-all;
+}
+
 .share-privacy-controls {
   display: grid;
   gap: 12px;

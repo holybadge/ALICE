@@ -658,6 +658,23 @@ struct DesktopImageAssetReference {
   std::size_t assetCount = 0;
 };
 
+struct PathRelinkSample {
+  std::string imageUuid;
+  std::string oldPath;
+  std::string newPath;
+  bool targetExists = false;
+};
+
+struct PathRelinkResult {
+  std::size_t matchedCount = 0;
+  std::size_t updatedCount = 0;
+  std::size_t conflictCount = 0;
+  std::size_t existingTargetCount = 0;
+  std::size_t missingTargetCount = 0;
+  bool dryRun = true;
+  std::vector<PathRelinkSample> samples;
+};
+
 struct DesktopImageImportResult {
   std::int64_t imageId = 0;
   std::string imageUuid;
@@ -798,6 +815,9 @@ class CatalogDatabase {
   void updateDesktopImageAvailability(std::string_view imageUuid,
                                       std::string_view availability,
                                       std::int64_t updatedAt);
+  [[nodiscard]] PathRelinkResult relinkPathPrefix(
+      std::string_view oldPrefix, std::string_view newPrefix, bool dryRun,
+      bool verifyDisk, std::int64_t updatedAt, std::size_t sampleLimit = 10);
   [[nodiscard]] std::size_t collectionImageCount(
       std::string_view collectionUuid) const;
   [[nodiscard]] ImportedModel importModelPackage(
