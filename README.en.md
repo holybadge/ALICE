@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/branding/alice-logo.svg" width="128" height="128" alt="ALICE Logo: open spellbook with three gold stars" />
+  <img src="assets/branding/alice-logo.svg" width="128" height="128" alt="ALICE Logo" />
   <h1>ALICE</h1>
   <p><strong>AI-assisted Local Image Collection Explorer</strong></p>
   <p>Skip manual sorting — find local images in seconds by tags, color &amp; offline AI</p>

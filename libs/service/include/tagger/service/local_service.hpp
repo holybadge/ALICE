@@ -174,6 +174,7 @@ class LocalService {
       std::string_view requestJson);
 
   [[nodiscard]] std::string createJobJson(std::string_view requestJson);
+  [[nodiscard]] std::string getJobJson(std::string_view requestJson) const;
   [[nodiscard]] std::string listJobsJson(std::string_view requestJson) const;
   [[nodiscard]] std::string claimNextJobJson(std::string_view requestJson);
   [[nodiscard]] std::string updateJobJson(std::string_view requestJson);

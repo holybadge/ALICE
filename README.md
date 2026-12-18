@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/branding/alice-logo.svg" width="128" height="128" alt="ALICE Logo：翻开的魔法书与三颗金星" />
+  <img src="assets/branding/alice-logo.svg" width="128" height="128" alt="ALICE Logo" />
   <h1>ALICE</h1>
   <p><strong>AI-assisted Local Image Collection Explorer</strong></p>
   <p>告别手动归档与大海捞针——用标签、色彩与本地 AI 秒速定位每张收藏</p>

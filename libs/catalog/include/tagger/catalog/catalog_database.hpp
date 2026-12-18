@@ -318,6 +318,7 @@ struct DominantColorFilter {
 struct CatalogImageQuery {
   std::optional<std::string> collectionUuid;
   std::optional<FilenameFilter> filename;
+  std::optional<std::string> textQuery;
   TagFilter tags;
   std::optional<std::uint32_t> minimumWidth;
   std::optional<std::uint32_t> maximumWidth;
@@ -501,6 +502,16 @@ struct ImageEmbeddingRecord {
   float l2Norm = 1.0F;
   std::int64_t createdAt = 0;
   std::int64_t updatedAt = 0;
+};
+
+struct MissingEmbeddingCursor {
+  std::int64_t importedAt = 0;
+  std::int64_t imageRowId = 0;
+};
+
+struct MissingEmbeddingPage {
+  std::vector<std::string> imageUuids;
+  std::optional<MissingEmbeddingCursor> nextCursor;
 };
 
 struct EmbeddingModelSummary {
@@ -851,6 +862,11 @@ class CatalogDatabase {
       std::string_view modelId, std::string_view modelRevision,
       std::size_t limit = 256,
       std::optional<std::string_view> collectionUuid = std::nullopt) const;
+  [[nodiscard]] MissingEmbeddingPage listImageUuidsMissingEmbeddingPage(
+      std::string_view modelId, std::string_view modelRevision,
+      std::size_t limit = 256,
+      std::optional<std::string_view> collectionUuid = std::nullopt,
+      std::optional<MissingEmbeddingCursor> cursor = std::nullopt) const;
   [[nodiscard]] std::uint64_t countImagesMissingEmbedding(
       std::string_view modelId, std::string_view modelRevision,
       std::optional<std::string_view> collectionUuid = std::nullopt) const;

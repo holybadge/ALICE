@@ -243,7 +243,7 @@ pub(crate) fn verify_or_extract_backup(
     if manifest.database_file != DATABASE_ENTRY || !valid_sha256(&manifest.database_sha256) {
         return Err("备份清单声明无效".into());
     }
-    if manifest.schema_version < 1 || manifest.schema_version > 8 {
+    if manifest.schema_version < 1 || manifest.schema_version > 9 {
         return Err(format!(
             "备份数据库 schema 版本（v{}）不兼容当前应用",
             manifest.schema_version
@@ -369,7 +369,7 @@ pub(crate) async fn catalog_backup_create(
             return Err("invalid backup request".into());
         };
         let response = backend.request("catalog.backup", params)?;
-        let schema_version = response["schemaVersionDb"].as_i64().unwrap_or(8);
+        let schema_version = response["schemaVersionDb"].as_i64().unwrap_or(9);
         let image_count = response["imageCount"].as_u64().unwrap_or(0);
         let collection_count = response["collectionCount"].as_u64().unwrap_or(0);
         let created_at = chrono::Utc::now().timestamp_millis();

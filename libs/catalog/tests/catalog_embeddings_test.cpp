@@ -83,7 +83,7 @@ int main() {
     const fs::path dbPath = fs::absolute(root / "catalog.sqlite3");
     {
     CatalogDatabase db = CatalogDatabase::open(dbPath);
-    require(db.schemaVersion() == 8, "schema version should be 8");
+    require(db.schemaVersion() == 9, "schema version should be 9");
 
     const std::string colA = uuid(1);
     const std::string colB = uuid(2);
@@ -358,11 +358,25 @@ int main() {
               "external embedding write must trigger semantic cache reload");
     }
 
-    // 4. Delete embeddings for model
+    // 4. Delete embeddings for model & verify keyset cursor pagination over missing embeddings
     require(db.deleteImageEmbeddingsForModel(modelId, rev) == 5,
             "expected 5 embeddings deleted");
     require(db.listEmbeddingModels().empty(),
             "embedding models should be empty after delete");
+    {
+      std::vector<std::string> pagedUuids;
+      std::optional<MissingEmbeddingCursor> cursor;
+      for (;;) {
+        const auto page = db.listImageUuidsMissingEmbeddingPage(
+            modelId, rev, 2, std::nullopt, cursor);
+        pagedUuids.insert(pagedUuids.end(), page.imageUuids.begin(),
+                          page.imageUuids.end());
+        if (!page.nextCursor) break;
+        cursor = page.nextCursor;
+      }
+      require(pagedUuids.size() == 5,
+              "keyset pagination over missing embeddings should visit all 5 images");
+    }
     {
       SemanticSearchRequest afterClearReq;
       afterClearReq.modelId = modelId;

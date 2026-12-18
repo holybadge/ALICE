@@ -10,6 +10,9 @@
       "features": ["ffmpeg", "jpeg", "png", "webp"]
     },
     "openssl",
-    "sqlite3"
+    {
+      "name": "sqlite3",
+      "features": ["fts5"]
+    }
   ]
 }

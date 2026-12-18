@@ -277,6 +277,21 @@ std::string LocalService::createJobJson(std::string_view requestJson) {
   return writeJson(envelope(std::move(response)));
 }
 
+std::string LocalService::getJobJson(std::string_view requestJson) const {
+  const Json::Value root = parseJson(requestJson, "get job request");
+  requireObjectMembers(root, {"schemaVersion", "id"}, {"schemaVersion", "id"},
+                       "get job request");
+  requireSchemaVersion(root, "get job request");
+  const std::string id = requiredString(root, "id", "get job request");
+  const auto job = database_.findJob(id);
+  if (!job) {
+    throw std::out_of_range("job was not found");
+  }
+  Json::Value response(Json::objectValue);
+  response["job"] = jobJson(*job);
+  return writeJson(envelope(std::move(response)));
+}
+
 std::string LocalService::listJobsJson(std::string_view requestJson) const {
   const Json::Value root = parseJson(requestJson, "list jobs request");
   requireObjectMembers(root, {"schemaVersion", "status", "limit"},

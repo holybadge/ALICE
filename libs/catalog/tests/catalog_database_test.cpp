@@ -26,7 +26,8 @@ constexpr const char* kLfMigrationChecksums[] = {
     "b6adfdef98b6e2ec059220475f31ae6de947b2d0f8ab53bcb540909d7ac94adb",
     "5934b273142b7073a2839f9a587643564bd3999dabfbaf59570719579adb2bb1",
     "098f3bccb2ee5d97b4e58b5ba38b43f3d5fa2604adae4b31112769bdd7004577",
-    "880ad0686ae9431872b2248649d1d75171023fac03a485060f5b2af89078cad2"};
+    "880ad0686ae9431872b2248649d1d75171023fac03a485060f5b2af89078cad2",
+    "39b4a06b92c5d1d42bcf3056e4086d7be7b4e3dd0d38a1ce093c0b58e2e30526"};
 constexpr const char* kCrlfMigrationChecksums[] = {
     "c0592ab622ad0a40e8e6a0bdc3b20ec5af236f50b9e90985e6d0632f928065fb",
     "a4ee33aded7410fe4ebb140b44ac7b87be799229b736be0dd09b933479ae198d",
@@ -35,7 +36,8 @@ constexpr const char* kCrlfMigrationChecksums[] = {
     "ccd6a47cf440a8b438abc24d5b7eea1a5dafc92db4ed26f425a0db28c13600cf",
     "d14106420ed41aff61ae6071d6187a51be394e342e380fe98fe7895a76cd18de",
     "2878159c568c2c37fee62e589e8d10c37240f6e2ed4ab50064c18ab3ffb92655",
-    "bd25b71c6accf673a41439c268646d018612880a70cb54c23bc0a02d9cc7e3a4"};
+    "bd25b71c6accf673a41439c268646d018612880a70cb54c23bc0a02d9cc7e3a4",
+    "f1929609e2f491d9a292a8d1ca36beee96ed9a96a4a43853c2b5481eab49d65d"};
 
 constexpr std::string_view kCollectionUuid =
     "018f0000-0000-7000-8000-000000000001";
@@ -446,8 +448,8 @@ int main() {
     const fs::path databasePath = fs::absolute(root / "catalog.sqlite3");
     {
       CatalogDatabase database = CatalogDatabase::open(databasePath);
-      require(database.schemaVersion() == 8, "schema version is incorrect");
-      for (int version = 1; version <= 8; ++version) {
+      require(database.schemaVersion() == 9, "schema version is incorrect");
+      for (int version = 1; version <= 9; ++version) {
         const auto sql = "SELECT COUNT(*) FROM schema_migrations WHERE version=" +
             std::to_string(version) + " AND checksum='" +
             kLfMigrationChecksums[version - 1] + "'";
@@ -456,7 +458,8 @@ int main() {
       }
       require(scalarRaw(databasePath,
                         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' "
-                        "AND name NOT LIKE 'sqlite_%'") == 22,
+                        "AND name NOT LIKE 'sqlite_%' "
+                        "AND name NOT LIKE 'image_search_fts_%'") == 23,
               "complete catalog schema was not migrated");
       require(database.journalMode() == "wal", "WAL mode is not enabled");
       require(database.foreignKeysEnabled(), "foreign keys are not enabled");
@@ -1431,7 +1434,7 @@ int main() {
     // Open historical all-CRLF and mixed (the reported Windows v5 case) records.
     // Existing data and the original audit trail must survive either reopen.
     for (bool mixed : {false, true}) {
-      for (int version = 1; version <= 8; ++version) {
+      for (int version = 1; version <= 9; ++version) {
         const auto sql = "UPDATE schema_migrations SET checksum='" +
             std::string(mixed && version == 5 ? kLfMigrationChecksums[4]
                                               : kCrlfMigrationChecksums[version - 1]) +
@@ -1440,9 +1443,31 @@ int main() {
       }
       {
         auto reopened = CatalogDatabase::open(databasePath);
-        require(reopened.schemaVersion() == 8 &&
+        require(reopened.schemaVersion() == 9 &&
                     reopened.collectionImageCount(kCollectionUuid) == 2,
                 "historical newline checksums failed or lost catalog data");
+
+        // Phase 1 Slice 3: FTS5 trigram filename & user note search (ASCII + CJK + short fallback).
+        static_cast<void>(reopened.updateImageUserAttributes(
+            kImageUuid, true, 5, "青色双马尾 concert poster 2026", 999));
+
+        CatalogImageQuery noteQuery;
+        noteQuery.textQuery = "双马尾";
+        const auto noteHit = reopened.queryImages(noteQuery);
+        require(noteHit.items.size() == 1 && noteHit.items[0].uuid == kImageUuid,
+                "FTS5 trigram textQuery failed to match CJK user note");
+
+        CatalogImageQuery asciiNoteQuery;
+        asciiNoteQuery.textQuery = "CONCERT";
+        const auto asciiHit = reopened.queryImages(asciiNoteQuery);
+        require(asciiHit.items.size() == 1 && asciiHit.items[0].uuid == kImageUuid,
+                "FTS5 trigram textQuery failed to match case-insensitive ASCII note");
+
+        CatalogImageQuery shortFallbackQuery;
+        shortFallbackQuery.textQuery = "青色";
+        const auto shortHit = reopened.queryImages(shortFallbackQuery);
+        require(shortHit.items.size() == 1 && shortHit.items[0].uuid == kImageUuid,
+                "short (<3 codepoints) textQuery fallback failed");
       }
       require(scalarRaw(databasePath,
           "SELECT COUNT(*) FROM schema_migrations WHERE version=1 AND checksum='"
@@ -1465,7 +1490,7 @@ int main() {
     const fs::path futurePath = fs::absolute(root / "future.sqlite3");
     { CatalogDatabase future = CatalogDatabase::open(futurePath); }
     executeRaw(futurePath,
-               "UPDATE schema_migrations SET version=9 WHERE version=8");
+               "UPDATE schema_migrations SET version=10 WHERE version=9");
     requireThrows([&] { static_cast<void>(CatalogDatabase::open(futurePath)); },
                   "newer");
 
@@ -1491,14 +1516,14 @@ int main() {
     const fs::path deepBackup = deepRoot / L"\u5907\u4efd" / "backup.sqlite3";
     {
       auto deep = CatalogDatabase::open(deepDatabase);
-      require(deep.schemaVersion() == 8,
+      require(deep.schemaVersion() == 9,
               "deep catalog did not initialize the current schema");
       require(deep.path() == deepDatabase.lexically_normal(),
               "deep catalog exposed an OS-only path prefix");
     }
     {
       auto reopened = CatalogDatabase::open(deepDatabase);
-      require(reopened.schemaVersion() == 8,
+      require(reopened.schemaVersion() == 9,
               "deep catalog did not reopen through its logical path");
       reopened.backupTo(deepBackup);
       require(fs::is_regular_file(tagger::core::pathForFilesystem(deepBackup)),

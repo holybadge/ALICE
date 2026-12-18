@@ -5,6 +5,7 @@
 
 #include <json/json.h>
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -16,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -90,6 +92,17 @@ double parseDoubleFlag(std::string_view value, std::string_view flag) {
   return parsed;
 }
 
+bool parseBoolFlag(std::string_view value, std::string_view flag) {
+  if (value == "true" || value == "1") return true;
+  if (value == "false" || value == "0") return false;
+  throw CliUsageError("invalid_argument",
+                      std::string(flag) + " must be true or false");
+}
+
+bool isTerminalJobStatus(std::string_view status) noexcept {
+  return status == "succeeded" || status == "failed" || status == "cancelled";
+}
+
 const std::string& requireNextArg(const std::vector<std::string>& args,
                                   std::size_t& index,
                                   std::string_view flag) {
@@ -121,9 +134,10 @@ Json::Value helpResultJson() {
   commands.append("tags search <query> [--limit N] [--json-lines]");
   commands.append(
       "images query [--collection ID] [--filename TEXT] [--match substring|prefix|exact] "
-      "[--tag-all ID]... [--tag-any ID]... [--tag-none ID]... "
+      "[--text QUERY] [--favorite true|false] [--min-rating N] [--max-rating N] "
+      "[--has-note true|false] [--tag-all ID]... [--tag-any ID]... [--tag-none ID]... "
       "[--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] "
-      "[--limit N] [--json-lines]");
+      "[--cursor TOKEN] [--limit N] [--json-lines]");
   commands.append("images tags <image-id>");
   commands.append("embeddings models");
   commands.append(
@@ -139,8 +153,10 @@ Json::Value helpResultJson() {
       "[--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]");
   commands.append(
       "embeddings index --model ID --revision REV [--collection ID] "
-      "[--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu]");
+      "[--batch-size N] [--backend auto|windowsMl|onnxCuda|onnxCpu] "
+      "[--wait] [--poll-ms N] [--timeout-sec N]");
   commands.append("jobs list [--status STATUS] [--limit N] [--json-lines]");
+  commands.append("jobs wait <job-id> [--poll-ms N] [--timeout-sec N]");
   commands.append(
       "rpc <method> [--params JSON | --params-file PATH] [--confirm-destructive]");
   root["commands"] = std::move(commands);
@@ -185,6 +201,43 @@ void emitError(std::string_view command, std::string_view code,
   error["message"] = std::string(message);
   envelope["error"] = std::move(error);
   std::cout << writeCompactJson(envelope) << '\n' << std::flush;
+}
+
+int waitForJob(service::LocalService& service, const std::string& commandName,
+               const std::string& jobId, std::uint64_t pollMs,
+               std::uint64_t timeoutSec) {
+  if (pollMs == 0 || pollMs > 60000) {
+    throw CliUsageError("invalid_argument", "--poll-ms must be within [1, 60000]");
+  }
+  if (timeoutSec > 86400) {
+    throw CliUsageError("invalid_argument", "--timeout-sec must be <= 86400");
+  }
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::seconds(timeoutSec);
+  Json::Value req(Json::objectValue);
+  req["schemaVersion"] = 1;
+  req["id"] = jobId;
+  const std::string reqJson = writeCompactJson(req);
+  for (;;) {
+    const auto res = parseJsonStrict(service.getJobJson(reqJson), "jobs.get");
+    const std::string status = res["job"]["status"].asString();
+    if (isTerminalJobStatus(status)) {
+      emitSuccess(commandName, res, false, nullptr);
+      return status == "succeeded" ? 0 : 1;
+    }
+    if (std::chrono::steady_clock::now() >= deadline) {
+      emitError(commandName, "wait_timeout",
+                "timed out waiting for job " + jobId + " (last status: " + status + ")");
+      return 1;
+    }
+    const auto remaining = deadline - std::chrono::steady_clock::now();
+    const auto step = std::min(
+        std::chrono::duration_cast<std::chrono::milliseconds>(remaining),
+        std::chrono::milliseconds(pollMs));
+    if (step.count() > 0) {
+      std::this_thread::sleep_for(step);
+    }
+  }
 }
 
 }  // namespace
@@ -301,6 +354,7 @@ int runAgentCli(service::LocalService& service,
         Json::Value tagAny(Json::arrayValue);
         Json::Value tagNone(Json::arrayValue);
         std::optional<std::string> filenameText;
+        std::optional<std::string> cursorToken;
         std::string filenameMatch = "substring";
         std::string sortField = "importedAt";
         std::string sortDirection = "desc";
@@ -315,6 +369,18 @@ int runAgentCli(service::LocalService& service,
             filenameText = requireNextArg(args, i, flag);
           } else if (flag == "--match") {
             filenameMatch = requireNextArg(args, i, flag);
+          } else if (flag == "--text") {
+            query["textQuery"] = requireNextArg(args, i, flag);
+          } else if (flag == "--favorite") {
+            query["favorite"] = parseBoolFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--min-rating") {
+            query["minimumRating"] = Json::UInt64(
+                parseUnsignedFlag(requireNextArg(args, i, flag), flag));
+          } else if (flag == "--max-rating") {
+            query["maximumRating"] = Json::UInt64(
+                parseUnsignedFlag(requireNextArg(args, i, flag), flag));
+          } else if (flag == "--has-note") {
+            query["hasNote"] = parseBoolFlag(requireNextArg(args, i, flag), flag);
           } else if (flag == "--tag-all") {
             tagAll.append(requireNextArg(args, i, flag));
           } else if (flag == "--tag-any") {
@@ -327,6 +393,8 @@ int runAgentCli(service::LocalService& service,
             sortField = requireNextArg(args, i, flag);
           } else if (flag == "--direction") {
             sortDirection = requireNextArg(args, i, flag);
+          } else if (flag == "--cursor") {
+            cursorToken = requireNextArg(args, i, flag);
           } else if (flag == "--limit") {
             limit = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
           } else if (flag == "--json-lines") {
@@ -359,6 +427,9 @@ int runAgentCli(service::LocalService& service,
         Json::Value req(Json::objectValue);
         req["schemaVersion"] = 1;
         req["query"] = std::move(query);
+        if (cursorToken) {
+          req["cursor"] = *cursorToken;
+        }
         const auto res = parseJsonStrict(
             service.queryImagesJson(writeCompactJson(req)), "images.query");
         emitSuccess(commandName, res, jsonLines, "items");
@@ -572,6 +643,9 @@ int runAgentCli(service::LocalService& service,
         std::optional<std::string> collectionId;
         std::optional<std::uint64_t> batchSize;
         std::optional<std::string> backend;
+        bool wait = false;
+        std::uint64_t pollMs = 200;
+        std::uint64_t timeoutSec = 600;
         for (std::size_t i = 2; i < args.size(); ++i) {
           const std::string& flag = args[i];
           if (flag == "--model") {
@@ -584,6 +658,12 @@ int runAgentCli(service::LocalService& service,
             batchSize = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
           } else if (flag == "--backend") {
             backend = requireNextArg(args, i, flag);
+          } else if (flag == "--wait") {
+            wait = true;
+          } else if (flag == "--poll-ms") {
+            pollMs = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--timeout-sec") {
+            timeoutSec = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
           } else {
             throw CliUsageError("invalid_argument", "unknown option: " + flag);
           }
@@ -602,6 +682,10 @@ int runAgentCli(service::LocalService& service,
         const auto res = parseJsonStrict(
             service.createEmbeddingIndexJobJson(writeCompactJson(req)),
             "embeddings.index");
+        if (wait && res.isMember("job") && res["job"]["id"].isString()) {
+          return waitForJob(service, commandName, res["job"]["id"].asString(),
+                            pollMs, timeoutSec);
+        }
         emitSuccess(commandName, res, false, nullptr);
         return 0;
       }
@@ -610,9 +694,36 @@ int runAgentCli(service::LocalService& service,
     }
 
     if (group == "jobs") {
-      if (args.size() < 2 || args[1] != "list") {
+      if (args.size() < 2) {
+        throw CliUsageError(
+            "unknown_command",
+            "usage: jobs <list|wait> [options]");
+      }
+      if (args[1] == "wait") {
+        commandName = "jobs wait";
+        if (args.size() < 3) {
+          throw CliUsageError(
+              "missing_argument",
+              "usage: jobs wait <job-id> [--poll-ms N] [--timeout-sec N]");
+        }
+        const std::string& jobId = args[2];
+        std::uint64_t pollMs = 200;
+        std::uint64_t timeoutSec = 600;
+        for (std::size_t i = 3; i < args.size(); ++i) {
+          const std::string& flag = args[i];
+          if (flag == "--poll-ms") {
+            pollMs = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--timeout-sec") {
+            timeoutSec = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+          } else {
+            throw CliUsageError("invalid_argument", "unknown option: " + flag);
+          }
+        }
+        return waitForJob(service, commandName, jobId, pollMs, timeoutSec);
+      }
+      if (args[1] != "list") {
         throw CliUsageError("unknown_command",
-                            "usage: jobs list [--status STATUS] [--limit N] [--json-lines]");
+                            "usage: jobs <list|wait> [options]");
       }
       commandName = "jobs list";
       std::optional<std::string> status;

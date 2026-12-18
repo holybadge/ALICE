@@ -135,7 +135,7 @@ int main() {
       require(health.exitCode == 0, "health should exit 0");
       const auto healthJson = parseJson(health.stdoutText);
       require(healthJson["ok"].asBool() &&
-                  healthJson["result"]["catalogSchemaVersion"].asInt() == 8,
+                  healthJson["result"]["catalogSchemaVersion"].asInt() == 9,
               "health result invalid");
 
       // 2. collections list (--json-lines)
@@ -253,6 +253,52 @@ int main() {
                   indexJson["result"]["missingCount"].asUInt64() == 2 &&
                   indexJson["result"]["job"]["type"].asString() == "embeddings.index",
               "embeddings index CLI output mismatch");
+
+      // 7. images query --cursor pagination, --text (FTS5), and user-attribute filters
+      static_cast<void>(db.updateImageUserAttributes(
+          uuid(101), true, 5, "CLI 专属备注 sunset", 200));
+
+      const auto page1 = invokeCli(
+          service, {"images", "query", "--limit", "2", "--sort", "importedAt",
+                    "--direction", "desc"});
+      require(page1.exitCode == 0, "images query page 1 failed");
+      const auto page1Json = parseJson(page1.stdoutText);
+      require(page1Json["result"]["items"].size() == 2 &&
+                  page1Json["result"]["nextCursor"].isString(),
+              "images query page 1 did not return nextCursor");
+      const auto page2 = invokeCli(
+          service, {"images", "query", "--limit", "2", "--sort", "importedAt",
+                    "--direction", "desc", "--cursor",
+                    page1Json["result"]["nextCursor"].asString()});
+      require(page2.exitCode == 0 &&
+                  parseJson(page2.stdoutText)["result"]["items"].size() == 1,
+              "images query --cursor page 2 failed");
+
+      const auto textQueryCmd = invokeCli(
+          service, {"images", "query", "--text", "专属备注", "--favorite", "true",
+                    "--min-rating", "4", "--has-note", "true"});
+      require(textQueryCmd.exitCode == 0 &&
+                  parseJson(textQueryCmd.stdoutText)["result"]["items"].size() == 1 &&
+                  parseJson(textQueryCmd.stdoutText)["result"]["items"][0]["imageId"]
+                          .asString() == uuid(101),
+              "images query --text/--favorite/--min-rating/--has-note failed");
+
+      // 8. jobs wait returns immediately for terminal jobs and times out cleanly for queued jobs
+      const std::string jobId = indexJson["result"]["job"]["id"].asString();
+      const auto waitTimeout = invokeCli(
+          service, {"jobs", "wait", jobId, "--poll-ms", "10", "--timeout-sec", "0"});
+      require(waitTimeout.exitCode == 1 &&
+                  parseJson(waitTimeout.stdoutText)["error"]["code"].asString() ==
+                      "wait_timeout",
+              "jobs wait should return wait_timeout when job stays queued");
+      static_cast<void>(db.claimNextJob(240));
+      db.succeedJob(jobId, 250);
+      const auto waitOk = invokeCli(
+          service, {"jobs", "wait", jobId, "--poll-ms", "10", "--timeout-sec", "2"});
+      require(waitOk.exitCode == 0 &&
+                  parseJson(waitOk.stdoutText)["result"]["job"]["status"].asString() ==
+                      "succeeded",
+              "jobs wait should exit 0 once job succeeds");
     }
 
     fs::remove_all(tagger::core::pathForDirectoryTraversal(root));

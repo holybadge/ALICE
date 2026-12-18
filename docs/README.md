@@ -1,6 +1,6 @@
 # ALICE Developer Documentation
 
-This directory holds the developer-facing architecture, database, API, inference, UI, build, testing, and compliance references for **ALICE** (`0.2.1`, SQLite schema `v8`).
+This directory holds the developer-facing architecture, database, API, inference, UI, build, testing, and compliance references for **ALICE** (`0.2.1`, SQLite schema `v9`).
 
 For end-user installation, quick start, model import, and everyday usage in English and Simplified Chinese, see the [ALICE User Documentation](https://holybadge.github.io/ALICE/).
 
@@ -9,7 +9,7 @@ For end-user installation, quick start, model import, and everyday usage in Engl
 | Document | Scope |
 | --- | --- |
 | [System Architecture](architecture.md) | Process topology, repository layout, data directories, and platform boundaries |
-| [Domain Model & Database](domain-and-database.md) | Core entities, SQLite schema `v8`, migration chain, `.taggerpack` v3, and `.alicebackup` |
+| [Domain Model & Database](domain-and-database.md) | Core entities, SQLite schema `v9`, migration chain, `.taggerpack` v3, and `.alicebackup` |
 | [API & Protocol Contracts](api-contracts.md) | Desktop NDJSON RPC allowlist, native viewer IPC, `--cli` JSON contract, and query schema |
 | [Inference & Models](inference-and-models.md) | Tagger and semantic embedding pipelines, model packages, Chinese tag dictionary, and execution providers |
 | [UI System](ui-system.md) | Frontend layout, virtualized views, theme tokens, native viewer window behavior, and localization |
@@ -31,6 +31,7 @@ For end-user installation, quick start, model import, and everyday usage in Engl
 - [schema-v6.sql](schema-v6.sql) — Ranked visual dominant color swatches and `primary_oklab_*` columns
 - [schema-v7.sql](schema-v7.sql) — Extended `inference_runs.backend` values for Windows ML and DirectML
 - [schema-v8.sql](schema-v8.sql) — Per-model isolated `image_embeddings` vectors for multimodal search and L3 clustering
+- [schema-v9.sql](schema-v9.sql) — FTS5 trigram full-text index (`image_search_fts`) over image filenames and user notes with trigger maintenance
 
 ## Related Repository Guides
 

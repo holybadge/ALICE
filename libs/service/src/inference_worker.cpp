@@ -681,7 +681,7 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
     emitJob(*updated);
   }
 
-  std::unordered_set<std::string> skippedFailedIds;
+  std::optional<catalog::MissingEmbeddingCursor> missingCursor;
   std::uint64_t completed = job.completed;
   const std::uint64_t totalTarget = std::max<std::uint64_t>(job.total, completed);
 
@@ -691,21 +691,16 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
       return;
     }
 
-    const std::size_t fetchLimit =
-        std::min<std::size_t>(10000, batchSize + skippedFailedIds.size() + 8);
-    const auto missing = database.listImageUuidsMissingEmbedding(
-        modelId, modelRevision, fetchLimit,
-        collectionId ? std::optional<std::string_view>(*collectionId) : std::nullopt);
-    std::vector<std::string> chunkIds;
-    chunkIds.reserve(batchSize);
-    for (const auto& id : missing) {
-      if (skippedFailedIds.contains(id)) continue;
-      chunkIds.push_back(id);
-      if (chunkIds.size() >= batchSize) break;
-    }
+    const auto page = database.listImageUuidsMissingEmbeddingPage(
+        modelId, modelRevision, batchSize,
+        collectionId ? std::optional<std::string_view>(*collectionId) : std::nullopt,
+        missingCursor);
+    const auto& chunkIds = page.imageUuids;
     if (chunkIds.empty()) {
       break;
     }
+    const bool hasMorePages = page.nextCursor.has_value();
+    missingCursor = page.nextCursor;
 
     const auto preprocessStart = std::chrono::steady_clock::now();
     struct PreparedEmbeddingItem {
@@ -728,7 +723,6 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
             decoded, *info.imageInput, package.manifest.preprocess));
         validItems.push_back({imageId, expectedIdentity});
       } catch (const std::exception&) {
-        skippedFailedIds.insert(imageId);
         ++failedCount;
         ++completed;
       }
@@ -774,7 +768,6 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
                 {validItems[idx].imageId, validItems[idx].sourceIdentity,
                  std::move(singleOut.front())});
           } catch (const std::exception&) {
-            skippedFailedIds.insert(validItems[idx].imageId);
             ++failedCount;
             ++completed;
           }
@@ -794,7 +787,6 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
           const auto currentAsset = database.findDesktopImageAsset(item.imageId);
           if (!currentAsset || !desktopAssetMatchesCurrentFile(*currentAsset) ||
               desktopAssetSourceIdentity(*currentAsset) != item.sourceIdentity) {
-            skippedFailedIds.insert(item.imageId);
             ++failedCount;
             ++completed;
             continue;
@@ -831,6 +823,9 @@ void InferenceWorker::processEmbeddingIndex(catalog::CatalogDatabase& database,
         afterChunk && afterChunk->status == catalog::JobStatus::running) {
       database.updateJobPayload(job.uuid, 1, writeJson(payload), nowMilliseconds());
       emitJob(*afterChunk);
+    }
+    if (!hasMorePages) {
+      break;
     }
   }
 

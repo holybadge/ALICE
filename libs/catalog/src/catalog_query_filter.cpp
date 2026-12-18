@@ -12,6 +12,44 @@
 namespace tagger::catalog {
 namespace detail {
 
+namespace {
+
+std::size_t utf8CodepointCount(std::string_view value) noexcept {
+  std::size_t count = 0;
+  for (unsigned char byte : value) {
+    if ((byte & 0xc0U) != 0x80U) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+std::string quoteFts5Phrase(std::string_view value) {
+  std::string out;
+  out.reserve(value.size() + 4);
+  out.push_back('"');
+  for (char ch : value) {
+    if (ch == '"') {
+      out.push_back('"');
+    }
+    out.push_back(ch);
+  }
+  out.push_back('"');
+  return out;
+}
+
+std::string asciiLower(std::string_view value) {
+  std::string out(value);
+  for (char& ch : out) {
+    if (ch >= 'A' && ch <= 'Z') {
+      ch = static_cast<char>(ch - 'A' + 'a');
+    }
+  }
+  return out;
+}
+
+}  // namespace
+
 CatalogImageFilterSql buildCatalogImageFilterSql(
     sqlite3* database, const CatalogImageQuery& query) {
   if ((query.minimumWidth && *query.minimumWidth == 0) ||
@@ -184,6 +222,11 @@ CatalogImageFilterSql buildCatalogImageFilterSql(
     values.emplace_back(*collectionId);
   }
   if (query.filename) {
+    if (query.filename->match == FilenameMatch::substring &&
+        utf8CodepointCount(query.filename->normalizedValue) >= 3) {
+      sql += " AND i.id IN (SELECT rowid FROM image_search_fts WHERE display_name MATCH ?)";
+      values.emplace_back(quoteFts5Phrase(query.filename->normalizedValue));
+    }
     sql += " AND EXISTS (SELECT 1 FROM image_assets fa WHERE fa.image_id=i.id AND ";
     if (query.filename->match == FilenameMatch::exact) {
       sql += "fa.normalized_name=?";
@@ -202,6 +245,22 @@ CatalogImageFilterSql buildCatalogImageFilterSql(
       }
     }
     sql += ')';
+  }
+  if (query.textQuery) {
+    if (query.textQuery->empty()) {
+      throw std::invalid_argument("text query filter value must not be empty");
+    }
+    const std::string lowered = asciiLower(*query.textQuery);
+    if (utf8CodepointCount(*query.textQuery) >= 3) {
+      sql += " AND i.id IN (SELECT rowid FROM image_search_fts WHERE image_search_fts MATCH ?)";
+      values.emplace_back(quoteFts5Phrase(*query.textQuery));
+    }
+    sql += " AND (EXISTS (SELECT 1 FROM image_assets fa WHERE fa.image_id=i.id AND "
+           "instr(fa.normalized_name,?)>0) OR "
+           "EXISTS (SELECT 1 FROM image_user_attributes iua WHERE iua.image_id=i.id AND "
+           "instr(lower(iua.note),?)>0))";
+    values.emplace_back(lowered);
+    values.emplace_back(lowered);
   }
   const auto appendTagConditions = [&](const std::vector<std::int64_t>& ids,
                                        std::string_view mode) {

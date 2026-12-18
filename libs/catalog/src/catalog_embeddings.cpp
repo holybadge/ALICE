@@ -427,6 +427,15 @@ std::vector<EmbeddingModelSummary> CatalogDatabase::listEmbeddingModels() const 
 std::vector<std::string> CatalogDatabase::listImageUuidsMissingEmbedding(
     std::string_view modelId, std::string_view modelRevision, std::size_t limit,
     std::optional<std::string_view> collectionUuid) const {
+  return listImageUuidsMissingEmbeddingPage(
+             modelId, modelRevision, limit, collectionUuid, std::nullopt)
+      .imageUuids;
+}
+
+MissingEmbeddingPage CatalogDatabase::listImageUuidsMissingEmbeddingPage(
+    std::string_view modelId, std::string_view modelRevision, std::size_t limit,
+    std::optional<std::string_view> collectionUuid,
+    std::optional<MissingEmbeddingCursor> cursor) const {
   requireModelKey(modelId, "embedding model ID");
   requireModelKey(modelRevision, "embedding model revision");
   if (limit == 0 || limit > 10000) {
@@ -439,13 +448,16 @@ std::vector<std::string> CatalogDatabase::listImageUuidsMissingEmbedding(
   }
 
   std::string sql =
-      "SELECT i.uuid FROM images i "
+      "SELECT i.uuid,i.imported_at,i.id FROM images i "
       "WHERE i.availability='available' "
       "AND NOT EXISTS (SELECT 1 FROM image_embeddings ie "
       "WHERE ie.model_id=? AND ie.model_revision=? AND ie.image_id=i.id)";
   if (collectionId) {
     sql += " AND EXISTS (SELECT 1 FROM collection_images ci "
            "WHERE ci.collection_id=? AND ci.image_id=i.id)";
+  }
+  if (cursor) {
+    sql += " AND (i.imported_at < ? OR (i.imported_at = ? AND i.id < ?))";
   }
   sql += " ORDER BY i.imported_at DESC,i.id DESC LIMIT ?";
 
@@ -456,13 +468,26 @@ std::vector<std::string> CatalogDatabase::listImageUuidsMissingEmbedding(
   if (collectionId) {
     statement.bindInteger(bind++, *collectionId);
   }
+  if (cursor) {
+    statement.bindInteger(bind++, cursor->importedAt);
+    statement.bindInteger(bind++, cursor->importedAt);
+    statement.bindInteger(bind++, cursor->imageRowId);
+  }
   statement.bindInteger(bind++, checkedInteger(limit, "missing embedding limit"));
 
-  std::vector<std::string> result;
+  MissingEmbeddingPage page;
+  std::optional<MissingEmbeddingCursor> lastCursor;
   while (statement.step() == SQLITE_ROW) {
-    result.emplace_back(columnText(statement.get(), 0));
+    page.imageUuids.emplace_back(columnText(statement.get(), 0));
+    lastCursor = MissingEmbeddingCursor{
+        sqlite3_column_int64(statement.get(), 1),
+        sqlite3_column_int64(statement.get(), 2),
+    };
   }
-  return result;
+  if (page.imageUuids.size() == limit && lastCursor) {
+    page.nextCursor = lastCursor;
+  }
+  return page;
 }
 
 std::uint64_t CatalogDatabase::countImagesMissingEmbedding(

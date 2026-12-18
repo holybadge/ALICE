@@ -122,6 +122,9 @@ Json::Value canonicalQuery(const catalog::CatalogImageQuery& query) {
     filename["extensions"] = sortedStrings(query.filename->extensions);
     value["filename"] = std::move(filename);
   }
+  if (query.textQuery) {
+    value["textQuery"] = *query.textQuery;
+  }
   Json::Value tags(Json::objectValue);
   tags["all"] = sortedStrings(query.tags.all);
   tags["any"] = sortedStrings(query.tags.any);
@@ -257,25 +260,26 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
   if (requireSortAndLimit) {
     requireObjectMembers(
         value,
-        {"collectionId", "filename", "tags", "minimumWidth", "maximumWidth",
-         "minimumHeight", "maximumHeight", "orientation", "colorBuckets",
-         "colorSimilarity", "colors", "minimumHue", "maximumHue",
-         "minimumLightness", "maximumLightness", "minimumSaturation",
-         "maximumSaturation", "minimumTransparentRatio", "modifiedAfter",
-         "modifiedBefore", "hasAlpha", "animated", "favorite", "minimumRating",
-         "maximumRating", "hasNote", "availability", "duplicateStatuses",
-         "sort", "limit"},
+        {"collectionId", "filename", "textQuery", "tags", "minimumWidth",
+         "maximumWidth", "minimumHeight", "maximumHeight", "orientation",
+         "colorBuckets", "colorSimilarity", "colors", "minimumHue",
+         "maximumHue", "minimumLightness", "maximumLightness",
+         "minimumSaturation", "maximumSaturation", "minimumTransparentRatio",
+         "modifiedAfter", "modifiedBefore", "hasAlpha", "animated", "favorite",
+         "minimumRating", "maximumRating", "hasNote", "availability",
+         "duplicateStatuses", "sort", "limit"},
         {"sort", "limit"}, "query");
   } else {
     requireObjectMembers(
         value,
-        {"collectionId", "filename", "tags", "minimumWidth", "maximumWidth",
-         "minimumHeight", "maximumHeight", "orientation", "colorBuckets",
-         "colorSimilarity", "colors", "minimumHue", "maximumHue",
-         "minimumLightness", "maximumLightness", "minimumSaturation",
-         "maximumSaturation", "minimumTransparentRatio", "modifiedAfter",
-         "modifiedBefore", "hasAlpha", "animated", "favorite", "minimumRating",
-         "maximumRating", "hasNote", "availability", "duplicateStatuses"},
+        {"collectionId", "filename", "textQuery", "tags", "minimumWidth",
+         "maximumWidth", "minimumHeight", "maximumHeight", "orientation",
+         "colorBuckets", "colorSimilarity", "colors", "minimumHue",
+         "maximumHue", "minimumLightness", "maximumLightness",
+         "minimumSaturation", "maximumSaturation", "minimumTransparentRatio",
+         "modifiedAfter", "modifiedBefore", "hasAlpha", "animated", "favorite",
+         "minimumRating", "maximumRating", "hasNote", "availability",
+         "duplicateStatuses"},
         {}, "filter");
   }
   catalog::CatalogImageQuery result;
@@ -290,6 +294,9 @@ catalog::CatalogImageQuery parseCatalogImageQueryObject(
         parseFilenameMatch(requiredString(filename, "match", "query.filename")),
         requiredString(filename, "value", "query.filename"),
         stringArray(filename, "extensions", "query.filename")};
+  }
+  if (value.isMember("textQuery")) {
+    result.textQuery = requiredString(value, "textQuery", "query");
   }
   if (value.isMember("tags")) {
     const auto& tags = value["tags"];
