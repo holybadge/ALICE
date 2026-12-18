@@ -5,7 +5,7 @@ import { useUiText } from "./ui-text";
 export type SearchMode = "filename" | "tags" | "semantic";
 
 const modes = [
-  { id: "filename", label: "文件名", hint: "按文件名或路径筛选", Icon: FileSearch },
+  { id: "filename", label: "文件名", hint: "按文件名、路径或备注筛选", Icon: FileSearch },
   { id: "tags", label: "标签", hint: "按中英文标签即时筛选", Icon: Tags },
   { id: "semantic", label: "语义", hint: "自然语言或以图搜图", Icon: Sparkles },
 ] as const;

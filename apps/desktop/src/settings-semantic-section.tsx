@@ -2,9 +2,9 @@ import ModelSources from "./model-sources";
 import { useUiText } from "./ui-text";
 import SettingsHelp from "./settings-help";
 import { useCallback, useEffect, useState } from "react";
-import { buildSemanticIndex, importSemanticModel } from "./semantic-models";
-import { Database, PackagePlus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
-import { callBackend, type JsonObject } from "./backend";
+import { buildSemanticIndex, importSemanticModel, installSemanticModelFromDirectory } from "./semantic-models";
+import { Database, Download, PackagePlus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { callBackend, type JsonObject, type ModelDownloadResult } from "./backend";
 import ChoiceMenu from "./choice-menu";
 
 interface EmbeddingModelEntry {
@@ -52,6 +52,7 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
   const [pendingDeleteKey, setPendingDeleteKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showDownloader, setShowDownloader] = useState(false);
 
   const loadModels = useCallback(async () => {
     setErrorMessage(null);
@@ -88,6 +89,27 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
       onModelsChanged?.();
     } catch (reason) {
       setErrorMessage(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDownloadedSemanticModel = async (result: ModelDownloadResult) => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setActionBusy(true);
+    try {
+      const installed = await installSemanticModelFromDirectory(
+        result.directory,
+        result.semanticPreset ?? preset,
+      );
+      const capability = installed.supportsTextSearch ? t("支持自然语言和以图搜图") : t("仅支持以图搜图");
+      setStatusMessage(t("已下载并导入 {0}，{1}。请在下方构建索引。", installed.displayName, capability));
+      await loadModels();
+      onModelsChanged?.();
+    } catch (reason) {
+      setErrorMessage(reason instanceof Error ? reason.message : String(reason));
+      throw reason;
     } finally {
       setActionBusy(false);
     }
@@ -165,6 +187,15 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
             type="button"
             className="secondary icon-text"
             disabled={disabled}
+            aria-expanded={showDownloader}
+            onClick={() => setShowDownloader((open) => !open)}
+          >
+            <Download size={15} />{t("在线下载")}
+          </button>
+          <button
+            type="button"
+            className="secondary icon-text"
+            disabled={disabled}
             onClick={() => void handleInstallSemanticModel()}
           >
             <PackagePlus size={15} />{t("导入语义模型")}
@@ -181,6 +212,16 @@ export default function SettingsSemanticSection({ busy, inferenceBackend, indexi
           </button>
         </div>
       </div>
+
+      {showDownloader ? (
+        <div className="settings-downloader-drawer">
+          <ModelSources
+            kind="semantic"
+            disabled={disabled}
+            onDownloaded={handleDownloadedSemanticModel}
+          />
+        </div>
+      ) : null}
 
       {indexingActive || statusMessage ? (
         <div className="settings-inline-notice" role="status" aria-live="polite">

@@ -13,6 +13,7 @@ import { useBackendLifecycle } from "./hooks/use-backend-lifecycle";
 import { useBrowserSession } from "./hooks/use-browser-session";
 import { useCollections } from "./hooks/use-collections";
 import { useDataExchange } from "./hooks/use-data-exchange";
+import { useFileDropImport } from "./hooks/use-file-drop-import";
 import { useImageActions } from "./hooks/use-image-actions";
 import { useImageFilters } from "./hooks/use-image-filters";
 import { useInferenceRuntime } from "./hooks/use-inference-runtime";
@@ -260,6 +261,16 @@ export default function App() {
     setNotice,
   });
 
+  const { draggingFiles } = useFileDropImport({
+    enabled: !busy,
+    targetCollectionId: session.selectedCollection,
+    autoWatchDirectories: desktopPreferences.autoWatchDirectories,
+    importImages: exchange.importImages,
+    refreshJobs: inference.refreshJobs,
+    setNotice,
+    setError,
+  });
+
   const handleLocateSelected = useCallback(async () => {
     session.setScrollToTopToken(0);
     await actions.locateFocusedOrSelectedImage();
@@ -277,6 +288,18 @@ export default function App() {
     >
       <TitleBar />
       <ResizeHandles />
+      {draggingFiles ? (
+        <div className="file-drop-overlay" role="status" aria-live="polite">
+          <div className="file-drop-card">
+            <strong>松开鼠标导入图片或目录</strong>
+            <span>
+              {session.selectedCollection
+                ? `将导入到当前图库「${collectionsState.collections.find((c) => c.id === session.selectedCollection)?.name ?? ""}」`
+                : "将导入到全部图片（原文件保留在原位置，不复制）"}
+            </span>
+          </div>
+        </div>
+      ) : null}
       <Sidebar
         view={session.view}
         hidden={browserFullscreen}

@@ -397,6 +397,78 @@ export function inspectCatalogBackup(source: string): Promise<CatalogBackupInfo>
   return invoke<CatalogBackupInfo>("catalog_backup_inspect", { source });
 }
 
+export interface DroppedPathsSummary {
+  directories: string[];
+  imageFiles: string[];
+  unsupportedCount: number;
+}
+
+export interface DownloadableModelInfo {
+  id: string;
+  displayName: string;
+  kind: "tagger" | "semantic" | string;
+  semanticPreset: string | null;
+  hfRepo: string;
+  msRepo: string;
+  files: string[];
+}
+
+export interface DownloadedFileRecord {
+  relativePath: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
+export interface ModelDownloadResult {
+  modelId: string;
+  kind: string;
+  semanticPreset: string | null;
+  source: string;
+  directory: string;
+  files: DownloadedFileRecord[];
+}
+
+export interface ModelDownloadProgressEvent {
+  modelId: string;
+  source: string;
+  fileIndex: number;
+  fileCount: number;
+  currentFile: string;
+  fileBytes: number;
+  phase: "downloading" | "verifying" | "verified" | "completed" | string;
+}
+
+export function copyImageToClipboard(path: string): Promise<void> {
+  return invoke<void>("copy_image_to_clipboard", { path });
+}
+
+export function classifyDroppedPaths(paths: string[]): Promise<DroppedPathsSummary> {
+  return invoke<DroppedPathsSummary>("classify_dropped_paths", { paths });
+}
+
+export function listDownloadableModels(): Promise<DownloadableModelInfo[]> {
+  return invoke<DownloadableModelInfo[]>("list_downloadable_models");
+}
+
+export function downloadModelPackage(
+  modelId: string,
+  source: "huggingface" | "modelscope",
+): Promise<ModelDownloadResult> {
+  return invoke<ModelDownloadResult>("download_model_package", { modelId, source });
+}
+
+export function cancelModelDownload(): Promise<boolean> {
+  return invoke<boolean>("cancel_model_download");
+}
+
+export function onModelDownloadProgress(
+  handler: (event: ModelDownloadProgressEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<ModelDownloadProgressEvent>("model.download.progress", ({ payload }) =>
+    handler(payload),
+  );
+}
+
 export function restoreCatalogBackup(source: string): Promise<CatalogBackupInfo> {
   return invoke<CatalogBackupInfo>("catalog_backup_restore", { source });
 }

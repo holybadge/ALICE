@@ -4,7 +4,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { callBackend, createUuidV7, trashCatalogImages } from "../backend";
+import { callBackend, copyImageToClipboard, createUuidV7, trashCatalogImages } from "../backend";
 import { batchesOf, hasAppliedTagFilters, imageQuery } from "../filter-model";
 import type { ImageTagsResponse, ImageUserAttributes } from "../tag-editor";
 import type {
@@ -661,7 +661,7 @@ export function useImageActions({
     });
   }, [ensureImageCatalogDetails, setError, setSelectedImage]);
 
-  const runImageContextAction = async (action: "copyName" | "copyPath" | "reveal") => {
+  const runImageContextAction = async (action: "copyName" | "copyPath" | "copyImage" | "reveal") => {
     const image = imageContextMenu?.image;
     if (!image) return;
     setImageContextMenu(null);
@@ -672,6 +672,13 @@ export function useImageActions({
       } else if (action === "copyPath") {
         await writeText(image.path);
         setNotice("图片路径已复制。");
+      } else if (action === "copyImage") {
+        if (image.availability === "missing") {
+          setError("原文件不存在或已被移动，无法复制图片到剪贴板。");
+          return;
+        }
+        await copyImageToClipboard(image.path);
+        setNotice("图片已复制到剪贴板。");
       } else {
         if (image.availability === "missing") {
           setError("原文件不存在或已被移动，无法在文件管理器中定位。");

@@ -8,6 +8,17 @@ interface InstalledSemanticModel extends JsonObject {
   supportsTextSearch: boolean;
 }
 
+export function installSemanticModelFromDirectory(
+  directory: string,
+  preset = "auto",
+) {
+  return callBackend<InstalledSemanticModel>("embeddings.models.install", {
+    sourceDirectory: directory,
+    preset,
+    overwrite: true,
+  });
+}
+
 export async function importSemanticModel(preset: string, title: string) {
   const directory = await open({
     title,
@@ -15,11 +26,7 @@ export async function importSemanticModel(preset: string, title: string) {
     directory: true,
   });
   if (!directory || Array.isArray(directory)) return null;
-  return callBackend<InstalledSemanticModel>("embeddings.models.install", {
-    sourceDirectory: directory,
-    preset,
-    overwrite: true,
-  });
+  return installSemanticModelFromDirectory(directory, preset);
 }
 
 interface EmbeddingIndexResponse extends JsonObject {

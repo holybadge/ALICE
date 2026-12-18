@@ -332,6 +332,39 @@ mockIPC(async (command, args) => {
       failures: [],
     };
   }
+  if (command === "copy_image_to_clipboard") {
+    await recordRequest(command, args as Record<string, unknown>);
+    return null;
+  }
+  if (command === "classify_dropped_paths") {
+    await recordRequest(command, args as Record<string, unknown>);
+    const paths = Array.isArray((args as { paths?: unknown }).paths)
+      ? (args as { paths: unknown[] }).paths.map(String)
+      : [];
+    return {
+      directories: paths.filter((p) => !p.includes(".")),
+      imageFiles: paths.filter((p) => /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(p)),
+      unsupportedCount: 0,
+    };
+  }
+  if (command === "download_model_package") {
+    await recordRequest(command, args as Record<string, unknown>);
+    const modelId = String((args as { modelId?: unknown }).modelId ?? "wd-eva02-large-tagger-v3");
+    const source = String((args as { source?: unknown }).source ?? "huggingface");
+    const isTagger = modelId === "wd-eva02-large-tagger-v3";
+    return {
+      modelId,
+      kind: isTagger ? "tagger" : "semantic",
+      semanticPreset: isTagger ? null : modelId.startsWith("clip") ? "clip" : "siglip2",
+      source,
+      directory: `/fixture/downloaded-models/${modelId}`,
+      files: [{ relativePath: isTagger ? "model.onnx" : "onnx/vision_model.onnx", sizeBytes: 1234567, sha256: "a".repeat(64) }],
+    };
+  }
+  if (command === "cancel_model_download") {
+    await recordRequest(command, {});
+    return true;
+  }
   if (command === "check_for_updates") {
     await recordRequest(command, {});
     return {

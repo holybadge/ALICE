@@ -487,6 +487,60 @@ button.settings-help:is(:hover, :focus-visible) {
   overflow-wrap: anywhere;
 }
 
+.settings-downloader-drawer {
+  margin: 4px 0 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-subtle, var(--ui-control));
+}
+
+.model-download-btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  min-height: 26px;
+}
+
+.model-download-status {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ui-text-secondary);
+}
+
+.file-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.file-drop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 40px;
+  border-radius: 16px;
+  border: 2px dashed var(--ui-accent);
+  background: var(--ui-surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+
+.file-drop-card strong {
+  font-size: 16px;
+  color: var(--ui-text);
+}
+
+.file-drop-card span {
+  font-size: 13px;
+  color: var(--ui-text-secondary);
+}
+
 /* ---------- Diagnostics & Motion ---------- */
 
 .settings-diagnostic-preview {

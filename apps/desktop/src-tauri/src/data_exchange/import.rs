@@ -9,6 +9,7 @@ use super::{
     PACK_VERSION, PACK_VERSION_V2, VERSION,
 };
 use crate::BackendHandle;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
@@ -16,47 +17,170 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc,
     thread,
+    time::UNIX_EPOCH,
 };
 
+const HASH_CACHE_VERSION: u32 = 1;
+const MAX_HASH_CACHE_ENTRIES: usize = 500_000;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HashCacheEntry {
+    size: u64,
+    mtime_ms: u64,
+    sha256: String,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HashCacheFile {
+    version: u32,
+    entries: HashMap<String, HashCacheEntry>,
+}
+
+fn file_stat_fingerprint(path: &Path) -> Option<(u64, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let mtime_ms = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    Some((meta.len(), mtime_ms))
+}
+
+fn load_hash_cache(cache_path: &Path) -> HashMap<String, HashCacheEntry> {
+    let Ok(bytes) = std::fs::read(cache_path) else {
+        return HashMap::new();
+    };
+    let Ok(parsed) = serde_json::from_slice::<HashCacheFile>(&bytes) else {
+        return HashMap::new();
+    };
+    if parsed.version != HASH_CACHE_VERSION {
+        return HashMap::new();
+    }
+    parsed
+        .entries
+        .into_iter()
+        .filter(|(_, entry)| valid_sha256(&entry.sha256))
+        .collect()
+}
+
+fn save_hash_cache(cache_path: &Path, entries: HashMap<String, HashCacheEntry>) {
+    if entries.len() > MAX_HASH_CACHE_ENTRIES {
+        return;
+    }
+    let payload = HashCacheFile {
+        version: HASH_CACHE_VERSION,
+        entries,
+    };
+    let Ok(bytes) = serde_json::to_vec(&payload) else {
+        return;
+    };
+    if let Some(parent) = cache_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = cache_path.with_extension("json.tmp");
+    if std::fs::write(&tmp, bytes).is_ok() {
+        let _ = std::fs::rename(&tmp, cache_path);
+    }
+}
+
 pub(super) fn hash_existing_images(images: &[Value]) -> HashMap<String, String> {
+    hash_existing_images_cached(images, None)
+}
+
+pub(super) fn hash_existing_images_cached(
+    images: &[Value],
+    cache_path: Option<&Path>,
+) -> HashMap<String, String> {
     let candidates = images
         .iter()
         .enumerate()
         .filter_map(|(index, image)| {
+            let path_str = image["path"].as_str()?;
             Some((
                 index,
                 image["imageId"].as_str()?.to_owned(),
-                PathBuf::from(image["path"].as_str()?),
+                path_str.to_owned(),
+                PathBuf::from(path_str),
             ))
         })
         .collect::<Vec<_>>();
     if candidates.is_empty() {
         return HashMap::new();
     }
-    let worker_count = thread::available_parallelism()
-        .map(|count| count.get())
-        .unwrap_or(2)
-        .clamp(1, 4)
-        .min(candidates.len());
-    let chunk_size = candidates.len().div_ceil(worker_count);
-    let (sender, receiver) = mpsc::channel();
-    thread::scope(|scope| {
-        for chunk in candidates.chunks(chunk_size) {
-            let sender = sender.clone();
-            scope.spawn(move || {
-                for (index, image_id, path) in chunk {
-                    if let Ok(hash) = sha256_file(path) {
-                        let _ = sender.send((*index, hash, image_id.clone()));
-                    }
-                }
-            });
+    let mut cached = cache_path.map(load_hash_cache).unwrap_or_default();
+    let mut resolved = Vec::with_capacity(candidates.len());
+    let mut to_hash = Vec::new();
+    let mut next_cache: HashMap<String, HashCacheEntry> = HashMap::new();
+
+    for (index, image_id, path_str, path) in candidates {
+        let Some((size, mtime_ms)) = file_stat_fingerprint(&path) else {
+            continue;
+        };
+        if let Some(entry) = cached.get(&path_str) {
+            if entry.size == size && entry.mtime_ms == mtime_ms {
+                resolved.push((index, entry.sha256.clone(), image_id));
+                next_cache.insert(path_str, entry.clone());
+                continue;
+            }
         }
-    });
-    drop(sender);
-    let mut hashed = receiver.into_iter().collect::<Vec<_>>();
-    hashed.sort_unstable_by_key(|(index, _, _)| *index);
+        to_hash.push((index, image_id, path_str, path, size, mtime_ms));
+    }
+    cached.clear();
+
+    if !to_hash.is_empty() {
+        let worker_count = thread::available_parallelism()
+            .map(|count| count.get())
+            .unwrap_or(2)
+            .clamp(1, 4)
+            .min(to_hash.len());
+        let chunk_size = to_hash.len().div_ceil(worker_count);
+        let (sender, receiver) = mpsc::channel();
+        thread::scope(|scope| {
+            for chunk in to_hash.chunks(chunk_size) {
+                let sender = sender.clone();
+                scope.spawn(move || {
+                    for (index, image_id, path_str, path, size, mtime_ms) in chunk {
+                        if let Ok(hash) = sha256_file(path) {
+                            let _ = sender.send((
+                                *index,
+                                hash,
+                                image_id.clone(),
+                                path_str.clone(),
+                                *size,
+                                *mtime_ms,
+                            ));
+                        }
+                    }
+                });
+            }
+        });
+        drop(sender);
+        for (index, hash, image_id, path_str, size, mtime_ms) in receiver {
+            next_cache.insert(
+                path_str,
+                HashCacheEntry {
+                    size,
+                    mtime_ms,
+                    sha256: hash.clone(),
+                },
+            );
+            resolved.push((index, hash, image_id));
+        }
+    }
+
+    if let Some(path) = cache_path {
+        save_hash_cache(path, next_cache);
+    }
+
+    resolved.sort_unstable_by_key(|(index, _, _)| *index);
     let mut by_hash = HashMap::new();
-    for (_, hash, image_id) in hashed {
+    for (_, hash, image_id) in resolved {
         by_hash.entry(hash).or_insert(image_id);
     }
     by_hash
@@ -109,7 +233,8 @@ pub fn preview_taggerpack(
             .iter()
             .filter_map(|image| image["imageId"].as_str().map(|id| (id, image)))
             .collect::<HashMap<_, _>>();
-        let by_hash = hash_existing_images(&existing)
+        let cache_path = data_dir.join("taggerpack-hash-cache.json");
+        let by_hash = hash_existing_images_cached(&existing, Some(&cache_path))
             .into_iter()
             .filter_map(|(hash, id)| {
                 existing_by_id
@@ -541,7 +666,8 @@ pub(super) fn import_data_with_policy_mode(
             }
         }
     }
-    let existing_by_hash = hash_existing_images(&existing_images);
+    let cache_path = data_dir.join("taggerpack-hash-cache.json");
+    let existing_by_hash = hash_existing_images_cached(&existing_images, Some(&cache_path));
     let mut matched_ids = Vec::new();
     let mut seen_ids = HashSet::new();
     for id in manifest.images.iter().filter_map(|item| {

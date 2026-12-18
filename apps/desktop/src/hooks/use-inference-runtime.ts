@@ -240,11 +240,11 @@ export function useInferenceRuntime({
     }
   };
 
-  const installModel = async () => {
+  const installModel = async (presetDirectory?: string) => {
     setBusy(true);
     setError(null);
     try {
-      const selected = await open({ title: t("选择打标模型目录（model.onnx 和 selected_tags.csv）"), multiple: false, directory: true });
+      const selected = presetDirectory ?? (await open({ title: t("选择打标模型目录（model.onnx 和 selected_tags.csv）"), multiple: false, directory: true }));
       if (!selected || Array.isArray(selected)) return;
       const jobId = await createUuidV7();
       await callBackend<ModelInstallResponse>("models.install", {

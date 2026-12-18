@@ -5,9 +5,11 @@
 mod asset_protocol;
 mod backend_process;
 mod catalog_backup;
+mod clipboard_image;
 mod data_exchange;
 mod directory_watch;
 mod inference_runtime;
+mod model_downloader;
 mod native_viewer;
 mod native_viewer_host;
 mod single_instance;
@@ -27,9 +29,13 @@ use backend_process::{
 #[cfg(test)]
 use backend_process::{debug_cuda_runtime_library_dir_from_root, BackendEvent};
 use catalog_backup::{catalog_backup_create, catalog_backup_inspect, catalog_backup_restore};
+use clipboard_image::{classify_dropped_paths, copy_image_to_clipboard};
 #[cfg(test)]
 use directory_watch::parse_watched_directories;
 use directory_watch::{DirectoryWatchState, WatchedDirectoryStatus};
+use model_downloader::{
+    cancel_model_download, download_model_package, list_downloadable_models, ModelDownloadState,
+};
 use native_viewer_host::{native_preview_open, native_preview_theme, NativeViewerState};
 use serde_json::{Map, Value};
 use single_instance::SingleInstanceGuard;
@@ -445,6 +451,7 @@ fn main() {
             });
             app.manage(watcher);
             app.manage(Arc::new(runtime));
+            app.manage(Arc::new(ModelDownloadState::new(data_dir.clone())));
             app.manage(Arc::new(TagTranslationState::new(data_dir)));
             app.manage(NativeViewerState::default());
             Ok(())
@@ -471,6 +478,11 @@ fn main() {
             catalog_backup_create,
             catalog_backup_inspect,
             catalog_backup_restore,
+            copy_image_to_clipboard,
+            classify_dropped_paths,
+            list_downloadable_models,
+            download_model_package,
+            cancel_model_download,
             native_preview_open,
             native_preview_theme,
             tag_translations_get_custom,

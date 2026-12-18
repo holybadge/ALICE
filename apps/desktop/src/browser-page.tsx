@@ -178,7 +178,7 @@ export interface BrowserPageProps {
   onScrollToTopHandled: (token: number) => void;
   onLocateSelected: () => Promise<void>;
   onLocateRequestHandled: (token: number) => void;
-  onRunImageContextAction: (action: "copyName" | "copyPath" | "reveal") => Promise<void>;
+  onRunImageContextAction: (action: "copyName" | "copyPath" | "copyImage" | "reveal") => Promise<void>;
   onSetImageAsCover: (id: string, imageId: string) => Promise<void>;
   onOpenCollection: (id: string) => void;
   onCopyImagesToFolder: (ids: string[]) => Promise<void>;
@@ -538,7 +538,7 @@ export default function BrowserPage(props: BrowserPageProps) {
                     name="filter-filename"
                     autoComplete="off"
                     value={filterDraft.filename}
-                    placeholder={t("搜索文件名，按 Enter 应用…")}
+                    placeholder={t("搜索文件名或备注，按 Enter 应用…")}
                     aria-label={t("文件名搜索")}
                     onChange={(event) => onFilterDraftChange((current) => ({ ...current, filename: event.target.value }))}
                     onKeyDown={(event) => {
@@ -1136,6 +1136,7 @@ export default function BrowserPage(props: BrowserPageProps) {
           <div className="menu-section-label" role="presentation">{t("文件")}</div>
           <button type="button" role="menuitem" onClick={() => void onRunImageContextAction("copyName")}><Copy size={15} /><span>{t("复制文件名")}</span></button>
           <button type="button" role="menuitem" onClick={() => void onRunImageContextAction("copyPath")}><Copy size={15} /><span>{t("复制路径")}</span></button>
+          <button type="button" role="menuitem" disabled={imageContextMenu.image.availability === "missing"} title={imageContextMenu.image.availability === "missing" ? t("原文件不存在") : undefined} onClick={() => void onRunImageContextAction("copyImage")}><ImageIcon size={15} /><span>{t("复制图片")}</span></button>
           <button type="button" role="menuitem" disabled={imageContextMenu.image.availability === "missing"} title={imageContextMenu.image.availability === "missing" ? t("原文件不存在") : undefined} onClick={() => void onRunImageContextAction("reveal")}><FolderSearch size={15} /><span>{t("在文件管理器中显示")}</span></button>
           {imageContextMenu.image.availability !== "available" ? (
             <button type="button" role="menuitem" onClick={() => { const id = imageContextMenu.image.imageId; onCloseImageContextMenu(); void onCheckImageAvailability([id]); }}><RefreshCw size={15} /><span>{t("重新检测原文件")}</span></button>

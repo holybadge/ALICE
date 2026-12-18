@@ -1276,3 +1276,32 @@ fn invalid_pack_is_rejected_before_any_backend_request() {
     .expect_err("corrupt pack should fail before import");
     assert!(error.contains("checksum or size mismatch"));
 }
+
+#[test]
+fn persistent_hash_cache_reuses_unchanged_files_and_rehashes_modified_files() {
+    let root = tempfile::tempdir().expect("test directory");
+    let img = root.path().join("photo.png");
+    let cache_path = root.path().join("taggerpack-hash-cache.json");
+    let v1 = png_bytes();
+    std::fs::write(&img, &v1).expect("write v1");
+    let images = vec![json!({"imageId": FIRST_ID, "path": img})];
+
+    let first = import::hash_existing_images_cached(&images, Some(&cache_path));
+    assert_eq!(first.len(), 1);
+    let expected_v1 = format!("{:x}", Sha256::digest(&v1));
+    assert_eq!(first.get(&expected_v1).map(String::as_str), Some(FIRST_ID));
+    assert!(cache_path.is_file(), "hash cache file should be persisted");
+
+    // Second call with unchanged stat hits cache.
+    let second = import::hash_existing_images_cached(&images, Some(&cache_path));
+    assert_eq!(second.get(&expected_v1).map(String::as_str), Some(FIRST_ID));
+
+    // Modify file size so stat fingerprint changes; cache must rehash.
+    let mut v2 = v1.clone();
+    v2.extend_from_slice(b"extra-bytes");
+    std::fs::write(&img, &v2).expect("write v2");
+    let expected_v2 = format!("{:x}", Sha256::digest(&v2));
+    let third = import::hash_existing_images_cached(&images, Some(&cache_path));
+    assert_eq!(third.get(&expected_v2).map(String::as_str), Some(FIRST_ID));
+    assert!(!third.contains_key(&expected_v1));
+}

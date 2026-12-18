@@ -2016,6 +2016,29 @@ try {
   await waitUntil("!document.querySelector('.applied-filter-summary')",
     "clearing Smart Collection filter did not reset active filter bar");
 
+  // Phase 1 Slice 3: Context menu "复制图片" invokes copy_image_to_clipboard,
+  // and Settings "在线下载" downloads and triggers models.install automatically.
+  await evaluate(`(() => {
+    const card = document.querySelector('.image-card');
+    const rect = card.getBoundingClientRect();
+    card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: rect.left + 12, clientY: rect.top + 12 }));
+  })()`);
+  await waitUntil("Boolean(document.querySelector('.image-context-menu'))",
+    "image context menu did not open for copyImage check");
+  await clickText('.image-context-menu button', '复制图片');
+  await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'copy_image_to_clipboard')",
+    "copyImage context menu action did not dispatch copy_image_to_clipboard");
+
+  await clickText('.sidebar button', '设置');
+  await waitUntil("Boolean(document.querySelector('.model-settings'))",
+    "settings model section did not render");
+  await clickText('.model-settings button', '在线下载');
+  await waitUntil("Boolean(document.querySelector('.settings-downloader-drawer .model-download-btn'))",
+    "online model downloader drawer did not open");
+  await clickText('.settings-downloader-drawer button', '下载 (ModelScope)');
+  await waitUntil("window.__taggerHarness.requests.some((r) => r.method === 'download_model_package' && r.params.source === 'modelscope') && window.__taggerHarness.requests.some((r) => r.method === 'models.install' && r.params.sourceDirectory === '/fixture/downloaded-models/wd-eva02-large-tagger-v3')",
+    "one-click model download did not trigger download_model_package and auto-import via models.install");
+
   // A slow second IPC batch must not block rendering the first 24 thumbnails.
   await cdp.call("Emulation.setDeviceMetricsOverride", { width: 1800, height: 960, deviceScaleFactor: 1, mobile: false });
   await evaluate(`localStorage.setItem('tagger-desktop-preferences-v1', JSON.stringify({defaultGalleryMode:'grid'}))`);

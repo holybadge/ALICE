@@ -257,4 +257,7 @@ export const browserEnglish = {
   "日": "Day",
   "日期": "Day",
   "{0} 日": "{0}",
+  "复制图片": "Copy image",
+  "搜索文件名或备注，按 Enter 应用…": "Search filenames or notes and press Enter…",
+  "按文件名、路径或备注筛选": "Filter by filename, path, or note",
 };

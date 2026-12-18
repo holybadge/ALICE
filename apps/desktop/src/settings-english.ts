@@ -136,4 +136,8 @@ export const settingsEnglish = {
   "提示缺少文件时请核对组件架构与版本；提示共享库加载失败时请检查系统 CUDA/cuDNN 版本匹配。随时可点击“恢复随包 CPU 运行库”即时回退。": "For missing files, check the component architecture and version. If a shared library fails to load, check that the system CUDA and cuDNN versions match. Select “Restore CPU runtime” to switch back at any time.",
   "当前平台暂不支持应用内导入 CUDA 组件，支持范围为 Linux x86_64（Windows 请使用内置 Windows ML）。": "In-app CUDA imports are only available on Linux x86_64. On Windows, use the built-in Windows ML runtime.",
   "加速组件官方下载与说明": "Official accelerator downloads and documentation",
+  "在线下载": "Download online",
+  "下载 (HF)": "Download (HF)",
+  "下载 (ModelScope)": "Download (ModelScope)",
+  "支持直接从 Hugging Face 或 ModelScope 一键断点续传下载并校验 SHA-256；也可手动打开仓库页面获取。": "Download directly from Hugging Face or ModelScope with resume and SHA-256 verification, or open the repository page manually.",
 };

@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useUiText } from "./ui-text";
 import { setDesktopPreferences, useDesktopPreferences } from "./preferences";
 import ModelSources from "./model-sources";
 import SettingsHelp from "./settings-help";
 import {
+  Download,
   Languages,
   Check,
   CircleCheck,
@@ -115,13 +117,14 @@ export default function SettingsPage({
   onConfigureCudaRuntime: (action: CudaRuntimeAction) => Promise<void>;
   onRestartBackend: () => Promise<void>;
   onInstallWindowsMlProviders?: () => Promise<void>;
-  onInstallModel: () => Promise<void>;
+  onInstallModel: (presetDirectory?: string) => Promise<void>;
   indexingActive: boolean;
   onIndexCreated: () => void;
   onSemanticModelsChanged?: () => void;
 }) {
   const t = useUiText();
   const { uiLanguage } = useDesktopPreferences();
+  const [showTaggerDownloader, setShowTaggerDownloader] = useState(false);
   const hostProbe = inferenceRuntime?.hostProbe;
   const isWindowsMlMode = Boolean(
     windowsMlStatus?.supported || inferenceRuntime?.platform === "windows",
@@ -608,10 +611,30 @@ export default function SettingsPage({
               {models.map((model) => <span className="setting-badge" key={`${model.modelId}:${model.revision}`}>{model.modelId}</span>)}
             </div>}
           </div>
-          <button type="button" className="secondary icon-text" disabled={busy} onClick={() => void onInstallModel()}>
-            <PackagePlus size={15} />{t("导入打标模型")}
-          </button>
+          <div className="setting-inline-actions">
+            <button
+              type="button"
+              className="secondary icon-text"
+              disabled={busy}
+              aria-expanded={showTaggerDownloader}
+              onClick={() => setShowTaggerDownloader((open) => !open)}
+            >
+              <Download size={15} />{t("在线下载")}
+            </button>
+            <button type="button" className="secondary icon-text" disabled={busy} onClick={() => void onInstallModel()}>
+              <PackagePlus size={15} />{t("导入打标模型")}
+            </button>
+          </div>
         </div>
+        {showTaggerDownloader ? (
+          <div className="settings-downloader-drawer">
+            <ModelSources
+              kind="tagger"
+              disabled={busy}
+              onDownloaded={(result) => onInstallModel(result.directory)}
+            />
+          </div>
+        ) : null}
         {health?.capabilities?.includes("embeddings.semantic.v1") ? (
           <SettingsSemanticSection
             busy={busy}
