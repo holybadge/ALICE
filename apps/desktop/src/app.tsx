@@ -362,12 +362,8 @@ export default function App() {
       <NotificationStack
         messages={messages}
         dismissMessage={dismissMessage}
-        importFailures={exchange.importFailures}
-        exchangeFailureCount={exchange.exchangeFailureCount}
-        clearImportFailures={() => {
-          exchange.setImportFailures([]);
-          exchange.setExchangeFailureCount(null);
-        }}
+        importFailureReport={exchange.importFailureReport}
+        clearImportFailures={() => exchange.setImportFailureReport(null)}
         dataExchangeActivity={exchange.dataExchangeActivity}
         localImport={exchange.localImport}
         cancelLocalImport={() => {

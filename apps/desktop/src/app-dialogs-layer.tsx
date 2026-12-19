@@ -78,8 +78,8 @@ export default function AppDialogsLayer({
           coverCandidates={collectionsState.collectionCoverCandidates}
           automaticCoverImageId={collectionsState.collections.find((item) => item.id === collectionsState.collectionDialog?.id)?.automaticCoverImageId}
           localCover={collectionsState.localCover}
-          importChoice={collectionsState.collectionImportChoice}
-          pendingSelection={collectionsState.collectionPendingSelection}
+          importSources={collectionsState.collectionImportSources}
+          pickerOpen={collectionsState.collectionPickerOpen}
           onNameChange={collectionsState.setCollectionDialogName}
           onCoverChoiceChange={(imageId) => {
             collectionsState.setLocalCover(null);
@@ -87,8 +87,10 @@ export default function AppDialogsLayer({
           }}
           onChooseLocalCover={collectionsState.chooseLocalCollectionCover}
           onChooseContent={collectionsState.chooseCollectionContent}
+          onClearContent={collectionsState.clearCollectionContent}
+          onRemoveContent={collectionsState.removeCollectionContent}
           watchCoverThumbnail={thumbnails.watchCoverThumbnail}
-          onClose={() => collectionsState.setCollectionDialog(null)}
+          onClose={collectionsState.closeCollectionDialog}
           onDelete={(id) => void collectionsState.deleteCollection(id)}
           onSubmit={collectionsState.submitCollectionDialog}
         />

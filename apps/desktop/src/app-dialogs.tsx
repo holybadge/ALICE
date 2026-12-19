@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Check, CheckCheck, FolderInput, FolderOpen, FolderPlus, ImagePlus, Pencil, Shield, Trash2 } from "lucide-react";
+import { CheckCheck, FolderInput, FolderOpen, FolderPlus, ImagePlus, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
 import { useThumbnailUrl } from "./thumbnail-store";
 import type {
   Collection,
@@ -8,7 +8,7 @@ import type {
   CollectionTransferMode,
   DuplicateDetectionStandard,
   ImageSummary,
-  ImportChoice,
+  CollectionImportSource,
   InstalledModel,
   PhysicalDeleteConfirmation,
   SavedQueryItem,
@@ -34,12 +34,14 @@ export function CollectionDialog({
   coverCandidates,
   automaticCoverImageId,
   localCover,
-  importChoice,
-  pendingSelection,
+  importSources,
+  pickerOpen,
   onNameChange,
   onCoverChoiceChange,
   onChooseLocalCover,
   onChooseContent,
+  onClearContent,
+  onRemoveContent,
   watchCoverThumbnail,
   onClose,
   onDelete,
@@ -52,12 +54,14 @@ export function CollectionDialog({
   coverCandidates: ImageSummary[];
   automaticCoverImageId?: string | null;
   localCover: { path: string; preview: string } | null;
-  importChoice: ImportChoice;
-  pendingSelection: string[];
+  importSources: Record<CollectionImportSource, string[]>;
+  pickerOpen: boolean;
   onNameChange: (value: string) => void;
   onCoverChoiceChange: (value: string) => void;
   onChooseLocalCover: () => void;
-  onChooseContent: (choice: ImportChoice) => void;
+  onChooseContent: (source: CollectionImportSource) => void;
+  onClearContent: (source: CollectionImportSource) => void;
+  onRemoveContent: (source: CollectionImportSource, path: string) => void;
   watchCoverThumbnail: (imageId: string) => () => void;
   onClose: () => void;
   onDelete: (collectionId: string) => void;
@@ -122,56 +126,50 @@ export function CollectionDialog({
           </div>
         )}
 
-        <fieldset className="import-choice">
-          <legend>{isCreate ? t("初始内容") : t("追加内容")}</legend>
-          <button
-            type="button"
-            className={importChoice === "none" ? "active" : ""}
-            aria-pressed={importChoice === "none"}
-            onClick={() => onChooseContent("none")}
-          >
-            <span className="import-choice-head">
-              <span className="import-choice-icon"><FolderOpen size={17} /></span>
-              <span className="import-choice-check" aria-hidden="true">{importChoice === "none" ? <Check size={12} strokeWidth={2.8} /> : null}</span>
-            </span>
-            <strong>{isCreate ? t("空图库") : t("仅保存信息")}</strong>
-          </button>
-          <button
-            type="button"
-            className={importChoice === "files" ? "active" : ""}
-            aria-pressed={importChoice === "files"}
-            onClick={() => onChooseContent("files")}
-          >
-            <span className="import-choice-head">
-              <span className="import-choice-icon"><ImagePlus size={17} /></span>
-              <span className="import-choice-check" aria-hidden="true">{importChoice === "files" ? <Check size={12} strokeWidth={2.8} /> : null}</span>
-            </span>
-            <strong>{isCreate ? t("导入图片") : t("添加图片")}</strong>
-          </button>
-          <button
-            type="button"
-            className={importChoice === "directory" ? "active" : ""}
-            aria-pressed={importChoice === "directory"}
-            onClick={() => onChooseContent("directory")}
-          >
-            <span className="import-choice-head">
-              <span className="import-choice-icon"><FolderInput size={17} /></span>
-              <span className="import-choice-check" aria-hidden="true">{importChoice === "directory" ? <Check size={12} strokeWidth={2.8} /> : null}</span>
-            </span>
-            <strong>{isCreate ? t("导入目录") : t("添加目录")}</strong>
-          </button>
+        <fieldset className="collection-sources">
+          <legend className="collection-field-label">{isCreate ? t("初始内容") : t("追加内容")}</legend>
+          <p className="collection-sources-hint">{t("可同时添加图片和目录，也可分多次选择。")}</p>
+          {(["files", "directories"] as const).map((source) => {
+            const files = source === "files";
+            const paths = importSources[source];
+            const label = files ? t("图片文件") : t("目录");
+            return (
+              <div key={source} className="collection-source" role="group" aria-label={label}>
+                <div className="collection-source-row">
+                  <span className="collection-source-icon" aria-hidden="true">
+                    {files ? <ImagePlus size={17} /> : <FolderInput size={17} />}
+                  </span>
+                  <div className="collection-source-label">
+                    <strong>{label}</strong>
+                    <small role="status">{paths.length ? t("已选择 {0} 项", paths.length) : t("未选择")}</small>
+                  </div>
+                  <button type="button" className="secondary compact" disabled={busy || pickerOpen} onClick={() => onChooseContent(source)}>
+                    <Plus size={14} aria-hidden="true" />{files ? t("添加图片") : t("添加目录")}
+                  </button>
+                </div>
+                {paths.length > 0 && (
+                  <div className="collection-source-selection">
+                    <ul className="collection-source-paths">
+                      {paths.map((path) => (
+                        <li key={path}>
+                          <span title={path} dir="auto">{path}</span>
+                          <button type="button" className="icon-button" aria-label={t("移除「{0}」", path)}
+                            title={t("移除")} disabled={busy || pickerOpen} onClick={() => onRemoveContent(source, path)}
+                          ><X size={14} aria-hidden="true" /></button>
+                        </li>
+                      ))}
+                    </ul>
+                    {paths.length > 1 && (
+                      <button type="button" className="secondary compact" disabled={busy || pickerOpen} onClick={() => onClearContent(source)}>
+                        {t("清除")}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </fieldset>
-
-        {importChoice !== "none" && pendingSelection.length > 0 && (
-          <div className="collection-selection-summary" role="status">
-            <span className="collection-selection-summary-text" title={pendingSelection[0]}>
-              {importChoice === "files"
-                ? t("准备导入 {0} 个图片文件", pendingSelection.length)
-                : t("准备扫描目录：{0}", pendingSelection[0])}
-            </span>
-            <button type="button" className="secondary compact" disabled={busy} onClick={() => onChooseContent("none")}>{t("清除")}</button>
-          </div>
-        )}
 
         <div className="modal-actions">
           {!isCreate && state.id && (
@@ -180,7 +178,7 @@ export function CollectionDialog({
             </button>
           )}
           <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("取消")}</button>
-          <button type="submit" disabled={busy || !name.trim()}>
+          <button type="submit" disabled={busy || pickerOpen || !name.trim()}>
             {busy ? t("保存中…") : isCreate ? t("创建图库") : t("保存修改")}
           </button>
         </div>
@@ -574,7 +572,7 @@ export function TaggerpackConflictDialog({
   const t = useUiText();
   if (!review) return null;
   const policyLabel = review.conflictPolicy === "merge"
-    ? t("全部冲突将合并新增标签（保留本地已有标签）")
+    ? t("保留本地独有标签，同名标签使用包内状态")
     : review.conflictPolicy === "overwrite"
       ? t("将覆盖全部 {0} 项标签", review.preview.conflicts.length)
       : t("当前已选择覆盖 {0} 项，其余保留本地标签", review.overwriteHashes.size);
@@ -606,7 +604,7 @@ export function TaggerpackConflictDialog({
               <TaggerpackTagColumn title={t("导入标签")} tags={conflict.importedTags} emptyLabel={t("导入包没有有效标签")} />
             </div>
             <footer className="taggerpack-conflict-actions">
-              <span>{merged ? t("将合并新增标签") : overwrite ? t("将覆盖当前标签") : t("将保留当前标签")}</span>
+              <span>{merged ? t("将合并标签") : overwrite ? t("将覆盖当前标签") : t("将保留当前标签")}</span>
               <div role="group" aria-label={t("{0} 的标签处理方式", conflict.existingDisplayName)}>
                 <button type="button" className={`secondary compact${!overwrite && !merged ? " active" : ""}`} aria-pressed={!overwrite && !merged} disabled={busy} onClick={() => onSetDecision(conflict.contentSha256, false)}>{t("保留当前")}</button>
                 <button type="button" className={`compact${overwrite ? " active" : ""}`} aria-pressed={overwrite} disabled={busy} onClick={() => onSetDecision(conflict.contentSha256, true)}>{t("覆盖当前")}</button>

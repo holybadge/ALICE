@@ -23,6 +23,13 @@ The desktop UI is built with React 19, TypeScript, and Vite in `apps/desktop/src
 - **Tabbed Settings Center**: Settings uses a sticky left category rail (6 tabs: Appearance, Browsing & tags, Folders & watching, AI & models, Data & migration, System & about; collapsing to horizontal pills at ≤ 960 px) paired with an instant cross-tab search bar (`Esc` clears), collapsible low-frequency maintenance panels (such as root-folder path relinking), and a unified Hugging Face / ModelScope mirror selector inside the in-app model downloader.
 - **Scoped Sessions**: `App` maintains independent browsing snapshots per scope (`overview` or `collection:<uuid>`), preserving filter draft, applied query, paginated items/cursor, active detail, selection, layout mode, and `scrollTop`. Switching scopes advances a query generation counter to discard stale async responses.
 
+## Collection Creation & Data Exchange
+
+- **Initial content**: Select images and folders together when creating a collection. Both pickers accept multiple paths and append new selections without duplicating a staged path. If the name is blank and exactly one folder is selected, the dialog suggests that folder's name. Selecting multiple folders clears the suggestion but leaves a manually entered name intact.
+- **Tag conflicts**: In **Settings → Browsing & tags → Default tag import conflict action**, choose manual review (default), overwrite, or merge. Merge keeps tags not listed in the package; for matching names it applies the package's accepted or rejected state.
+- **Progress and failures**: Data exchange uses the same task tray style as inference, with indeterminate progress while package operations are pending. The dismissible import failure card shows why an import failed and supports per-record review for partial failures. A data-only package requires a matching local original; if one is missing, import the original first or ask for a package that includes it.
+- **Export filename**: The save dialog suggests `ALICE_<scope>_<with-originals|data-only>_YYYYMMDD-HHmmss.taggerpack` and allows editing the name before saving.
+
 ## Layout Views & Performance
 
 - **Virtualized Gallery (`virtual-gallery.tsx`)**: The gallery viewport is the single vertical scroll container, supporting three absolute-positioned virtualized layouts:

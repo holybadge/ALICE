@@ -1179,6 +1179,44 @@ fn validated_pack_import_continues_after_backend_failure() {
 }
 
 #[test]
+fn metadata_only_taggerpack_reports_unmatched_original_and_imports_later_match() {
+    let root = tempfile::tempdir().expect("test directory");
+    let original = root.path().join("existing.png");
+    let bytes = png_bytes();
+    std::fs::write(&original, &bytes).expect("existing image should write");
+    let pack = root.path().join("data-only.taggerpack");
+    let mut pack_manifest = manifest(vec![
+        json!({"imageId": FIRST_ID, "contentSha256": "1".repeat(64), "displayName": "missing.png"}),
+        json!({"contentSha256": format!("{:x}", Sha256::digest(&bytes)), "displayName": "matched.png"}),
+    ]);
+    pack_manifest["version"] = json!(PACK_VERSION);
+    write_pack(&pack, pack_manifest, &[]);
+
+    let mut updated = Vec::new();
+    let result =
+        import_data_with_request(root.path(), &pack, None, |method, params| match method {
+            "images.query" => {
+                Ok(json!({"items":[{"imageId":FIRST_ID,"path":original}],"nextCursor":null}))
+            }
+            "images.tags.batchGet" => {
+                Ok(json!({"items":[{"imageId":FIRST_ID,"effectiveTags":[],"manualDecisions":[]}]}))
+            }
+            "images.attributes.update" => {
+                updated.push(params["imageId"].clone());
+                Ok(json!({}))
+            }
+            _ => panic!("unexpected request {method}"),
+        })
+        .expect("a missing local original must not stop later records");
+    assert_eq!(updated, vec![json!(FIRST_ID)]);
+    assert_eq!((result.imported_count, result.failed_count), (1, 1));
+    assert_eq!(result.failures[0].record_number, 1);
+    assert_eq!(result.failures[0].display_name, "missing.png");
+    assert_eq!(result.failures[0].code, "missing_local_original");
+    assert_eq!(result.failures[0].stage, FailureStage::Source);
+}
+
+#[test]
 fn taggerpack_content_hash_mapping_imports_tags_without_reimporting_original() {
     let root = tempfile::tempdir().expect("test directory");
     let original = root.path().join("existing.png");

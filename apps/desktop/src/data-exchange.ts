@@ -12,6 +12,7 @@ export function tagConfidenceLabel(confidence: number | null): string {
 
 export function importFailureReason(failure: ImportFailure): string {
   const reasons: Record<string, string> = {
+    missing_local_original: "仅数据包不含原图，且本地图库未找到匹配的图片。请先导入原图，或改用含原图的图库包。",
     file_not_found: "原文件缺失，请选择有效文件后重试",
     permission_denied: "原文件读取权限不足，请检查文件权限",
     source_read_failed: "原文件读取异常，请检查路径和读取权限",
@@ -35,5 +36,14 @@ export function importFailureReason(failure: ImportFailure): string {
     tag_not_found: "本地词表中缺少标签，请安装对应模型后重试",
     invalid_tags: "标签数据格式有误，请检查交换文件",
   };
-  return reasons[failure.code] ?? (failure.stage === "tags" ? "标签保存异常，请重试" : "导入异常，请检查文件后重试");
+  return reasons[failure.code] ?? (failure.message || (failure.stage === "tags" ? "标签保存异常，请重试" : "导入异常，请检查文件后重试"));
+}
+
+export function taggerpackExportName(scope: string, includeOriginals: boolean, date = new Date()): string {
+  const safeScope = Array.from(scope.replace(/[<>:"/\\|?*\p{Cc}]/gu, "-").replace(/\s+/g, "-"))
+    .slice(0, 40).join("").replace(/^[.-]+|[.-]+$/g, "") || "collection";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+  const time = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  return `ALICE_${safeScope}_${includeOriginals ? "with-originals" : "data-only"}_${day}-${time}.taggerpack`;
 }

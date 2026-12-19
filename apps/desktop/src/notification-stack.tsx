@@ -3,7 +3,7 @@ import { ChevronDown, Cpu, Pause, Play, RotateCcw, X, Zap } from "lucide-react";
 import type { InferenceRuntimeStatus } from "./backend";
 import type {
   Health,
-  ImportFailure,
+  ImportFailureReport,
   Job,
   LocalImportProgress,
   UiMessage,
@@ -23,8 +23,7 @@ export interface NotificationInferenceContext {
 export interface NotificationStackProps {
   messages: UiMessage[];
   dismissMessage: (id: number) => void;
-  importFailures: ImportFailure[];
-  exchangeFailureCount: number | null;
+  importFailureReport: ImportFailureReport | null;
   clearImportFailures: () => void;
   dataExchangeActivity: { label: string; scope: string } | null;
   localImport: LocalImportProgress | null;
@@ -207,11 +206,57 @@ function ProgressBar({
   );
 }
 
+function ImportFailureCard({ report, onDismiss }: { report: ImportFailureReport; onDismiss: () => void }) {
+  const t = useUiText();
+  return (
+    <section className="import-failure-card" aria-label={t("导入失败")}>
+      <button
+        type="button"
+        className="icon-button"
+        title={t("关闭消息")}
+        aria-label={t("关闭消息")}
+        onClick={onDismiss}
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
+      {"message" in report ? (
+        <div className="import-failure-message" role="alert">
+          <strong>{t("导入失败")}</strong>
+          <p>{report.message}</p>
+        </div>
+      ) : (
+        <details className="import-failure-list">
+          <summary>
+            <strong role="status">{report.importedCount === undefined
+              ? t("导入失败 {0} 项", report.failedCount)
+              : t("导入结束：成功 {0} 项，失败 {1} 项", report.importedCount, report.failedCount)}</strong>
+            {report.items[0] && <small className="import-failure-preview">{t(importFailureReason(report.items[0]))}</small>}
+          </summary>
+          <div className="import-failure-details">
+            {report.items.map((failure, index) => (
+              <div className="import-failure-row" key={`${failure.displayName}:${index}`}>
+                <strong title={failure.displayName}>
+                  {failure.recordNumber ? <span className="failure-record-index">{t("第 {0} 项", failure.recordNumber)}</span> : null}
+                  {failure.displayName}
+                </strong>
+                <p>{t(importFailureReason(failure))}</p>
+                {failure.message && failure.code !== "missing_local_original" && failure.message !== importFailureReason(failure)
+                  ? <small>{failure.message}</small> : null}
+              </div>
+            ))}
+            {report.failedCount > report.items.length && <p className="import-failure-hint">{t("仅显示前 {0} 项失败明细。", report.items.length)}</p>}
+            {report.importedCount !== undefined && <p className="import-failure-hint">{t("导入按项保存，失败项也可能已写入图片或部分属性。已写入的数据会保留，修正失败项后可重试。")}</p>}
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+
 export default function NotificationStack({
   messages,
   dismissMessage,
-  importFailures,
-  exchangeFailureCount,
+  importFailureReport,
   clearImportFailures,
   dataExchangeActivity,
   localImport,
@@ -228,7 +273,7 @@ export default function NotificationStack({
   const [collapsedId, setCollapsedId] = useState<string | null>(null);
   const collapsed = !localImport && inferenceJob?.id === collapsedId;
   const eta = useInferenceEta(inferenceJob);
-  if (!(localImport || dataExchangeActivity || activeProgressJob || failedProgressJob || importFailures.length > 0 || messages.length > 0)) {
+  if (!(localImport || dataExchangeActivity || activeProgressJob || failedProgressJob || importFailureReport || messages.length > 0)) {
     return null;
   }
 
@@ -269,23 +314,21 @@ export default function NotificationStack({
           <button type="button" className="icon-button" title={t("关闭消息")} aria-label={t("关闭消息")} onClick={() => dismissMessage(message.id)}><X size={16} /></button>
         </div>
       ))}
-      {importFailures.length > 0 && <details className="import-failure-list">
-        <summary>{t("导入失败 {0} 项", exchangeFailureCount ?? importFailures.length)}</summary>
-        <div>{importFailures.slice(0, 100).map((failure, index) => <p key={`${failure.displayName}:${index}`}>
-          <span title={failure.displayName}>
-            {failure.recordNumber ? <em className="failure-record-index">{t("第 {0} 项", failure.recordNumber)}</em> : null}
-            {failure.displayName}
-          </span>
-          <small title={failure.message ?? failure.code}>{t(importFailureReason(failure))}</small>
-        </p>)}</div>
-        {(exchangeFailureCount ?? importFailures.length) > 100 && <div className="import-failure-hint">{t("仅显示前 100 项失败明细。")}</div>}
-        {exchangeFailureCount !== null && <div className="import-failure-hint">{t("导入按项保存，失败项也可能已写入图片或部分属性。已写入的数据会保留，修正失败项后可重试。")}</div>}
-        <button type="button" className="secondary compact" onClick={clearImportFailures}>{t("关闭")}</button>
-      </details>}
-      {dataExchangeActivity && <div className="exchange-progress" role="status">
-        <div className="progress-copy"><strong>{t(dataExchangeActivity.label)}</strong><span>{dataExchangeActivity.scope}</span></div>
-        <ProgressBar label={t(dataExchangeActivity.label)} indeterminate />
-      </div>}
+      {importFailureReport && <ImportFailureCard report={importFailureReport} onDismiss={clearImportFailures} />}
+      {dataExchangeActivity && (
+        <div className="task-progress exchange-task" role="status">
+          <div className="task-progress-header">
+            <div className="task-progress-title-group">
+              <span className="task-status-dot running" aria-hidden="true" />
+              <strong>{t(dataExchangeActivity.label)}</strong>
+              <span className="task-stage-pill muted exchange-scope" title={dataExchangeActivity.scope}>
+                {dataExchangeActivity.scope}
+              </span>
+            </div>
+          </div>
+          <ProgressBar label={t(dataExchangeActivity.label)} indeterminate />
+        </div>
+      )}
       {(localImport || activeProgressJob || failedProgressJob) && (
         <footer
           className={`task-progress${collapsed ? " collapsed" : ""}${failedProgressJob && !localImport && !activeProgressJob ? " failed" : ""}${activeProgressJob?.status === "paused" ? " paused" : ""}`}
@@ -303,6 +346,7 @@ export default function NotificationStack({
                 <div className="task-progress-right">
                   <span className="task-progress-counter">
                     {localImport.completed} / {localImport.total}
+                    <em>{Math.round(localImport.completed / localImport.total * 100)}%</em>
                   </span>
                   <button type="button" className="danger compact" disabled={localImport.cancelling} onClick={cancelLocalImport}>{t("取消")}</button>
                 </div>

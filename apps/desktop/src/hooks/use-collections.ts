@@ -18,7 +18,7 @@ import type {
   GalleryRoute,
   ImageQueryResponse,
   ImageSummary,
-  ImportChoice,
+  CollectionImportSource,
   ImportResponse,
   JobResponse,
 } from "../app-types";
@@ -38,6 +38,27 @@ interface UseCollectionsOptions {
   refreshSavedQueries: () => Promise<void>;
   refreshJobs: () => Promise<void>;
   importImages: (collectionId: string | null, presetPaths?: string[]) => Promise<boolean>;
+}
+
+type CollectionDraft = {
+  name: string;
+  generatedName: boolean;
+  sources: Record<CollectionImportSource, string[]>;
+};
+
+function newCollectionDraft(name = ""): CollectionDraft {
+  return { name, generatedName: false, sources: { files: [], directories: [] } };
+}
+
+function updateImportSources(draft: CollectionDraft, source: CollectionImportSource, paths: string[], isCreate: boolean): CollectionDraft {
+  const sources = { ...draft.sources, [source]: paths };
+  if (source !== "directories" || !isCreate || (!draft.generatedName && draft.name.trim())) {
+    return { ...draft, sources };
+  }
+
+  const leaf = paths.length === 1 ? paths[0].split(/[\\/]+/).filter(Boolean).at(-1) : undefined;
+  const name = leaf && !/^[a-z]:$/i.test(leaf) ? leaf.trim().slice(0, 128) : "";
+  return { name, generatedName: Boolean(name), sources };
 }
 
 function saveCover(id: string, imageId: string | null) {
@@ -65,9 +86,8 @@ export function useCollections({
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loadingCollections, setLoadingCollections] = useState(true);
   const [collectionDialog, setCollectionDialog] = useState<{ mode: "create" | "edit"; id: string | null } | null>(null);
-  const [collectionDialogName, setCollectionDialogName] = useState("");
-  const [collectionImportChoice, setCollectionImportChoice] = useState<ImportChoice>("none");
-  const [collectionPendingSelection, setCollectionPendingSelection] = useState<string[]>([]);
+  const [collectionDraft, setCollectionDraft] = useState(newCollectionDraft);
+  const [collectionPickerOpen, setCollectionPickerOpen] = useState(false);
   const [collectionCoverChoice, setCollectionCoverChoice] = useState("");
   const [collectionCoverCandidates, setCollectionCoverCandidates] = useState<ImageSummary[]>([]);
   const [localCover, setLocalCover] = useState<{ path: string; preview: string } | null>(null);
@@ -121,11 +141,21 @@ export function useCollections({
     }
   }, []);
 
+  const closeCollectionDialog = () => {
+    dialogGeneration.current++;
+    setCollectionDialog(null);
+    setCollectionPickerOpen(false);
+  };
+
+  const setCollectionDialogName = (name: string) => {
+    setCollectionDraft((current) => ({ ...current, name, generatedName: false }));
+  };
+
   const openCreateCollection = (receiveSelection = false) => {
     dialogGeneration.current++;
     setCollectionDialog({ mode: "create", id: null });
-    setCollectionDialogName("");
-    setCollectionImportChoice("none");
+    setCollectionDraft(newCollectionDraft());
+    setCollectionPickerOpen(false);
     setCollectionCoverChoice("");
     setCollectionCoverCandidates([]);
     setLocalCover(null);
@@ -137,8 +167,8 @@ export function useCollections({
     if (!collection) return;
     const generation = ++dialogGeneration.current;
     setCollectionDialog({ mode: "edit", id });
-    setCollectionDialogName(collection.name);
-    setCollectionImportChoice("none");
+    setCollectionDraft(newCollectionDraft(collection.name));
+    setCollectionPickerOpen(false);
     setCollectionCoverChoice(collection.hasExplicitCover === false ? "" : collection.coverImageId ?? "");
     setCollectionCoverCandidates([]);
     setLocalCover(null);
@@ -157,7 +187,7 @@ export function useCollections({
       } while (cursor);
       setCollectionCoverCandidates(candidates);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
+      if (generation === dialogGeneration.current) setError(String(reason));
     }
   };
 
@@ -188,46 +218,68 @@ export function useCollections({
     }
   };
 
-  const chooseCollectionContent = async (choice: ImportChoice) => {
-    if (choice === "none") {
-      setCollectionImportChoice("none");
-      setCollectionPendingSelection([]);
-      return;
+  const chooseCollectionContent = async (source: CollectionImportSource) => {
+    if (!collectionDialog || collectionPickerOpen) return;
+    const isCreate = collectionDialog.mode === "create";
+    const generation = dialogGeneration.current;
+    setCollectionPickerOpen(true);
+    try {
+      const selected = await open({
+        multiple: true,
+        directory: source === "directories",
+        filters: source === "files"
+          ? [{ name: t("图片"), extensions: ["avif", "bmp", "gif", "heic", "heif", "jpg", "jpeg", "png", "tif", "tiff", "webp"] }]
+          : undefined,
+      });
+      if (!selected || generation !== dialogGeneration.current) return;
+      const paths = Array.isArray(selected) ? selected : [selected];
+      if (paths.length === 0) return;
+      setCollectionDraft((current) => updateImportSources(
+        current, source, [...new Set([...current.sources[source], ...paths])], isCreate,
+      ));
+    } catch (reason) {
+      if (generation === dialogGeneration.current) setError("选择导入来源失败：{0}", String(reason));
+    } finally {
+      if (generation === dialogGeneration.current) setCollectionPickerOpen(false);
     }
-    const selected = await open({
-      multiple: choice === "files",
-      directory: choice === "directory",
-      filters: choice === "files"
-        ? [{ name: t("图片"), extensions: ["avif", "bmp", "gif", "heic", "heif", "jpg", "jpeg", "png", "tif", "tiff", "webp"] }]
-        : undefined,
-    });
-    if (!selected) return;
-    const paths = Array.isArray(selected) ? selected : [selected];
-    if (paths.length === 0) return;
-    setCollectionImportChoice(choice);
-    setCollectionPendingSelection(paths);
+  };
+
+  const clearCollectionContent = (source: CollectionImportSource) => {
+    setCollectionDraft((current) => updateImportSources(current, source, [], collectionDialog?.mode === "create"));
+  };
+
+  const removeCollectionContent = (source: CollectionImportSource, path: string) => {
+    setCollectionDraft((current) => updateImportSources(
+      current, source, current.sources[source].filter((value) => value !== path), collectionDialog?.mode === "create",
+    ));
   };
 
   const submitCollectionDialog = async () => {
     const dialog = collectionDialog;
-    const name = collectionDialogName.trim();
-    if (!dialog || !name) return;
+    const name = collectionDraft.name.trim();
+    if (!dialog || !name || collectionPickerOpen) return;
+    const { files, directories } = collectionDraft.sources;
     const autoWatchDirectories = getDesktopPreferences().autoWatchDirectories;
     let collectionId = dialog.id;
     setBusy(true);
     setError(null);
     try {
-      if (dialog.mode === "create" && !dialog.id) {
-        const response = await callBackend<CollectionResponse>("collections.create", {
-          schemaVersion: 1,
-          id: await createUuidV7(),
-          name,
-          createdAt: Date.now(),
-        });
-        collectionId = response.collection.id;
-        // Keep the newly created record attached to the form while the native
-        // picker is open. A cancelled picker can then be retried safely.
-        setCollectionDialog({ mode: "create", id: collectionId });
+      if (dialog.mode === "create") {
+        if (!collectionId) {
+          const response = await callBackend<CollectionResponse>("collections.create", {
+            schemaVersion: 1,
+            id: await createUuidV7(),
+            name,
+            createdAt: Date.now(),
+          });
+          collectionId = response.collection.id;
+          // A failed membership update can be retried without creating a duplicate.
+          setCollectionDialog({ mode: "create", id: collectionId });
+        } else {
+          await callBackend<CollectionResponse>("collections.rename", {
+            schemaVersion: 1, id: collectionId, name, updatedAt: Date.now(),
+          });
+        }
         if (newCollectionReceivesSelection && selectedImageIds.size > 0) {
           for (const imageIds of batchesOf([...selectedImageIds], 500)) {
             await callBackend<AddCollectionImagesResponse>("collections.images.add", {
@@ -268,19 +320,38 @@ export function useCollections({
       setBusy(false);
       return;
     }
-    setBusy(false);
-    if (collectionId && collectionImportChoice === "files" && collectionPendingSelection.length > 0) {
-      await importImages(collectionId, collectionPendingSelection);
-    } else if (collectionId && collectionImportChoice === "directory" && collectionPendingSelection.length === 1) {
-      const selected = collectionPendingSelection[0];
-      await callBackend<JobResponse>("directories.scan", {
-        schemaVersion: 1, id: await createUuidV7(), root: selected, collectionId, createdAt: Date.now(),
-      });
-      if (autoWatchDirectories) await watchDirectory(selected, collectionId);
-      await refreshJobs();
+    closeCollectionDialog();
+    try {
+      if (!collectionId) return;
+      if (files.length > 0) {
+        await importImages(collectionId, files);
+        setBusy(true);
+      }
+      let scanQueued = false;
+      for (const root of directories) {
+        try {
+          await callBackend<JobResponse>("directories.scan", {
+            schemaVersion: 1, id: await createUuidV7(), root, collectionId, createdAt: Date.now(),
+          });
+          scanQueued = true;
+        } catch (reason) {
+          setError("无法扫描目录「{0}」：{1}", root, String(reason));
+          continue;
+        }
+        if (autoWatchDirectories) {
+          try {
+            await watchDirectory(root, collectionId);
+          } catch (reason) {
+            setError("已安排扫描，但无法监控目录「{0}」：{1}", root, String(reason));
+          }
+        }
+      }
+      if (scanQueued) await refreshJobs();
+    } catch (reason) {
+      setError("追加内容失败：{0}", String(reason));
+    } finally {
+      setBusy(false);
     }
-    setCollectionPendingSelection([]);
-    setCollectionDialog(null);
   };
 
   const deleteCollection = async (collectionId: string | null = selectedCollectionRef.current) => {
@@ -296,7 +367,7 @@ export function useCollections({
         id: collection.id,
       });
       setSelectedSavedQueryId("");
-      setCollectionDialog(null);
+      closeCollectionDialog();
       browserSessionsRef.current.delete(`collection:${collection.id}`);
       browserSessionsRef.current.delete("overview");
       await chooseCollection(null);
@@ -340,11 +411,11 @@ export function useCollections({
     sortedCollections,
     reorderCollection,
     collectionDialog,
-    setCollectionDialog,
-    collectionDialogName,
+    closeCollectionDialog,
+    collectionDialogName: collectionDraft.name,
     setCollectionDialogName,
-    collectionImportChoice,
-    collectionPendingSelection,
+    collectionImportSources: collectionDraft.sources,
+    collectionPickerOpen,
     collectionCoverChoice,
     setCollectionCoverChoice,
     collectionCoverCandidates,
@@ -356,6 +427,8 @@ export function useCollections({
     openEditCollection,
     chooseLocalCollectionCover,
     chooseCollectionContent,
+    clearCollectionContent,
+    removeCollectionContent,
     submitCollectionDialog,
     deleteCollection,
   };

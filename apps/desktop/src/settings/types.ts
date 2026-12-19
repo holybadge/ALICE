@@ -144,6 +144,11 @@ export const SETTINGS_SEARCH_ITEMS: ReadonlyArray<SettingsSearchItem> = [
     terms: "标签显示语言 中文优先 中英双语 仅英文 tag display language bilingual english chinese",
   },
   {
+    id: "browsing.tagImportConflict",
+    tab: "browsing",
+    terms: "标签导入冲突 标签导入 冲突 默认动作 手动处理 覆盖 合并 图库包 tag import conflict taggerpack manual overwrite merge",
+  },
+  {
     id: "browsing.dictionary",
     tab: "browsing",
     terms: "标签翻译词典 导入词典 恢复默认 csv tsv json tag translation dictionary custom",

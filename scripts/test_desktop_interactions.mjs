@@ -743,10 +743,13 @@ try {
     await showCollectionCards();
     await click('[aria-label="编辑 图库 A"]');
     await waitUntil("Boolean(document.querySelector('.collection-dialog')) && !document.querySelector('[aria-label=\"图库封面\"]')?.disabled", 'collection editor did not become ready for directory import');
-    await click('.import-choice button:last-child');
-    await waitUntil("document.querySelector('.import-choice button:last-child')?.classList.contains('active')", 'directory fixture was not selected');
+    await clickText('.collection-source-row button', '添加目录');
+    await waitUntil("Boolean(document.querySelector('.collection-source-paths [title=\"/fixture/new-directory\"]'))", 'directory fixture was not selected');
     await click('.collection-dialog button[type="submit"]');
-    await waitUntil("!document.querySelector('.collection-dialog')", 'directory import did not finish registering the scan');
+    await waitUntil(`!document.querySelector('.collection-dialog') &&
+      window.__taggerHarness.requests.filter((item) => item.method === 'directories.scan').length === ${beforeDirectory.scan + 1} &&
+      window.__taggerHarness.requests.filter((item) => item.method === 'watch_directory').length === ${beforeDirectory.watch + Number(autoWatch)}`,
+    'directory import did not finish registering the scan');
     const afterDirectory = await evaluate(`({ scan: window.__taggerHarness.requests.filter((item) => item.method === 'directories.scan').length, watch: window.__taggerHarness.requests.filter((item) => item.method === 'watch_directory').length, latest: window.__taggerHarness.requests.filter((item) => item.method === 'directories.scan').at(-1) })`);
     assert(afterDirectory.scan === beforeDirectory.scan + 1 && afterDirectory.watch === beforeDirectory.watch + Number(autoWatch) && afterDirectory.latest.params.root === '/fixture/new-directory', `directory import ignored auto-watch=${autoWatch}: ${JSON.stringify({ beforeDirectory, afterDirectory })}`);
   }
@@ -1171,13 +1174,13 @@ try {
   assert(await evaluate("!document.querySelector('.search-results')"), "refocusing a changed query reopened stale tag results");
 
   const assertExchangeInProgress = async (operation) => {
-    const progressExpression = `[...document.querySelectorAll('.notification-stack [role="status"]')].find((element) => element.getClientRects().length > 0 && element.textContent.includes(${JSON.stringify(operation)}) && /正在|处理中|进行中/.test(element.textContent))`;
+    const progressExpression = `[...document.querySelectorAll('.notification-stack .task-progress.exchange-task[role="status"]')].find((element) => element.getClientRects().length > 0 && element.textContent.includes(${JSON.stringify(operation)}) && /正在|处理中|进行中/.test(element.textContent))`;
     await waitUntil(`Boolean(${progressExpression})`, `${operation}: no visible progress status while the backend request was pending`);
     const progress = await evaluate(`(() => {
       const element = ${progressExpression};
-      return { text: element.textContent, numericProgress: element.hasAttribute('aria-valuenow') || Boolean(element.querySelector('[aria-valuenow], progress[value]')) };
+      return { text: element.textContent, sharedBar: Boolean(element.querySelector('.task-progress-bar[role="progressbar"]')), numericProgress: element.hasAttribute('aria-valuenow') || Boolean(element.querySelector('[aria-valuenow], progress[value]')) };
     })()`);
-    assert(!progress.numericProgress && !/%/.test(progress.text), `${operation}: displayed fabricated numeric progress for an indeterminate operation`);
+    assert(progress.sharedBar && !progress.numericProgress && !/%/.test(progress.text), `${operation}: displayed fabricated numeric progress for an indeterminate operation`);
   };
   await loadApp("exchange-import-scope");
   await openCollection("图库 A");
@@ -1221,22 +1224,22 @@ try {
   await waitUntil(`window.__taggerHarness.requests.slice(${importRefreshCheckpoint}).some((item) => item.method === 'images.query' && item.params.query.collectionId === '01900000-0000-7000-8000-000000000002') && (${hasBetaCards})`,
     "import completion did not refresh the current B gallery");
   await waitUntil("Boolean(document.querySelector('.import-failure-list'))", "mixed import did not show per-record failure details");
-  await waitUntil("[...document.querySelectorAll('.bottom-message')].some((item) => /成功\\s*2/.test(item.textContent))", "mixed import omitted its two successful records");
+  assert(await evaluate("document.querySelector('.import-failure-preview')?.textContent.includes('本地图库未找到')"), "collapsed import failure omitted the missing-local-original reason");
   await pointerClick(".import-failure-list > summary", true);
   await waitUntil("document.querySelector('.import-failure-list')?.open", "failure summary click passed through instead of expanding details");
   const importFailure = await evaluate(`(() => {
     const list = document.querySelector('.import-failure-list');
-    return { summary: list.querySelector('summary').textContent, row: [...list.querySelectorAll('p')].find((item) => item.textContent.includes('missing.jpg'))?.textContent ?? '', text: document.querySelector('.notification-stack').textContent };
+    return { summary: list.querySelector('summary').textContent, row: [...list.querySelectorAll('.import-failure-row')].find((item) => item.textContent.includes('missing.jpg'))?.textContent ?? '', text: document.querySelector('.notification-stack').textContent };
   })()`);
   assert(/1/.test(importFailure.summary) && /missing\.jpg/.test(importFailure.row) && /第\s*2\s*(?:项|条|行)/.test(importFailure.row) &&
-    /来源|源文件|原文件/.test(importFailure.row) && /找不到|未找到|不存在|缺失/.test(importFailure.row),
-    `mixed import omitted the record number, source stage, or localized failure reason: ${JSON.stringify(importFailure)}`);
+    /仅数据包不含原图/.test(importFailure.row) && /本地图库未找到/.test(importFailure.row),
+    `mixed import omitted the record number or localized failure reason: ${JSON.stringify(importFailure)}`);
   assert(/(?:已恢复|已导入|成功)\s*2/.test(importFailure.text), "mixed import omitted its two successful records");
   assert(await evaluate(`!window.__taggerHarness.requests.slice(${importRefreshCheckpoint}).some((item) => item.method === 'images.query' && item.params.query.collectionId === ${JSON.stringify(collectionA)})`),
     "import completion refreshed its source into another gallery's active page");
   await captureScreenshot("catalog-import-mixed-failures");
-  await pointerClick(".import-failure-list > button", true);
-  await waitUntil("!document.querySelector('.import-failure-list')", "failure-list close click did not dismiss its panel");
+  await pointerClick(".import-failure-card > button", true);
+  await waitUntil("!document.querySelector('.import-failure-card')", "failure-list close click did not dismiss its panel");
   const restoredImportCheckpoint = await evaluate("window.__taggerHarness.requests.length");
   await openCollection("图库 A");
   await waitUntil(`(${hasAlphaCards}) && window.__taggerHarness.requests.slice(${restoredImportCheckpoint}).some((item) => item.method === 'images.query' && item.params.query.collectionId === ${JSON.stringify(collectionA)})`,
@@ -1259,15 +1262,52 @@ try {
   await waitUntil("document.querySelector('.import-failure-list')?.open", "large failure summary was not reachable by the pointer");
   const truncatedImport = await evaluate(`(() => {
     const list = document.querySelector('.import-failure-list');
-    return { summary: list.querySelector('summary').textContent, text: list.textContent, rows: [...list.querySelectorAll('p')].filter((item) => /missing-\\d+\\.jpg/.test(item.textContent)).length };
+    return { summary: list.querySelector('summary').textContent, text: list.textContent, rows: [...list.querySelectorAll('.import-failure-row')].filter((item) => /missing-\\d+\\.jpg/.test(item.textContent)).length };
   })()`);
   assert(/105/.test(truncatedImport.summary) && truncatedImport.rows === 100 && /100/.test(truncatedImport.text) && /仅|前|截断|最多|未显示/.test(truncatedImport.text),
     `failure summary confused the total with its bounded detail list: ${JSON.stringify(truncatedImport)}`);
   assert(truncatedImport.text.includes("导入按项保存，失败项也可能已写入图片或部分属性。已写入的数据会保留，修正失败项后可重试。"),
     "truncated failure details hid the partial-write explanation when the first 100 failures were all source failures");
   await captureScreenshot("catalog-import-truncated-failures");
-  await pointerClick(".import-failure-list > button", true);
-  await waitUntil("!document.querySelector('.import-failure-list')", "large failure-list close click did not dismiss its panel");
+  await pointerClick(".import-failure-card > button", true);
+  await waitUntil("!document.querySelector('.import-failure-card')", "large failure-list close click did not dismiss its panel");
+
+  await loadApp("exchange-import-rejected");
+  await clickText(".toolbar-menu-trigger", "工具");
+  await clickText(".toolbar-menu-list button", "导入数据或图库包");
+  await waitUntil("document.querySelector('.import-failure-card [role=alert]')?.textContent.includes('manifest is not valid JSON')",
+    "rejected package did not show its error reason");
+  await pointerClick(".import-failure-card > button", true);
+  await waitUntil("!document.querySelector('.import-failure-card')", "package error could not be dismissed");
+
+  for (const [label, policy] of [["覆盖", "overwrite"], ["合并", "merge"], ["无（手动处理）", "manual"]]) {
+    await loadApp(`taggerpack-conflicts-settings-${policy}`);
+    await clickText(".sidebar button", "设置");
+    await waitUntil("Boolean(document.querySelector('.settings-page'))", "settings did not open for import policy");
+    await selectSettingsTab("browsing");
+    const action = '[aria-label="标签导入冲突默认动作"] button';
+    await clickText(action, label);
+    await waitUntil(`JSON.parse(localStorage.getItem('tagger-desktop-preferences-v1') || '{}').tagImportConflictAction === ${JSON.stringify(policy)}`,
+      "taggerpack policy was not saved");
+    await loadApp(`taggerpack-conflicts-import-${policy}`);
+    await clickText(".toolbar-menu-trigger", "工具");
+    await clickText(".toolbar-menu-list button", "导入数据或图库包");
+    if (policy === "manual") {
+      await waitUntil("Boolean(document.querySelector('.taggerpack-conflict-dialog'))", "manual import skipped conflict review");
+      assert(await evaluate("!window.__taggerHarness.requests.some((item) => item.method === 'import_catalog_data')"), "manual import ran before confirmation");
+      await clickText(".taggerpack-conflict-dialog button", "取消导入");
+    } else {
+      await waitUntil(`window.__taggerHarness.requests.some((item) => item.method === 'import_catalog_data' && item.params.conflictPolicy === ${JSON.stringify(policy)})`,
+        `automatic ${policy} policy did not reach the backend`);
+      assert(await evaluate("!window.__taggerHarness.requests.some((item) => item.method === 'preview_catalog_import')"), "automatic import still ran manual review");
+    }
+  }
+  await evaluate(`(() => {
+    const key = 'tagger-desktop-preferences-v1';
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    delete saved.tagImportConflictAction;
+    localStorage.setItem(key, JSON.stringify(saved));
+  })()`);
 
   await loadApp("exchange-export-scope");
   await openCollection("图库 A");
@@ -1282,7 +1322,9 @@ try {
   await waitUntil("window.__taggerHarness.pending.some((item) => item.method === 'export_catalog_data')", "catalog export request was not held");
   assert(await evaluate(`(() => {
     const request = window.__taggerHarness.requests.findLast((item) => item.method === 'export_catalog_data');
-    return request.params.collectionId === ${JSON.stringify(collectionA)} && request.params.format === 'taggerpack' && request.params.includeOriginals === true;
+    const picker = window.__taggerHarness.requests.findLast((item) => item.method === 'plugin:dialog|save');
+    return request.params.collectionId === ${JSON.stringify(collectionA)} && request.params.format === 'taggerpack' && request.params.includeOriginals === true &&
+      /^ALICE_图库-A_with-originals_\\d{8}-\\d{6}\\.taggerpack$/.test(picker.params.options.defaultPath);
   })()`), "export changed its source gallery or package options during destination selection");
   await assertExchangeInProgress("导出");
   await evaluate("window.__taggerHarness.pending.filter((item) => item.method === 'export_catalog_data').forEach((item) => window.__taggerHarness.release(item.id))");
@@ -1303,7 +1345,7 @@ try {
       `${scenario}: exchange control was not busy while choosing a file`);
     await evaluate(`window.__taggerHarness.pending.filter((item) => item.method === ${JSON.stringify(dialogCommand)}).forEach((item) => window.__taggerHarness.release(item.id))`);
     await waitUntil(`![...document.querySelectorAll('.toolbar-menu-list button')].find((item) => item.textContent.trim() === ${JSON.stringify(buttonLabel)})?.disabled`, `${scenario}: cancelling the picker left the exchange control busy`);
-    assert(await evaluate(`!window.__taggerHarness.requests.some((item) => item.method === ${JSON.stringify(backendCommand)}) && !document.querySelector('.exchange-progress')`),
+    assert(await evaluate(`!window.__taggerHarness.requests.some((item) => item.method === ${JSON.stringify(backendCommand)}) && !document.querySelector('.exchange-task')`),
       `${scenario}: cancelled file selection invoked the backend or left a progress indicator`);
     await key("Escape");
   }
@@ -1761,8 +1803,8 @@ try {
   await delay(260);
   await captureScreenshot("new-collection-dialog");
   const verifyLongDirectory = async () => {
-    await click('.collection-dialog .import-choice button:last-child');
-    await waitUntil("document.querySelector('.collection-selection-summary-text')?.title.length > 500", 'long scan directory not selected');
+    await clickText('.collection-source-row button', '添加目录');
+    await waitUntil("document.querySelector('.collection-source-paths span')?.title.length > 500", 'long scan directory not selected');
     assert(await evaluate(`['.collection-dialog', '.collection-dialog-form'].every(selector => {
       const node = document.querySelector(selector);
       return node.scrollWidth <= node.clientWidth && node.getBoundingClientRect().right <= innerWidth;
@@ -1789,6 +1831,44 @@ try {
   await waitUntil("document.querySelector('.image-context-menu')?.textContent.includes('设为图库封面')", 'missing cover action');
   await clickText('.image-context-menu button', '设为图库封面');
   await waitUntil("window.__taggerHarness.requests.some(r => r.method === 'collections.cover.set' && r.params.imageId.endsWith('0001') && r.params.id.endsWith('0001'))", 'wrong membership or image pinned');
+
+  await loadApp("mixed-collection-import");
+  await showCollectionCards();
+  await click('.collection-card.create');
+  await evaluate(`window.__taggerHarness.dialogResults.push(
+    ['/fixture/First album/'],
+    ['/fixture/First album/', '/fixture/Second album', '/fixture/Third album'],
+    ['/fixture/one.jpg', '/fixture/two.png'],
+    ['/fixture/two.png', '/fixture/three.webp']
+  )`);
+  const addDirectory = () => clickText('.collection-source-row button', '添加目录');
+  const addFiles = () => clickText('.collection-source-row button', '添加图片');
+  const nameInput = '.collection-name-field input';
+  await addDirectory();
+  await waitUntil(`document.querySelector('${nameInput}')?.value === 'First album'`, "single directory did not suggest its name");
+  await addDirectory();
+  await waitUntil(`document.querySelectorAll('[aria-label="目录"] .collection-source-paths li').length === 3 && document.querySelector('${nameInput}')?.value === ''`,
+    "multiple unique directories did not clear the automatic name");
+  await setValue(nameInput, "Mixed album");
+  await addFiles();
+  await waitUntil("document.querySelectorAll('[aria-label=\"图片文件\"] .collection-source-paths li').length === 2", "first batch of files was not selected");
+  await addFiles();
+  await waitUntil("document.querySelectorAll('[aria-label=\"图片文件\"] .collection-source-paths li').length === 3", "repeated file selection did not append and deduplicate");
+  await captureScreenshot("new-collection-mixed-import");
+  await click('.collection-dialog button[type="submit"]');
+  await waitUntil("window.__taggerHarness.requests.filter((item) => item.method === 'directories.scan').length === 3", "mixed collection did not enqueue all directories");
+  assert(await evaluate(`(() => {
+    const requests = window.__taggerHarness.requests;
+    const collection = requests.find((item) => item.method === 'collections.create')?.params;
+    const files = requests.filter((item) => item.method === 'images.importFiles');
+    const directories = requests.filter((item) => item.method === 'directories.scan');
+    const pickers = requests.filter((item) => item.method === 'plugin:dialog|open');
+    return collection?.name === 'Mixed album' && files.length === 1 &&
+      files[0].params.paths.join(',') === '/fixture/one.jpg,/fixture/two.png,/fixture/three.webp' &&
+      directories.map((item) => item.params.root).join(',') === '/fixture/First album/,/fixture/Second album,/fixture/Third album' &&
+      [...files, ...directories].every((item) => item.params.collectionId === collection.id) &&
+      pickers.length === 4 && pickers.every((item) => item.params.options.multiple === true);
+  })()`), "mixed collection did not route both source types to the new gallery");
 
   // Verify inference progress bar shows stage, EP label, hardware model, and no middle dots.
   await loadApp("inference-progress-bar");

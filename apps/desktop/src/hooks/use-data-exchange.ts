@@ -9,11 +9,14 @@ import {
   type ExportPrivacyOptions,
   type TagConflictPolicy,
 } from "../backend";
+import { taggerpackExportName } from "../data-exchange";
+import { getDesktopPreferences } from "../preferences";
 import type { ImageTagsResponse } from "../tag-editor";
 import type {
   BrowserSession,
   Collection,
   ImportFailure,
+  ImportFailureReport,
   ImportResponse,
   LocalImportProgress,
   TaggerpackImportReview,
@@ -51,8 +54,7 @@ export function useDataExchange({
   const t = useUiText();
   const [localImport, setLocalImport] = useState<LocalImportProgress | null>(null);
   const [dataExchangeActivity, setDataExchangeActivity] = useState<{ label: string; scope: string } | null>(null);
-  const [importFailures, setImportFailures] = useState<ImportFailure[]>([]);
-  const [exchangeFailureCount, setExchangeFailureCount] = useState<number | null>(null);
+  const [importFailureReport, setImportFailureReport] = useState<ImportFailureReport | null>(null);
   const [taggerpackImportReview, setTaggerpackImportReview] = useState<TaggerpackImportReview | null>(null);
   const [shareExportOpen, setShareExportOpen] = useState(false);
   const cancelLocalImport = useRef(false);
@@ -61,11 +63,17 @@ export function useDataExchange({
     collectionId: string | null = selectedCollectionRef.current,
     presetPaths?: string[],
   ): Promise<boolean> => {
-    const selected = presetPaths ?? (await open({
-      multiple: true,
-      directory: false,
-      filters: [{ name: t("图片"), extensions: ["avif", "bmp", "gif", "heic", "heif", "jpg", "jpeg", "png", "tif", "tiff", "webp"] }],
-    }));
+    let selected: string | string[] | null;
+    try {
+      selected = presetPaths ?? await open({
+        multiple: true,
+        directory: false,
+        filters: [{ name: t("图片"), extensions: ["avif", "bmp", "gif", "heic", "heif", "jpg", "jpeg", "png", "tif", "tiff", "webp"] }],
+      });
+    } catch (reason) {
+      setImportFailureReport({ message: t("选择导入来源失败：{0}", String(reason)) });
+      return false;
+    }
     if (!selected) return false;
     const paths = Array.isArray(selected) ? selected : [selected];
     if (paths.length === 0) return false;
@@ -74,9 +82,9 @@ export function useDataExchange({
     let reused = 0;
     let failed = 0;
     let completed = 0;
+    const failures: ImportFailure[] = [];
     setLocalImport({ completed, total: paths.length, imported, reused, failed, cancelling: false });
-    setImportFailures([]);
-    setExchangeFailureCount(null);
+    setImportFailureReport(null);
     setBusy(true);
     setError(null);
     try {
@@ -92,13 +100,14 @@ export function useDataExchange({
         imported += result.imported;
         reused += result.reused;
         failed += result.failed;
-        setImportFailures((current) => [
-          ...current,
-          ...result.items.filter((item) => item.status === "failed").map((item) => ({
+        for (const item of result.items) {
+          if (failures.length >= 100) break;
+          if (item.status === "failed") failures.push({
             displayName: item.displayName,
             code: item.code ?? "image_import_failed",
-          })),
-        ]);
+            message: item.message,
+          });
+        }
         completed += batch.length;
         setLocalImport({ completed, total: paths.length, imported, reused, failed, cancelling: false });
       }
@@ -108,10 +117,16 @@ export function useDataExchange({
       } else {
         setNotice("导入完成：新增 {0}，复用 {1}，失败 {2}。", imported, reused, failed);
       }
-      await Promise.all([refreshCollections(), resetImages(selectedCollectionRef.current)]);
+      try {
+        await Promise.all([refreshCollections(), resetImages(selectedCollectionRef.current)]);
+      } catch (reason) {
+        setError("导入结束后刷新图库异常：{0}", String(reason));
+      }
     } catch (reason) {
-      setError(String(reason));
+      if (failed > 0) setError("数据导入异常：{0}", String(reason));
+      else setImportFailureReport({ message: String(reason) });
     } finally {
+      if (failed > 0) setImportFailureReport({ items: failures, failedCount: failed });
       setBusy(false);
       setLocalImport(null);
     }
@@ -131,7 +146,7 @@ export function useDataExchange({
     setError(null);
     try {
       const destination = await save({
-        defaultPath: `alice-export.${extension}`,
+        defaultPath: format === "taggerpack" ? taggerpackExportName(scope, includeOriginals) : `alice-export.${extension}`,
         filters: [{ name: format === "taggerpack" ? t("ALICE 图库包") : t("{0} 数据", format.toUpperCase()), extensions: [extension] }],
       });
       if (!destination) return;
@@ -163,24 +178,31 @@ export function useDataExchange({
     setBusy(true);
     setError(null);
     setDataExchangeActivity({ label: "正在导入数据", scope });
-    setImportFailures([]);
-    setExchangeFailureCount(null);
+    setImportFailureReport(null);
     try {
       const result = await importCatalogData(source, collectionId, overwriteHashes, conflictPolicy);
-      setImportFailures(result.failures);
-      setExchangeFailureCount(result.failedCount);
+      if (result.failedCount > 0) {
+        setImportFailureReport({ items: result.failures, failedCount: result.failedCount, importedCount: result.importedCount });
+      } else {
+        setNotice("已完成 {0} 项图片数据导入。", result.importedCount);
+      }
+    } catch (reason) {
+      setImportFailureReport({ message: String(reason) });
+      setDataExchangeActivity(null);
+      setBusy(false);
+      return;
+    }
+    try {
       for (const session of browserSessionsRef.current.values()) session.firstPageLoaded = false;
       imageCatalogDetailsRef.current = {};
       imageCatalogDetailRequests.current.clear();
       setImageCatalogDetails({});
       await Promise.all([refreshCollections(), resetImages(selectedCollectionRef.current)]);
-      if (result.failedCount > 0) setError("导入已结束：成功 {0} 项，失败 {1} 项。请展开失败明细查看原因。", result.importedCount, result.failedCount);
-      else setNotice("已完成 {0} 项图片数据导入。", result.importedCount);
     } catch (reason) {
-      setError("数据导入异常：{0}", reason instanceof Error ? reason.message : String(reason));
+      setError("导入结束后刷新图库异常：{0}", String(reason));
     } finally {
-      setBusy(false);
       setDataExchangeActivity(null);
+      setBusy(false);
     }
   };
 
@@ -199,7 +221,7 @@ export function useDataExchange({
       });
     } catch (reason) {
       setBusy(false);
-      setError("数据包选择异常：{0}", reason instanceof Error ? reason.message : String(reason));
+      setImportFailureReport({ message: t("数据包选择异常：{0}", String(reason)) });
       return;
     }
     if (!source || Array.isArray(source)) {
@@ -207,11 +229,14 @@ export function useDataExchange({
       return;
     }
     const isTaggerpack = source.toLowerCase().endsWith(".taggerpack");
-    if (!isTaggerpack) {
-      setBusy(false);
-      await runCatalogImport(source, collectionId, [], scope);
+    const defaultAction = getDesktopPreferences().tagImportConflictAction;
+    if (!isTaggerpack || defaultAction !== "manual") {
+      // The import command evaluates conflicts against the current local state.
+      // Automatic rules don't need to extract or inspect the package twice.
+      await runCatalogImport(source, collectionId, [], scope, isTaggerpack && defaultAction !== "manual" ? defaultAction : "skip");
       return;
     }
+    setImportFailureReport(null);
     setDataExchangeActivity({ label: "正在检查图库包", scope });
     try {
       const preview = await previewCatalogImport(source);
@@ -226,7 +251,7 @@ export function useDataExchange({
         return;
       }
     } catch (reason) {
-      setError("数据包检查异常：{0}", reason instanceof Error ? reason.message : String(reason));
+      setImportFailureReport({ message: t("数据包检查异常：{0}", String(reason)) });
       return;
     } finally {
       setBusy(false);
@@ -276,10 +301,8 @@ export function useDataExchange({
     localImport,
     setLocalImport,
     dataExchangeActivity,
-    importFailures,
-    setImportFailures,
-    exchangeFailureCount,
-    setExchangeFailureCount,
+    importFailureReport,
+    setImportFailureReport,
     taggerpackImportReview,
     setTaggerpackImportReview,
     shareExportOpen,

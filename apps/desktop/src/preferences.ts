@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
+import type { TagConflictPolicy } from "./backend";
 
 export type DefaultGalleryMode = "masonry" | "grid" | "list";
 export type TagDisplayLanguage = "zh" | "bilingual" | "en";
 export type UiLanguage = "zh-CN" | "en";
+export type TagImportConflictAction = "manual" | Exclude<TagConflictPolicy, "skip">;
 export interface DesktopPreferences {
   uiLanguage: UiLanguage;
   defaultGalleryMode: DefaultGalleryMode;
@@ -10,11 +12,12 @@ export interface DesktopPreferences {
   showAllSidebarTags: boolean;
   reducedMotion: boolean;
   autoWatchDirectories: boolean;
+  tagImportConflictAction: TagImportConflictAction;
   colorPanelExpanded: boolean;
   notePanelExpanded: boolean;
 }
 const STORAGE_KEY = "tagger-desktop-preferences-v1";
-const defaults: DesktopPreferences = { uiLanguage: "zh-CN", defaultGalleryMode: "masonry", tagDisplayLanguage: "zh", showAllSidebarTags: false, reducedMotion: false, autoWatchDirectories: true, colorPanelExpanded: true, notePanelExpanded: true };
+const defaults: DesktopPreferences = { uiLanguage: "zh-CN", defaultGalleryMode: "masonry", tagDisplayLanguage: "zh", showAllSidebarTags: false, reducedMotion: false, autoWatchDirectories: true, tagImportConflictAction: "manual", colorPanelExpanded: true, notePanelExpanded: true };
 let snapshot = defaults;
 const listeners = new Set<() => void>();
 const parse = (): DesktopPreferences => {
@@ -27,6 +30,8 @@ const parse = (): DesktopPreferences => {
       showAllSidebarTags: raw?.showAllSidebarTags === true,
       reducedMotion: raw?.reducedMotion === true,
       autoWatchDirectories: raw?.autoWatchDirectories !== false,
+      tagImportConflictAction: raw?.tagImportConflictAction === "overwrite" || raw?.tagImportConflictAction === "merge"
+        ? raw.tagImportConflictAction : defaults.tagImportConflictAction,
       // Detail panel disclosure state is intentionally session scoped.  Do not
       // restore stale values from localStorage after restarting the app.
       colorPanelExpanded: defaults.colorPanelExpanded,

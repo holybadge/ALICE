@@ -21,8 +21,7 @@ button.secondary:hover:where(:enabled),
 }
 
 .image-selector input,
-.filter-checks input,
-.import-choice input {
+.filter-checks input {
   accent-color: var(--ui-accent-strong);
 }
 
@@ -452,52 +451,6 @@ button.icon-text svg {
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.import-choice label,
-.import-choice button {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: center;
-  gap: 9px;
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: 6px;
-  padding: 10px;
-  color: var(--ui-text);
-  background: var(--ui-surface-raised);
-  cursor: pointer;
-}
-
-.import-choice input {
-  margin: 0;
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.import-choice label > svg,
-.import-choice button > svg {
-  color: var(--ui-text-muted);
-}
-
-.import-choice label.active > svg,
-.import-choice button.active > svg {
-  color: var(--ui-selection-border);
-}
-
-.import-choice label span,
-.import-choice button span {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.import-choice label strong,
-.import-choice button strong {
-  font-size: 0.78rem;
-}
-
 .destructive-confirmation > p {
   margin: 0 0 10px;
   color: var(--ui-text-muted);
@@ -566,8 +519,7 @@ button.icon-text svg {
   gap: 7px;
 }
 
-.collection-name-field > span,
-.import-choice legend {
+.collection-name-field > span {
   color: var(--ui-text-muted);
   font-size: 0.7rem;
   font-weight: 700;
@@ -578,64 +530,6 @@ button.icon-text svg {
   border-radius: 8px;
   padding: 0 12px;
   font-size: 0.86rem;
-}
-
-.import-choice {
-  flex-wrap: wrap;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.import-choice legend {
-  margin-bottom: 8px;
-  padding: 0;
-}
-
-.import-choice label {
-  grid-template-columns: 30px minmax(0, 1fr);
-  align-items: start;
-  min-height: 58px;
-  border-radius: 9px;
-  padding: 11px 12px;
-  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
-}
-
-.import-choice label:hover,
-.import-choice button:hover {
-  border-color: var(--ui-border);
-  background: var(--ui-control-hover);
-}
-
-.import-choice label.active,
-.import-choice button.active {
-  border-color: var(--ui-accent-strong);
-  background: color-mix(in srgb, var(--ui-selection-fill-strong) 45%, var(--ui-surface-raised));
-  box-shadow: inset 0 0 0 1px var(--ui-accent-strong);
-}
-
-.import-choice-icon {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 7px;
-  color: var(--ui-text-muted);
-  background: var(--ui-control-bg);
-}
-
-.import-choice label.active .import-choice-icon {
-  color: var(--ui-accent-ink);
-  background: var(--ui-selection-fill);
-}
-
-@media (max-width: 1180px) {
-  .import-choice {
-    grid-template-columns: 1fr;
-  }
 }
 
 .inspector-stack button:not(.display-tag),
@@ -1114,117 +1008,101 @@ button.icon-text svg {
   font-size: 0.72rem;
 }
 
-.collection-dialog .import-choice {
+.collection-sources {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  min-inline-size: 0;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.collection-dialog .import-choice legend {
-  grid-column: 1 / -1;
-  margin-bottom: 8px;
+.collection-sources legend {
+  padding: 0;
+  margin-bottom: 5px;
+}
+
+.collection-sources-hint {
+  margin: 0 0 2px;
   color: var(--ui-text-muted);
-  font-size: 0.74rem;
-  font-weight: 650;
+  font-size: 0.75rem;
 }
 
-.collection-dialog .import-choice button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  gap: 8px;
+.collection-source {
+  min-width: 0;
   border: 1px solid var(--ui-border-subtle);
-  border-radius: 11px;
-  padding: 12px;
-  background: color-mix(in srgb, var(--ui-surface-raised) 62%, var(--ui-surface));
-  color: var(--ui-text);
-  text-align: left;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
 }
 
-.collection-dialog .import-choice button:hover {
-  border-color: color-mix(in srgb, var(--ui-accent) 46%, var(--ui-border));
-  background: var(--ui-control-hover);
-}
-
-.collection-dialog .import-choice button.active {
-  border-color: var(--ui-accent-strong);
-  background: color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface-raised));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 48%, transparent);
-}
-
-.collection-dialog .import-choice button .import-choice-head {
-  display: flex;
-  width: 100%;
+.collection-source-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  padding: 9px 11px;
 }
 
-.collection-dialog .import-choice button .import-choice-icon {
+.collection-source-icon {
   display: grid;
   width: 32px;
   height: 32px;
   place-items: center;
-  flex: 0 0 auto;
-  border-radius: 8px;
-  color: var(--ui-text-muted);
-  background: var(--ui-control);
-  transition: color 120ms ease, background-color 120ms ease;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-accent-ink);
+  background: var(--ui-selection-fill);
 }
 
-.collection-dialog .import-choice button.active .import-choice-icon {
-  color: var(--ui-on-accent);
-  background: var(--ui-accent);
-}
-
-.collection-dialog .import-choice button .import-choice-check {
+.collection-source-label {
   display: grid;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  flex: 0 0 auto;
-  border-radius: 999px;
-  border: 1.5px solid var(--ui-border);
-  color: var(--ui-on-accent);
-  background: transparent;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  gap: 2px;
+  font-size: 0.8rem;
 }
 
-.collection-dialog .import-choice button.active .import-choice-check {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
+.collection-source-label small {
+  color: var(--ui-text-muted);
+  font-size: 0.7rem;
 }
 
-.collection-dialog .import-choice button strong {
-  font-size: 0.82rem;
-  font-weight: 650;
-  line-height: 1.25;
-}
-
-.collection-selection-summary {
+.collection-source-selection {
+  display: grid;
   min-width: 0;
-  display: flex;
+  gap: 6px;
+  padding: 0 11px 8px;
+}
+
+.collection-source-selection > button {
+  justify-self: end;
+}
+
+.collection-source-paths {
+  list-style: none;
+  min-width: 0;
+  max-height: 104px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.collection-source-paths li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: -6px;
-  padding: 8px 11px;
-  border: 1px solid color-mix(in srgb, var(--ui-accent) 34%, var(--ui-border-subtle));
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--ui-accent) 10%, var(--ui-surface-raised));
+  gap: 6px;
+  border-top: 1px solid var(--ui-border-subtle);
+  color: var(--ui-text-muted);
   font-size: 0.74rem;
-  color: var(--ui-text);
 }
 
-.collection-selection-summary > button {
-  flex: none;
-}
-
-.collection-selection-summary-text {
-  min-width: 0;
+.collection-source-paths li span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.collection-source-paths li button {
+  width: 28px;
+  height: 28px;
 }
 
 .collection-dialog .modal-actions {
@@ -1253,24 +1131,6 @@ button.icon-text svg {
     border-radius: 12px;
   }
 
-  .collection-dialog .import-choice {
-    grid-template-columns: 1fr;
-  }
-
-  .collection-dialog .import-choice button {
-    min-height: 60px;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 11px;
-  }
-
-  .import-choice-head {
-    gap: 0;
-  }
-
-  .import-choice-check {
-    display: none;
-  }
 }
 
 .tag-list li.selected {

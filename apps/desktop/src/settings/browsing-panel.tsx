@@ -4,6 +4,7 @@ import {
   BookOpenText,
   Columns3,
   Image as ImageIcon,
+  Import,
   Languages,
   LayoutGrid,
   List,
@@ -16,6 +17,7 @@ import {
   useDesktopPreferences,
   type DefaultGalleryMode,
   type TagDisplayLanguage,
+  type TagImportConflictAction,
 } from "../preferences";
 import SettingsHelp from "../settings-help";
 import {
@@ -45,7 +47,7 @@ export default function BrowsingPanel({
 
   const show = (id: string) => !visibleItems || visibleItems.has(id);
   const showGalleryCard = show("browsing.layout") || show("browsing.thumbnail");
-  const showTagCard = show("browsing.tagLanguage") || show("browsing.dictionary");
+  const showTagCard = show("browsing.tagLanguage") || show("browsing.tagImportConflict") || show("browsing.dictionary");
 
   const importDictionary = async () => {
     if (dictionaryBusy) return;
@@ -101,6 +103,12 @@ export default function BrowsingPanel({
     ["zh", t("中文优先")],
     ["bilingual", t("中英双语")],
     ["en", t("仅英文")],
+  ];
+
+  const conflictActions: ReadonlyArray<[TagImportConflictAction, string]> = [
+    ["manual", t("无（手动处理）")],
+    ["overwrite", t("覆盖")],
+    ["merge", t("合并")],
   ];
 
   return (
@@ -189,6 +197,29 @@ export default function BrowsingPanel({
                       className={preferences.tagDisplayLanguage === value ? "active" : ""}
                       aria-pressed={preferences.tagDisplayLanguage === value}
                       onClick={() => setDesktopPreferences({ tagDisplayLanguage: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              }
+            />
+          ) : null}
+
+          {show("browsing.tagImportConflict") ? (
+            <SettingsRow
+              icon={<Import size={18} />}
+              title={t("标签导入冲突默认动作")}
+              description={t("仅用于图库包。手动处理会先显示审核；覆盖以包内标签为准；合并保留本地独有标签，同名标签使用包内状态。")}
+              control={
+                <div className="segmented" role="group" aria-label={t("标签导入冲突默认动作")}>
+                  {conflictActions.map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={preferences.tagImportConflictAction === value ? "active" : ""}
+                      aria-pressed={preferences.tagImportConflictAction === value}
+                      onClick={() => setDesktopPreferences({ tagImportConflictAction: value })}
                     >
                       {label}
                     </button>

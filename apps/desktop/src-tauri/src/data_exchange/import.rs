@@ -751,6 +751,10 @@ pub(super) fn import_data_with_policy_mode(
                     } else {
                         tag_mode = TagApplyMode::Keep;
                     }
+                } else if matches!(source, ImportSource::MetadataOnly) {
+                    // A metadata-only record with a content identity must not
+                    // fall back to a foreign catalog ID when no original matches.
+                    item["imageId"] = Value::Null;
                 }
             }
         }

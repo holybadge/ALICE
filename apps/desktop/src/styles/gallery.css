@@ -1001,80 +1001,87 @@
   line-height: 1.5;
 }
 
-.import-failure-list {
-  pointer-events: auto;
-  width: min(520px, calc(100vw - 24px));
-  max-height: 240px;
-  overflow: auto;
+.notification-stack .import-failure-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 14px 12px;
   border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
-  color: var(--ui-text);
-  padding: 9px 11px;
-  box-shadow: 0 12px 28px var(--ui-shadow);
+  box-shadow: 0 14px 32px -6px var(--ui-shadow);
+  pointer-events: auto;
+}
+
+.import-failure-card > button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+}
+
+.import-failure-message,
+.import-failure-list summary {
+  padding-inline-end: 36px;
+  overflow-wrap: anywhere;
+}
+
+.import-failure-message strong,
+.import-failure-list summary strong {
+  color: var(--ui-warning-text);
+  font-size: 0.82rem;
 }
 
 .import-failure-list summary {
-  color: var(--ui-warning-text);
   cursor: pointer;
-  font-weight: 700;
 }
 
-.import-failure-list p {
-  display: grid;
-  gap: 3px;
-  padding-block: 8px;
-  margin: 0;
-  border-bottom: 1px solid var(--ui-border-subtle);
-  font-size: 0.75rem;
+.import-failure-preview {
+  display: block;
+  margin: 5px 0 0 15px;
 }
 
-.import-failure-list p span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.import-failure-list[open] .import-failure-preview {
+  display: none;
 }
 
-.import-failure-list small,
-.import-failure-hint {
-  color: var(--ui-text-muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.import-failure-hint {
-  margin-block: 8px;
-}
-
-.import-failure-list > button {
+.import-failure-details {
+  max-height: min(210px, 30vh);
+  overflow: auto;
   margin-top: 8px;
 }
 
-.exchange-progress {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-control);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  pointer-events: auto;
+.import-failure-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-border-subtle);
+  overflow-wrap: anywhere;
 }
 
-.exchange-progress .progress-copy {
+.import-failure-row strong {
+  font-size: 0.78rem;
+}
+
+.import-failure-message p,
+.import-failure-row p {
+  margin: 3px 0 0;
+  font-size: 0.76rem;
+}
+
+.import-failure-card small,
+.import-failure-hint {
+  color: var(--ui-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.task-stage-pill.exchange-scope {
+  display: block;
+  align-content: center;
   min-width: 0;
-}
-
-.exchange-progress .progress-copy span {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.exchange-progress .task-progress-bar {
-  width: 100%;
 }
 
 .gallery-workspace > .inspector-stack {
@@ -1113,7 +1120,7 @@
     inset 0 1px 0 color-mix(in srgb, var(--ui-text) 6%, transparent);
 }
 
-.desktop-app:has(.task-progress, .exchange-progress) .gallery-status {
+.desktop-app:has(.task-progress) .gallery-status {
   opacity: 0;
 }
 

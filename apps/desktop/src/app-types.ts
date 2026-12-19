@@ -145,6 +145,7 @@ export interface ImportResponse extends JsonObject {
     imageId?: string;
     displayName: string;
     code?: string;
+    message?: string;
   }>;
 }
 
@@ -155,6 +156,10 @@ export interface ImportFailure {
   stage?: DataExchangeFailure["stage"];
   message?: string;
 }
+
+export type ImportFailureReport =
+  | { message: string }
+  | { items: ImportFailure[]; failedCount: number; importedCount?: number };
 
 export interface TaggerpackImportReview {
   source: string;
@@ -246,7 +251,7 @@ export type GeneratorFilter = "" | "a1111" | "comfyui" | "novelai" | "other";
 export type AvailabilityFilter = "available" | "missing" | "permission_denied" | "corrupt";
 export type DuplicateStatusFilter = "candidate" | "confirmed" | "ignored";
 export type TagFilterKind = "required" | "any" | "excluded";
-export type ImportChoice = "none" | "files" | "directory";
+export type CollectionImportSource = "files" | "directories";
 export type ColorScheme = "light" | "dark";
 export type AccentPalette = NativePreviewAccentPalette;
 export type ThumbnailProfile = "economy" | "balanced" | "quality";

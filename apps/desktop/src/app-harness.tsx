@@ -79,6 +79,7 @@ interface HarnessControl {
   image: (imageId: string) => GalleryImage | undefined;
   openCollection: (collectionId: string) => Promise<void>;
   exchangeFailureCount: number;
+  dialogResults: (string | string[] | null)[];
   cancelNextDialog: boolean;
   lastClipboardText?: string;
   failNextClipboardWrite?: boolean;
@@ -146,6 +147,7 @@ window.__taggerHarness = {
   image: (imageId) => allImages.find((image) => image.imageId === imageId),
   openCollection: (collectionId) => emit("native-preview-open-collection", { collectionId }),
   exchangeFailureCount: 1,
+  dialogResults: [],
   cancelNextDialog: false,
 };
 window.__taggerAppHarnessThumbnailProfiles = [];
@@ -387,9 +389,12 @@ mockIPC(async (command, args) => {
       window.__taggerHarness.cancelNextDialog = false;
       return null;
     }
-    if (command === "plugin:dialog|open" && (args as { options?: { directory?: boolean } }).options?.directory) return scenarioCase === "filter-results-below-click" ? "/fixture/" + "long_path/".repeat(60) : "/fixture/new-directory";
+    if (command === "plugin:dialog|open" && window.__taggerHarness.dialogResults.length) {
+      return window.__taggerHarness.dialogResults.shift();
+    }
+    if (command === "plugin:dialog|open" && (args as { options?: { directory?: boolean } }).options?.directory) return scenarioCase === "filter-results-below-click" ? "/fixture/" + "long_path/".repeat(59) + "album" : "/fixture/new-directory";
     const filters = (args as { options?: { filters?: Array<{ extensions?: string[] }> } }).options?.filters ?? [];
-    if (command === "plugin:dialog|open" && filters.some((item) => item.extensions?.includes("csv"))) {
+    if (command === "plugin:dialog|open" && filters.some((item) => item.extensions?.includes("csv") && !item.extensions.includes("taggerpack"))) {
       return "/fixture/custom-tags.csv";
     }
     if (filters.some((item) => item.extensions?.includes("alicebackup"))) {
@@ -416,7 +421,7 @@ mockIPC(async (command, args) => {
   }
   if (command === "preview_catalog_import") {
     await recordRequest(command, args as Record<string, unknown>);
-    if (new URLSearchParams(location.search).get("case") !== "taggerpack-conflicts") {
+    if (!scenarioCase?.startsWith("taggerpack-conflicts")) {
       return { imageCount: 2, hashMatches: 0, conflicts: [] };
     }
     return {
@@ -439,6 +444,7 @@ mockIPC(async (command, args) => {
     const params = args as Record<string, unknown>;
     await recordRequest(command, params);
     if (command === "import_catalog_data") {
+      if (scenarioCase === "exchange-import-rejected") throw new Error("taggerpack manifest is not valid JSON");
       window.__taggerHarness.lastOverwriteHashes = Array.isArray(params.overwriteHashes)
         ? (params.overwriteHashes as unknown[]).map(String)
         : [];
@@ -456,9 +462,9 @@ mockIPC(async (command, args) => {
       failures: Array.from({ length: Math.min(100, failedCount) }, (_, index) => ({
         recordNumber: failedCount === 1 ? 2 : index + 1,
         displayName: failedCount === 1 ? "missing.jpg" : `missing-${String(index + 1).padStart(3, "0")}.jpg`,
-        code: "file_not_found",
+        code: failedCount === 1 ? "missing_local_original" : "file_not_found",
         stage: "source",
-        message: "Source file was not found",
+        message: failedCount === 1 ? "Local original not found" : "Source file was not found",
       })),
     };
   }
@@ -576,6 +582,18 @@ mockIPC(async (command, args) => {
       };
     }
     return { jobs: [] };
+  }
+  if (method === "collections.create") {
+    return { collection: { id: String(params.id), name: String(params.name), imageCount: 0 } };
+  }
+  if (method === "images.importFiles") {
+    const paths = params.paths as string[];
+    return {
+      imported: paths.length,
+      reused: 0,
+      failed: 0,
+      items: paths.map((path, index) => ({ displayName: path.split("/").at(-1), status: "imported", imageId: allImages[index].imageId })),
+    };
   }
   if (method === "directories.scan") return { job: { id: params.id, type: "directoryScan", status: "queued", completed: 0, total: 0, errorCode: null, errorMessage: null, payload: {}, updatedAt: Date.now() } };
   if (method === "images.query") {
