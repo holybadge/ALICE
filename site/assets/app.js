@@ -1,5 +1,5 @@
-// ALICE Documentation — Shared Client Logic (Vanilla ES Module)
-
+// ALICE Documentation — Shared Client Logic
+(function () {
 const LANG_KEY = 'alice-docs-lang';
 const THEME_KEY = 'alice-docs-theme';
 
@@ -417,30 +417,103 @@ function setupDemos() {
   const player = document.getElementById('demo-player');
   if (!player) return;
   const choices = [...document.querySelectorAll('.demo-list button')];
-  const url = new URL(location.href);
+  if (choices.length === 0) return;
 
-  function select(choice) {
+  const playVeil = document.getElementById('demo-play-btn');
+  const stepBadge = document.getElementById('demo-step-badge');
+  const captionEn = document.getElementById('demo-caption-en');
+  const captionZh = document.getElementById('demo-caption-zh');
+  const prevBtn = document.getElementById('demo-prev-btn');
+  const nextBtn = document.getElementById('demo-next-btn');
+
+  let activeIndex = 0;
+
+  function syncPlayVeil() {
+    if (!playVeil) return;
+    const isPlaying = !player.paused && !player.ended;
+    playVeil.classList.toggle('is-hidden', isPlaying);
+  }
+
+  function updateUrl(choiceId) {
+    if (window.location.protocol === 'file:') return;
+    try {
+      const link = new URL(location.href);
+      link.searchParams.set('demo', choiceId);
+      link.searchParams.set('lang', document.documentElement.dataset.lang || 'en');
+      link.hash = 'demos';
+      history.replaceState(null, '', link);
+    } catch (_) {
+      // Ignore history errors in restricted contexts
+    }
+  }
+
+  function select(choice, autoPlay = false) {
+    activeIndex = Math.max(0, choices.indexOf(choice));
     for (const button of choices) {
       button.setAttribute('aria-pressed', String(button === choice));
     }
     player.setAttribute('aria-labelledby', choice.id);
     player.poster = `./assets/demos/${choice.id}.jpg`;
     player.src = `./assets/demos/${choice.id}.mp4`;
+
+    if (stepBadge) {
+      stepBadge.textContent = choice.getAttribute('data-step') || `0${activeIndex + 1} / 0${choices.length}`;
+    }
+    if (captionEn) {
+      captionEn.textContent = choice.getAttribute('data-caption-en') || '';
+    }
+    if (captionZh) {
+      captionZh.textContent = choice.getAttribute('data-caption-zh') || '';
+    }
+
+    if (autoPlay) {
+      player.play().catch(() => {});
+    } else {
+      syncPlayVeil();
+    }
   }
 
-  select(choices.find(button => button.id === url.searchParams.get('demo')) ?? choices[0]);
+  const url = new URL(location.href);
+  const initial = choices.find((button) => button.id === url.searchParams.get('demo')) || choices[0];
+  select(initial, false);
+
   for (const button of choices) {
     button.addEventListener('click', () => {
-      if (button.getAttribute('aria-pressed') !== 'true') select(button);
-      // Native controls remain available if inline playback is blocked.
-      player.play().catch(() => {});
-      const link = new URL(location.href);
-      link.searchParams.set('demo', button.id);
-      link.searchParams.set('lang', document.documentElement.dataset.lang);
-      link.hash = 'demos';
-      history.replaceState(null, '', link);
+      if (button.getAttribute('aria-pressed') !== 'true') {
+        select(button, true);
+      } else {
+        player.play().catch(() => {});
+      }
+      updateUrl(button.id);
     });
   }
+
+  if (playVeil) {
+    playVeil.addEventListener('click', () => {
+      player.play().catch(() => {});
+    });
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      const target = choices[(activeIndex - 1 + choices.length) % choices.length];
+      select(target, true);
+      updateUrl(target.id);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      const target = choices[(activeIndex + 1) % choices.length];
+      select(target, true);
+      updateUrl(target.id);
+    });
+  }
+
+  player.addEventListener('play', syncPlayVeil);
+  player.addEventListener('playing', syncPlayVeil);
+  player.addEventListener('pause', syncPlayVeil);
+  player.addEventListener('ended', syncPlayVeil);
 }
 
 // Initialize on DOM ready
@@ -459,3 +532,4 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+})();

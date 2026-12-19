@@ -218,29 +218,132 @@
             <span class="lang-zh">功能演示</span>
           </h2>
           <p class="section-desc">
-            <span class="lang-en">Switch between five real workflows recorded directly from the desktop client.</span>
-            <span class="lang-zh">点击切换五段真实桌面录屏，直观查看语义搜图、标签筛选、批量打标与详情查阅体验。</span>
+            <span class="lang-en">Five short captures recorded directly from the desktop client — pick any workflow to preview.</span>
+            <span class="lang-zh">五段桌面端真实录屏，点击下方场景即可切换播放。</span>
           </p>
         </div>
 
-        <div class="demo-stage">
-          <video id="demo-player" controls playsinline preload="none" poster="./assets/demos/tag-search.jpg" src="./assets/demos/tag-search.mp4" aria-labelledby="tag-search"></video>
+        <div class="demo-theatre">
           <div class="demo-list" role="group" aria-labelledby="demo-title">
-            <button type="button" id="tag-search" aria-pressed="true">
-              <span class="lang-en">Search by tag</span><span class="lang-zh">标签搜索</span><time datetime="PT9S">0:09</time>
+            <button
+              type="button"
+              id="tag-search"
+              aria-pressed="true"
+              data-step="01 / 05"
+              data-caption-en="Instant bilingual tag autocomplete with ALL / ANY / EXCLUDE rules to filter thousands of images cleanly."
+              data-caption-zh="中英别名即时联想，自由组合「全部 / 任一 / 排除」条件精准定位目标图片。">
+              <span class="demo-tab-meta">
+                <span class="demo-tab-num">01</span>
+                <time datetime="PT9S">0:09</time>
+              </span>
+              <span class="demo-tab-title">
+                <span class="lang-en">Search by tag</span>
+                <span class="lang-zh">标签搜索</span>
+              </span>
             </button>
-            <button type="button" id="semantic-search">
-              <span class="lang-en">Search by description</span><span class="lang-zh">语义查询</span><time datetime="PT8S">0:08</time>
+            <button
+              type="button"
+              id="semantic-search"
+              aria-pressed="false"
+              data-step="02 / 05"
+              data-caption-en="Describe a mood, scene, or subject in natural language and retrieve matches locally via SigLIP 2 / CLIP."
+              data-caption-zh="直接用自然语言描述画面氛围或元素，本地 SigLIP 2 / CLIP 毫秒级召回。">
+              <span class="demo-tab-meta">
+                <span class="demo-tab-num">02</span>
+                <time datetime="PT8S">0:08</time>
+              </span>
+              <span class="demo-tab-title">
+                <span class="lang-en">Search by description</span>
+                <span class="lang-zh">语义查询</span>
+              </span>
             </button>
-            <button type="button" id="similar-images">
-              <span class="lang-en">Find similar images</span><span class="lang-zh">相似图片（语义）</span><time datetime="PT7S">0:07</time>
+            <button
+              type="button"
+              id="similar-images"
+              aria-pressed="false"
+              data-step="03 / 05"
+              data-caption-en="Find visually similar compositions from any library image or external reference with a live similarity slider."
+              data-caption-zh="以任意图库作品或外部参考图发起相似检索，实时调节相似度阈值。">
+              <span class="demo-tab-meta">
+                <span class="demo-tab-num">03</span>
+                <time datetime="PT7S">0:07</time>
+              </span>
+              <span class="demo-tab-title">
+                <span class="lang-en">Find similar images</span>
+                <span class="lang-zh">相似图片</span>
+              </span>
             </button>
-            <button type="button" id="auto-tagging">
-              <span class="lang-en">Auto-tag with AI</span><span class="lang-zh">AI 自动打标</span><time datetime="PT42S">0:42</time>
+            <button
+              type="button"
+              id="auto-tagging"
+              aria-pressed="false"
+              data-step="04 / 05"
+              data-caption-en="Batch auto-tagging runs in an isolated ONNX Runtime worker with pause/cancel controls and automatic VRAM release."
+              data-caption-zh="后台独立子进程加速批量打标，支持随时暂停与取消，空闲后自动释放全部显存。">
+              <span class="demo-tab-meta">
+                <span class="demo-tab-num">04</span>
+                <time datetime="PT42S">0:42</time>
+              </span>
+              <span class="demo-tab-title">
+                <span class="lang-en">Auto-tag with AI</span>
+                <span class="lang-zh">AI 自动打标</span>
+              </span>
             </button>
-            <button type="button" id="sidebar">
-              <span class="lang-en">Inspect image details</span><span class="lang-zh">图片详情侧栏</span><time datetime="PT8S">0:08</time>
+            <button
+              type="button"
+              id="sidebar"
+              aria-pressed="false"
+              data-step="05 / 05"
+              data-caption-en="Inspect categorized character, general, and rating tags alongside dimensions, file size, format, and one-click copy."
+              data-caption-zh="右侧一站式查阅角色、常规与分级标签、分辨率、体积与评分，支持一键复制。">
+              <span class="demo-tab-meta">
+                <span class="demo-tab-num">05</span>
+                <time datetime="PT8S">0:08</time>
+              </span>
+              <span class="demo-tab-title">
+                <span class="lang-en">Inspect image details</span>
+                <span class="lang-zh">图片详情侧栏</span>
+              </span>
             </button>
+          </div>
+
+          <div class="demo-viewport">
+            <div class="demo-screen-frame">
+              <video id="demo-player" controls playsinline preload="none" poster="./assets/demos/tag-search.jpg" src="./assets/demos/tag-search.mp4" aria-labelledby="tag-search"></video>
+              <button
+                type="button"
+                class="demo-play-veil"
+                id="demo-play-btn"
+                data-en-aria="Play demo video"
+                data-zh-aria="播放当前演示视频"
+                aria-label="Play demo video">
+                <span class="demo-play-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M7 4.8 19.6 12 7 19.2Z"/></svg>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="demo-footer">
+            <div class="demo-caption-wrap">
+              <span class="demo-step-badge" id="demo-step-badge">01 / 05</span>
+              <p class="demo-caption-text">
+                <span class="lang-en" id="demo-caption-en">Instant bilingual tag autocomplete with ALL / ANY / EXCLUDE rules to filter thousands of images cleanly.</span>
+                <span class="lang-zh" id="demo-caption-zh">中英别名即时联想，自由组合「全部 / 任一 / 排除」条件精准定位目标图片。</span>
+              </p>
+            </div>
+            <div class="demo-stepper" role="group" data-en-aria="Switch demo" data-zh-aria="切换演示场景" aria-label="Switch demo">
+              <button type="button" class="demo-step-btn" id="demo-prev-btn">
+                <span aria-hidden="true">&larr;</span>
+                <span class="lang-en">Prev</span>
+                <span class="lang-zh">上一段</span>
+              </button>
+              <button type="button" class="demo-step-btn" id="demo-next-btn">
+                <span class="lang-en">Next</span>
+                <span class="lang-zh">下一段</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -645,6 +748,6 @@
     </div>
   </footer>
 
-  <script type="module" src="./assets/app.js"></script>
+  <script defer src="./assets/app.js"></script>
 </body>
 </html>
