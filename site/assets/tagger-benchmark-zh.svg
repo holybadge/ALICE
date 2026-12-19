@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="368" viewBox="0 0 860 368" role="img" aria-labelledby="title desc">
+  <title id="title">ALICE 自动打标速度参考</title>
+  <desc id="desc">使用默认模型 WD EVA02 v3 处理 1,000 张图片时，旗舰独显、主流独显、轻薄本核显/NPU 与仅用 CPU 的耗时与速度参考。</desc>
+  <defs>
+    <pattern id="paper-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#2c2c2c" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+    <pattern id="hatch-amber" width="7" height="7" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#f39c12" fill-opacity="0.18"/>
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#f39c12" stroke-width="3"/>
+    </pattern>
+    <style>
+      .sans { font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .title { font-size: 20px; font-weight: 700; fill: #2c2c2c; }
+      .sub { font-size: 12px; fill: #68635c; }
+      .legend { font-size: 11px; fill: #4a4742; }
+      .colhead { font-size: 11px; font-weight: 700; fill: #68635c; }
+      .axis { font-size: 10.5px; fill: #68635c; }
+      .tier { font-size: 14px; font-weight: 700; fill: #2c2c2c; }
+      .dev { font-size: 11px; fill: #68635c; }
+      .time { font-size: 13.5px; font-weight: 700; fill: #2c2c2c; }
+      .speed { font-size: 10.5px; fill: #68635c; }
+      .tip-title { font-size: 12px; font-weight: 700; fill: #2c2c2c; }
+      .tip-body { font-size: 11px; fill: #4a4742; }
+      .foot { font-size: 10.5px; fill: #68635c; }
+    </style>
+  </defs>
+
+  <!-- Sketchbook Paper Background -->
+  <rect width="860" height="368" fill="#f5f0e8"/>
+  <rect width="860" height="368" fill="url(#paper-grid)"/>
+
+  <!-- Hard Offset Card Shadow & Frame -->
+  <rect x="20" y="20" width="826" height="334" rx="2" fill="#2c2c2c" fill-opacity="0.15"/>
+  <rect x="14" y="14" width="826" height="334" rx="2" fill="#f5f0e8" stroke="#2c2c2c" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="34" y="43" class="sans title">ALICE：给 1,000 张图片自动打标要多久？</text>
+  <text x="34" y="62" class="sans sub">默认模型（WD EVA02 v3），真实图库批量处理</text>
+
+  <!-- Simple 2-item Legend -->
+  <g transform="translate(668, 32)">
+    <rect x="0" y="0" width="14" height="9" rx="1.5" fill="#3498db" stroke="#2c2c2c" stroke-width="1.4"/>
+    <text x="20" y="8.5" class="sans legend">实测范围</text>
+    <rect x="82" y="0" width="14" height="9" rx="1.5" fill="url(#hatch-amber)" stroke="#2c2c2c" stroke-width="1.4"/>
+    <text x="102" y="8.5" class="sans legend">估算范围</text>
+  </g>
+  <line x1="34" y1="74" x2="820" y2="74" stroke="#2c2c2c" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <!-- Column Headers & 0..25 Axis (Track x=238..663, width=425, 1 img/s = 17px) -->
+  <text x="34" y="93" class="sans colhead">常见配置</text>
+  <text x="238" y="93" class="mono axis" text-anchor="start">0</text>
+  <text x="323" y="93" class="mono axis" text-anchor="middle">5</text>
+  <text x="408" y="93" class="mono axis" text-anchor="middle">10</text>
+  <text x="493" y="93" class="mono axis" text-anchor="middle">15</text>
+  <text x="578" y="93" class="mono axis" text-anchor="middle">20</text>
+  <text x="663" y="93" class="mono axis" text-anchor="end">25 张/秒</text>
+  <text x="820" y="93" class="sans colhead" text-anchor="end">千图耗时参考</text>
+  <line x1="34" y1="101" x2="820" y2="101" stroke="#2c2c2c" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+  <!-- Shared Vertical Gridlines -->
+  <g>
+    <line x1="323" y1="102" x2="323" y2="250" stroke="#2c2c2c" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="408" y1="102" x2="408" y2="250" stroke="#2c2c2c" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="493" y1="102" x2="493" y2="250" stroke="#2c2c2c" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="578" y1="102" x2="578" y2="250" stroke="#2c2c2c" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="3 3"/>
+  </g>
+
+  <!-- Row 1: Flagship GPU (11..25 => x=425..663) -->
+  <g>
+    <text x="34" y="121" class="sans tier">旗舰独显</text>
+    <text x="34" y="136" class="sans dev">RTX 5090 / 4090 / RX 9070 XT</text>
+    <rect x="238" y="114" width="425" height="18" rx="2" fill="#2c2c2c" fill-opacity="0.04" stroke="#2c2c2c" stroke-opacity="0.28" stroke-width="1.2"/>
+    <rect x="238" y="116" width="187" height="14" rx="1" fill="#e74c3c" fill-opacity="0.26"/>
+    <rect x="425" y="116" width="238" height="14" rx="1" fill="#e74c3c" stroke="#2c2c2c" stroke-width="1.4"/>
+    <text x="820" y="121" class="sans time" text-anchor="end">约 40 秒 – 1.5 分钟</text>
+    <text x="820" y="136" class="mono speed" text-anchor="end">11–25 张/秒</text>
+    <line x1="34" y1="143" x2="820" y2="143" stroke="#2c2c2c" stroke-opacity="0.09" stroke-width="1"/>
+  </g>
+
+  <!-- Row 2: Mainstream GPU (4..13 => x=306..459) -->
+  <g>
+    <text x="34" y="159" class="sans tier">主流独显</text>
+    <text x="34" y="174" class="sans dev">RTX 5060 / 4060 / 3060 / RX 7600</text>
+    <rect x="238" y="152" width="425" height="18" rx="2" fill="#2c2c2c" fill-opacity="0.04" stroke="#2c2c2c" stroke-opacity="0.28" stroke-width="1.2"/>
+    <rect x="238" y="154" width="68" height="14" rx="1" fill="#3498db" fill-opacity="0.26"/>
+    <rect x="306" y="154" width="153" height="14" rx="1" fill="#3498db" stroke="#2c2c2c" stroke-width="1.4"/>
+    <text x="820" y="159" class="sans time" text-anchor="end">约 1.5 – 4 分钟</text>
+    <text x="820" y="174" class="mono speed" text-anchor="end">4–13 张/秒</text>
+    <line x1="34" y1="181" x2="820" y2="181" stroke="#2c2c2c" stroke-opacity="0.09" stroke-width="1"/>
+  </g>
+
+  <!-- Row 3: iGPU / NPU (1..3.5 => x=255..297.5) -->
+  <g>
+    <text x="34" y="197" class="sans tier">轻薄本核显 / NPU</text>
+    <text x="34" y="212" class="sans dev">锐龙 780M / 890M、酷睿核显</text>
+    <rect x="238" y="190" width="425" height="18" rx="2" fill="#2c2c2c" fill-opacity="0.04" stroke="#2c2c2c" stroke-opacity="0.28" stroke-width="1.2"/>
+    <rect x="238" y="192" width="17" height="14" rx="1" fill="#f39c12" fill-opacity="0.26"/>
+    <rect x="255" y="192" width="42.5" height="14" rx="1" fill="url(#hatch-amber)" stroke="#2c2c2c" stroke-width="1.4"/>
+    <text x="820" y="197" class="sans time" text-anchor="end">约 5 – 15 分钟</text>
+    <text x="820" y="212" class="mono speed" text-anchor="end">1–3.5 张/秒</text>
+    <line x1="34" y1="219" x2="820" y2="219" stroke="#2c2c2c" stroke-opacity="0.09" stroke-width="1"/>
+  </g>
+
+  <!-- Row 4: CPU Only (0.3..0.8 => x=243.1..251.6, min width 9) -->
+  <g>
+    <text x="34" y="235" class="sans tier">仅用 CPU</text>
+    <text x="34" y="250" class="sans dev">无独显电脑 / Linux 官方版默认</text>
+    <rect x="238" y="228" width="425" height="18" rx="2" fill="#2c2c2c" fill-opacity="0.04" stroke="#2c2c2c" stroke-opacity="0.28" stroke-width="1.2"/>
+    <rect x="238" y="230" width="5.1" height="14" rx="1" fill="#27ae60" fill-opacity="0.26"/>
+    <rect x="243.1" y="230" width="9.5" height="14" rx="1" fill="#27ae60" stroke="#2c2c2c" stroke-width="1.4"/>
+    <text x="820" y="235" class="sans time" text-anchor="end">约 20 – 55 分钟</text>
+    <text x="820" y="250" class="mono speed" text-anchor="end">0.3–0.8 张/秒</text>
+  </g>
+
+  <line x1="34" y1="260" x2="820" y2="260" stroke="#2c2c2c" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <!-- Two Plain-Language Actionable Tips -->
+  <g>
+    <rect x="34" y="270" width="386" height="48" rx="2" fill="#2c2c2c" fill-opacity="0.04" stroke="#2c2c2c" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <text x="46" y="288" class="sans tip-title">Windows 显卡提速</text>
+    <text x="46" y="306" class="sans tip-body">开箱自带显卡加速；在设置安装厂商加速组件，通常可再快 30%–50%。</text>
+
+    <rect x="434" y="270" width="386" height="48" rx="2" fill="#2c2c2c" fill-opacity="0.04" stroke="#2c2c2c" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <text x="446" y="288" class="sans tip-title">无独显推荐轻量模型</text>
+    <text x="446" y="306" class="sans tip-body">换用 WD ConvNeXt v3 可提速约 4 倍，千图可缩至约 6–8 分钟。</text>
+  </g>
+
+  <!-- Simple Footnote -->
+  <text x="34" y="336" class="sans foot">按常规图库（单图约 2 MB）估算，不含首次加载预热；区间覆盖开箱默认至开启厂商加速后的表现，实际耗时随分辨率与硬盘速度略有浮动。</text>
+</svg>

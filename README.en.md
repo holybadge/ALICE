@@ -7,9 +7,9 @@
     <a href="README.md">简体中文</a> | <strong>English</strong>
   </p>
   <p>
-    <a href="https://holybadge.github.io/ALICE/">User Guide</a> ·
-    <a href="docs/README.md">Developer Docs</a> ·
-    <a href="docs/architecture.md">Architecture</a> ·
+    <a href="https://holybadge.github.io/ALICE/">User Guide</a> |
+    <a href="docs/README.md">Developer Docs</a> |
+    <a href="docs/architecture.md">Architecture</a> |
     <a href="CONTRIBUTING.md">Contributing</a>
   </p>
 </div>
@@ -24,7 +24,7 @@ Remember the image, not the filename. ALICE (`0.2.1`) is a tag-driven, open-sour
 
 [![Watch ALICE search a local gallery by description](site/assets/demos/preview.jpg)](https://holybadge.github.io/ALICE/?lang=en&demo=semantic-search#demos)
 
-[Search by description · 0:08](https://holybadge.github.io/ALICE/?lang=en&demo=semantic-search#demos) | [Find similar images · 0:07](https://holybadge.github.io/ALICE/?lang=en&demo=similar-images#demos) | [Search by tag · 0:09](https://holybadge.github.io/ALICE/?lang=en&demo=tag-search#demos) | [Auto-tag with AI · 0:42](https://holybadge.github.io/ALICE/?lang=en&demo=auto-tagging#demos) | [Image details · 0:08](https://holybadge.github.io/ALICE/?lang=en&demo=sidebar#demos)
+[Search by description (0:08)](https://holybadge.github.io/ALICE/?lang=en&demo=semantic-search#demos) | [Find similar images (0:07)](https://holybadge.github.io/ALICE/?lang=en&demo=similar-images#demos) | [Search by tag (0:09)](https://holybadge.github.io/ALICE/?lang=en&demo=tag-search#demos) | [Auto-tag with AI (0:42)](https://holybadge.github.io/ALICE/?lang=en&demo=auto-tagging#demos) | [Image details (0:08)](https://holybadge.github.io/ALICE/?lang=en&demo=sidebar#demos)
 
 ## Key Features
 
@@ -50,6 +50,12 @@ Full bilingual guides (quick start, installation, model setup, hardware accelera
 | **Linux** (x86_64) | Official Flatpak from [GitHub Releases](https://github.com/holybadge/ALICE/releases) | Built-in CPU inference; local CUDA import for source or native builds only | [Installation, folder access, and migration](docs/build-linux.md#5-official-linux-release-flatpak) |
 
 > **Windows runtime privacy note**: ALICE collects no telemetry of its own. The Windows build uses Microsoft Edge WebView2 (with Microsoft Defender SmartScreen enabled by default) and Windows ML (which may send usage diagnostics to Microsoft); see [`NOTICE`](NOTICE) for details and Microsoft privacy links.
+
+### Auto-Tagging Speed Guide
+
+![ALICE Auto-Tagging Speed Guide](site/assets/tagger-benchmark-en.png)
+
+See [Hardware Acceleration in the User Guide](https://holybadge.github.io/ALICE/docs.html?lang=en#hardware-benchmark) for setup and model recommendations.
 
 ## Architecture & Developer Documentation
 

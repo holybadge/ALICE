@@ -530,8 +530,8 @@ flatpak run io.github.tagger.desktop</code></pre>
         </p>
         <ul>
           <li>
-            <span class="lang-en"><strong>Sources:</strong> <a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">Hugging Face · SmilingWolf/wd-eva02-large-tagger-v3</a> (Apache-2.0) or <a href="https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">ModelScope · fireicewolf/wd-eva02-large-tagger-v3</a>.</span>
-            <span class="lang-zh"><strong>获取来源：</strong><a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">Hugging Face · SmilingWolf/wd-eva02-large-tagger-v3</a>（Apache-2.0），或镜像来源 <a href="https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">ModelScope · fireicewolf/wd-eva02-large-tagger-v3</a>。</span>
+            <span class="lang-en"><strong>Sources:</strong> <a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">Hugging Face (SmilingWolf/wd-eva02-large-tagger-v3)</a> (Apache-2.0) or <a href="https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">ModelScope (fireicewolf/wd-eva02-large-tagger-v3)</a>.</span>
+            <span class="lang-zh"><strong>获取来源：</strong><a href="https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">Hugging Face（SmilingWolf/wd-eva02-large-tagger-v3）</a>（Apache-2.0），或镜像来源 <a href="https://modelscope.cn/models/fireicewolf/wd-eva02-large-tagger-v3" target="_blank" rel="noopener noreferrer">ModelScope（fireicewolf/wd-eva02-large-tagger-v3）</a>。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Required Files (~1.26 GB):</strong> Place <code>model.onnx</code> and <code>selected_tags.csv</code> from the same revision directly in one regular folder.</span>
@@ -581,7 +581,7 @@ flatpak run io.github.tagger.desktop</code></pre>
                 <td><span class="lang-en">ZH / EN / JA / Multi</span><span class="lang-zh">中 / 英 / 日 / 多语言</span></td>
                 <td>
                   <code>onnx/vision_model.onnx</code>, <code>onnx/text_model.onnx</code>, <code>tokenizer.json</code><br>
-                  <a href="https://huggingface.co/onnx-community/siglip2-base-patch16-256-ONNX" target="_blank" rel="noopener noreferrer">Hugging Face</a> ·
+                  <a href="https://huggingface.co/onnx-community/siglip2-base-patch16-256-ONNX" target="_blank" rel="noopener noreferrer">Hugging Face</a> /
                   <a href="https://modelscope.cn/models/onnx-community/siglip2-base-patch16-256-ONNX" target="_blank" rel="noopener noreferrer">ModelScope</a>
                 </td>
                 <td>~1.54 GB</td>
@@ -592,7 +592,7 @@ flatpak run io.github.tagger.desktop</code></pre>
                 <td><span class="lang-en">ZH / EN / JA / Multi</span><span class="lang-zh">中 / 英 / 日 / 多语言</span></td>
                 <td>
                   <code>onnx/vision_model.onnx</code>, <code>onnx/text_model_int8.onnx</code> (or <code>text_model.onnx</code> + <code>text_model.onnx_data</code>), <code>tokenizer.json</code><br>
-                  <a href="https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX" target="_blank" rel="noopener noreferrer">Hugging Face</a> ·
+                  <a href="https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX" target="_blank" rel="noopener noreferrer">Hugging Face</a> /
                   <a href="https://modelscope.cn/models/onnx-community/siglip2-so400m-patch14-384-ONNX" target="_blank" rel="noopener noreferrer">ModelScope</a>
                 </td>
                 <td>~2.3 GB (INT8)<br>~4.6 GB (FP32)</td>
@@ -613,7 +613,7 @@ flatpak run io.github.tagger.desktop</code></pre>
                 <td><span class="lang-en">English-focused</span><span class="lang-zh">英文为主</span></td>
                 <td>
                   <code>onnx/vision_model.onnx</code>, <code>onnx/text_model.onnx</code>, <code>tokenizer.json</code><br>
-                  <a href="https://huggingface.co/Xenova/clip-vit-base-patch32" target="_blank" rel="noopener noreferrer">Hugging Face</a> ·
+                  <a href="https://huggingface.co/Xenova/clip-vit-base-patch32" target="_blank" rel="noopener noreferrer">Hugging Face</a> /
                   <a href="https://modelscope.cn/models/Xenova/clip-vit-base-patch32" target="_blank" rel="noopener noreferrer">ModelScope</a>
                 </td>
                 <td>~600 MB</td>
@@ -919,6 +919,195 @@ libonnxruntime_providers_cuda.so</code></pre>
             <span class="lang-zh">校验通过后，组件将保存在 <code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/inference-runtimes</code>，本地后端自动热重启并立即启用 CUDA；需要时可随时一键切回「内置 CPU」，无需重装软件。</span>
           </li>
         </ol>
+
+        <h3 id="hardware-benchmark">
+          <span class="lang-en">Auto-Tagging Speed Guide</span>
+          <span class="lang-zh">自动打标速度参考</span>
+        </h3>
+        <div class="bench-panel" role="region"
+          data-en-aria="Estimated time to auto-tag 1,000 images across common hardware"
+          data-zh-aria="常见电脑配置自动打标 1,000 张图片的耗时参考"
+          aria-label="Estimated time to auto-tag 1,000 images across common hardware">
+          <div class="bench-head">
+            <div>
+              <p class="bench-head-title">
+                <span class="lang-en">How fast is auto-tagging?</span>
+                <span class="lang-zh">给 1,000 张图片打标大约要多久？</span>
+              </p>
+              <p class="bench-head-sub">
+                <span class="lang-en">Default model (WD EVA02 v3) — real-world gallery batch</span>
+                <span class="lang-zh">默认模型（WD EVA02 v3），真实图库批量处理</span>
+              </p>
+            </div>
+            <div class="bench-legend" aria-hidden="true">
+              <span class="bench-legend-item">
+                <span class="bench-swatch bench-swatch--measured"></span>
+                <span class="lang-en">Measured range</span>
+                <span class="lang-zh">实测范围</span>
+              </span>
+              <span class="bench-legend-item">
+                <span class="bench-swatch bench-swatch--estimated"></span>
+                <span class="lang-en">Estimated</span>
+                <span class="lang-zh">估算范围</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="bench-grid">
+            <div class="bench-axis-row" aria-hidden="true">
+              <span class="bench-axis-col-label">
+                <span class="lang-en">Hardware</span>
+                <span class="lang-zh">常见配置</span>
+              </span>
+              <div class="bench-axis">
+                <span>0</span>
+                <span style="left: 20%;">5</span>
+                <span style="left: 40%;">10</span>
+                <span style="left: 60%;">15</span>
+                <span style="left: 80%;">20</span>
+                <span>25 <span class="lang-en">img/s</span><span class="lang-zh">张/秒</span></span>
+              </div>
+              <span class="bench-axis-col-label bench-axis-col-label--right">
+                <span class="lang-en">Time per 1,000 images</span>
+                <span class="lang-zh">千图耗时参考</span>
+              </span>
+            </div>
+
+            <!-- Tier 1 -->
+            <div class="bench-row bench-row--flagship">
+              <div class="bench-row-label">
+                <div class="bench-tier-name">
+                  <span class="lang-en">High-End GPU</span>
+                  <span class="lang-zh">旗舰独显</span>
+                </div>
+                <div class="bench-tier-devices">RTX 5090 / 4090 / RX 9070 XT</div>
+              </div>
+              <div class="bench-track" role="img"
+                data-en-aria="High-end GPU: about 40 seconds to 1.5 minutes per 1,000 images (11 to 25 images per second)"
+                data-zh-aria="旗舰独显：千图约 40 秒至 1.5 分钟（11 至 25 张每秒）"
+                aria-label="High-end GPU: about 40 seconds to 1.5 minutes per 1,000 images">
+                <div class="bench-bar-base" style="width: 44%;"></div>
+                <div class="bench-bar-range" style="left: 44%; width: 56%;"></div>
+              </div>
+              <div class="bench-row-metrics">
+                <div class="bench-metric-main">
+                  <span class="lang-en">~40s – 1.5 min</span>
+                  <span class="lang-zh">约 40 秒 – 1.5 分钟</span>
+                </div>
+                <div class="bench-metric-sub">11–25 <span class="lang-en">img/s</span><span class="lang-zh">张/秒</span></div>
+              </div>
+            </div>
+
+            <!-- Tier 2 -->
+            <div class="bench-row bench-row--mainstream">
+              <div class="bench-row-label">
+                <div class="bench-tier-name">
+                  <span class="lang-en">Mainstream GPU</span>
+                  <span class="lang-zh">主流独显</span>
+                </div>
+                <div class="bench-tier-devices">RTX 5060 / 4060 / 3060 / RX 7600</div>
+              </div>
+              <div class="bench-track" role="img"
+                data-en-aria="Mainstream GPU: about 1.5 to 4 minutes per 1,000 images (4 to 13 images per second)"
+                data-zh-aria="主流独显：千图约 1.5 至 4 分钟（4 至 13 张每秒）"
+                aria-label="Mainstream GPU: about 1.5 to 4 minutes per 1,000 images">
+                <div class="bench-bar-base" style="width: 16%;"></div>
+                <div class="bench-bar-range" style="left: 16%; width: 36%;"></div>
+              </div>
+              <div class="bench-row-metrics">
+                <div class="bench-metric-main">
+                  <span class="lang-en">~1.5 – 4 min</span>
+                  <span class="lang-zh">约 1.5 – 4 分钟</span>
+                </div>
+                <div class="bench-metric-sub">4–13 <span class="lang-en">img/s</span><span class="lang-zh">张/秒</span></div>
+              </div>
+            </div>
+
+            <!-- Tier 3 -->
+            <div class="bench-row bench-row--igpu">
+              <div class="bench-row-label">
+                <div class="bench-tier-name">
+                  <span class="lang-en">Integrated GPU / NPU</span>
+                  <span class="lang-zh">轻薄本核显 / NPU</span>
+                </div>
+                <div class="bench-tier-devices">
+                  <span class="lang-en">Radeon 780M/890M, Intel Arc iGPU</span>
+                  <span class="lang-zh">锐龙 780M / 890M、酷睿核显</span>
+                </div>
+              </div>
+              <div class="bench-track" role="img"
+                data-en-aria="Integrated GPU or NPU: estimated 5 to 15 minutes per 1,000 images (1 to 3.5 images per second)"
+                data-zh-aria="轻薄本核显或 NPU：估算千图约 5 至 15 分钟（1 至 3.5 张每秒）"
+                aria-label="Integrated GPU or NPU: estimated 5 to 15 minutes per 1,000 images">
+                <div class="bench-bar-base" style="width: 4%;"></div>
+                <div class="bench-bar-range" style="left: 4%; width: 10%;"></div>
+              </div>
+              <div class="bench-row-metrics">
+                <div class="bench-metric-main">
+                  <span class="lang-en">~5 – 15 min</span>
+                  <span class="lang-zh">约 5 – 15 分钟</span>
+                </div>
+                <div class="bench-metric-sub">1–3.5 <span class="lang-en">img/s</span><span class="lang-zh">张/秒</span></div>
+              </div>
+            </div>
+
+            <!-- Tier 4 -->
+            <div class="bench-row bench-row--cpu">
+              <div class="bench-row-label">
+                <div class="bench-tier-name">
+                  <span class="lang-en">CPU Only</span>
+                  <span class="lang-zh">仅用 CPU</span>
+                </div>
+                <div class="bench-tier-devices">
+                  <span class="lang-en">No GPU / Default on Linux Flatpak</span>
+                  <span class="lang-zh">无独显电脑 / Linux 官方版默认</span>
+                </div>
+              </div>
+              <div class="bench-track" role="img"
+                data-en-aria="CPU only: about 20 to 55 minutes per 1,000 images (0.3 to 0.8 images per second)"
+                data-zh-aria="仅用 CPU：千图约 20 至 55 分钟（0.3 至 0.8 张每秒）"
+                aria-label="CPU only: about 20 to 55 minutes per 1,000 images">
+                <div class="bench-bar-base" style="width: 1.2%;"></div>
+                <div class="bench-bar-range" style="left: 1.2%; width: 2.0%;"></div>
+              </div>
+              <div class="bench-row-metrics">
+                <div class="bench-metric-main">
+                  <span class="lang-en">~20 – 55 min</span>
+                  <span class="lang-zh">约 20 – 55 分钟</span>
+                </div>
+                <div class="bench-metric-sub">0.3–0.8 <span class="lang-en">img/s</span><span class="lang-zh">张/秒</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bench-tips">
+            <div class="bench-tip-card">
+              <p class="bench-tip-title">
+                <span class="lang-en">Windows GPU boost</span>
+                <span class="lang-zh">Windows 显卡提速</span>
+              </p>
+              <p class="bench-tip-body">
+                <span class="lang-en">GPU acceleration works out of the box. Installing optional vendor components in <strong>Settings &rarr; AI &amp; models</strong> typically speeds things up by another <strong>30–50%</strong>.</span>
+                <span class="lang-zh">安装即自带显卡加速；在 <strong>设置 &rarr; AI 加速与模型</strong> 中安装厂商加速组件，通常可再快 <strong>30%–50%</strong>。</span>
+              </p>
+            </div>
+            <div class="bench-tip-card">
+              <p class="bench-tip-title">
+                <span class="lang-en">Faster on CPU / Linux Flatpak</span>
+                <span class="lang-zh">无独显推荐轻量模型</span>
+              </p>
+              <p class="bench-tip-body">
+                <span class="lang-en">Switch to <strong>WD ConvNeXt v3</strong> for <strong>~4&times; faster</strong> CPU tagging — about <strong>6–8 min</strong> per 1,000 images on a typical desktop CPU.</span>
+                <span class="lang-zh">换用 <strong>WD ConvNeXt v3</strong> 速度可提升约 <strong>4 倍</strong>，主流桌面 CPU 处理 1,000 张图可缩至 <strong>约 6–8 分钟</strong>。</span>
+              </p>
+            </div>
+          </div>
+
+          <p class="bench-footnote">
+            <span class="lang-en">Based on typical galleries (~2 MB per image) excluding one-time model warmup. Ranges span out-of-the-box defaults to vendor-accelerated setups and vary with image resolution and disk speed.</span>
+            <span class="lang-zh">按常规图库（单图约 2 MB）估算，不含首次加载预热；区间覆盖开箱默认至开启厂商加速后的表现，实际耗时随分辨率与硬盘速度略有浮动。</span>
+          </p>
+        </div>
 
         <h3>
           <span class="lang-en">Verify Which Backend Actually Ran</span>

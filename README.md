@@ -7,9 +7,9 @@
     <strong>简体中文</strong> | <a href="README.en.md">English</a>
   </p>
   <p>
-    <a href="https://holybadge.github.io/ALICE/">使用指南</a> ·
-    <a href="docs/README.md">开发者文档</a> ·
-    <a href="docs/architecture.md">系统架构</a> ·
+    <a href="https://holybadge.github.io/ALICE/">使用指南</a> |
+    <a href="docs/README.md">开发者文档</a> |
+    <a href="docs/architecture.md">系统架构</a> |
     <a href="CONTRIBUTING.md">参与贡献</a>
   </p>
 </div>
@@ -24,7 +24,7 @@
 
 [![观看 ALICE 语义查询演示：用自然语言搜索本地图库](site/assets/demos/preview.jpg)](https://holybadge.github.io/ALICE/?lang=zh&demo=semantic-search#demos)
 
-[语义查询 · 0:08](https://holybadge.github.io/ALICE/?lang=zh&demo=semantic-search#demos) | [相似图片（语义）· 0:07](https://holybadge.github.io/ALICE/?lang=zh&demo=similar-images#demos) | [标签搜索 · 0:09](https://holybadge.github.io/ALICE/?lang=zh&demo=tag-search#demos) | [AI 自动打标 · 0:42](https://holybadge.github.io/ALICE/?lang=zh&demo=auto-tagging#demos) | [图片详情侧栏 · 0:08](https://holybadge.github.io/ALICE/?lang=zh&demo=sidebar#demos)
+[语义查询 (0:08)](https://holybadge.github.io/ALICE/?lang=zh&demo=semantic-search#demos) | [相似图片（语义，0:07）](https://holybadge.github.io/ALICE/?lang=zh&demo=similar-images#demos) | [标签搜索 (0:09)](https://holybadge.github.io/ALICE/?lang=zh&demo=tag-search#demos) | [AI 自动打标 (0:42)](https://holybadge.github.io/ALICE/?lang=zh&demo=auto-tagging#demos) | [图片详情侧栏 (0:08)](https://holybadge.github.io/ALICE/?lang=zh&demo=sidebar#demos)
 
 ## 核心能力
 
@@ -50,6 +50,12 @@
 | **Linux**（x86_64） | 从 [GitHub Releases](https://github.com/holybadge/ALICE/releases) 下载官方 Flatpak | 内置 CPU 推理；本机 CUDA 导入仅适用于源码或原生包 | [安装、目录授权与迁移](docs/build-linux.md#5-official-linux-release-flatpak) |
 
 > **Windows 运行库隐私说明**：ALICE 自身仅在本地运行。Windows 版依赖 Microsoft Edge WebView2（默认启用 Microsoft Defender SmartScreen）与 Windows ML（可能向 Microsoft 发送使用信息）；详情与隐私链接见 [`NOTICE`](NOTICE)。
+
+### 自动打标速度参考
+
+![ALICE 自动打标速度参考](site/assets/tagger-benchmark-zh.png)
+
+更多硬件加速说明与模型选择建议见 [在线使用指南（硬件推理加速）](https://holybadge.github.io/ALICE/docs.html?lang=zh#hardware-benchmark)。
 
 ## 架构与开发者文档
 
