@@ -7,7 +7,9 @@ import "./style.css";
 
 const scenarioCase = new URLSearchParams(location.search).get("case");
 const sidebarInteractionCase = scenarioCase === "sidebar-interactions";
-const collectionSize = scenarioCase === "gallery-10k" || scenarioCase === "gallery-benchmark" ? 5000 : 180;
+const collectionSize = scenarioCase === "gallery-10k" || scenarioCase === "gallery-benchmark"
+  ? 5000 : scenarioCase === "semantic-show-more" ? 280 : 180;
+let failFirstSemanticExpansion = scenarioCase === "semantic-show-more";
 const collectionIds = [
   "01900000-0000-7000-8000-000000000001",
   "01900000-0000-7000-8000-000000000002",
@@ -768,7 +770,12 @@ mockIPC(async (command, args) => {
     const candidates = pool.filter((image) => !excluded.has(image.imageId));
     const ordered = queryText.length > 0 ? [...candidates].reverse() : candidates;
     if (scenarioCase === "semantic-cold" && queryText) coldSemanticImage = ordered[0]?.imageId;
-    const hits = ordered.slice(0, 6).map((image, idx) => ({
+    const limit = scenarioCase === "semantic-show-more" ? Number(params.limit) : 6;
+    if (failFirstSemanticExpansion && limit > 80) {
+      failFirstSemanticExpansion = false;
+      throw new Error("test: semantic expansion failed");
+    }
+    const hits = ordered.slice(0, limit).map((image, idx) => ({
       score: Math.max(0.55, 0.96 - idx * 0.05 - neg.length * 0.02),
       image: { ...image },
     }));

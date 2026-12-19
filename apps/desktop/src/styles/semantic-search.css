@@ -604,6 +604,13 @@
   white-space: nowrap;
 }
 
+.semantic-result-expansion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
 .search-result-exit {
   white-space: nowrap;
 }

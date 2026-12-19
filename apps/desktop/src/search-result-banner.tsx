@@ -83,6 +83,11 @@ export default function SearchResultBanner({
     setMinimumScore,
     semanticSearching,
     semanticResult,
+    semanticResultAtLimit,
+    canShowMoreSemanticResults,
+    semanticShowingMore,
+    semanticShowMoreFailed,
+    showMoreSemanticResults,
     fingerprintReference,
     fingerprintLoading,
     fingerprintResult,
@@ -306,9 +311,28 @@ export default function SearchResultBanner({
                     />
                   </label>
                   {semanticResult ? (
-                    <span className="search-result-meta-text">
-                      {t("匹配 {0} 张，耗时 {1} ms", semanticResult.hits.length, semanticResult.elapsedMs.toFixed(0))}
-                    </span>
+                    <div className="semantic-result-expansion">
+                      <span className="search-result-meta-text" role="status">
+                        {t(
+                          semanticResultAtLimit
+                            ? "已显示 {0} 张（当前上限），耗时 {1} ms"
+                            : "已显示 {0} 张，耗时 {1} ms",
+                          semanticResult.hits.length,
+                          semanticResult.elapsedMs.toFixed(0),
+                        )}
+                      </span>
+                      {canShowMoreSemanticResults ? (
+                        <button type="button" className="secondary compact semantic-show-more"
+                          disabled={semanticShowingMore}
+                          onClick={showMoreSemanticResults}
+                        >
+                          {semanticShowingMore ? t("正在加载更多…") : t("显示更多")}
+                        </button>
+                      ) : null}
+                      {semanticShowMoreFailed ? (
+                        <span className="search-result-meta-text" role="status">{t("加载更多失败，请重试。")}</span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </>
               )}
@@ -339,7 +363,7 @@ export default function SearchResultBanner({
             className="icon-button secondary"
             title={t("刷新检索结果")}
             aria-label={t("刷新检索结果")}
-            disabled={resultView === "semantic" ? semanticSearching : fingerprintLoading}
+            disabled={resultView === "semantic" ? semanticSearching || semanticShowingMore : fingerprintLoading}
             onClick={refreshActiveResult}
           >
             <RefreshCw size={14} />

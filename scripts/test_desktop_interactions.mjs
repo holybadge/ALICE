@@ -1937,10 +1937,42 @@ try {
   await waitUntil(`!document.querySelector('.duplicate-review') && document.querySelector('.duplicate-standard-modal dd')?.textContent === '2 张'`,
     'detection did not retain the two checked images for confirmation');
 
+  // Expand the ranked semantic result set without clearing it while loading or on failure.
+  await loadApp("semantic-show-more");
+  await openSimilarity(0);
+  const shownSemanticResults = (count) =>
+    `document.querySelector('.semantic-result-expansion [role="status"]')?.textContent.includes('已显示 ${count} 张')`;
+  await waitUntil(`${shownSemanticResults(80)} &&
+    document.querySelector('.semantic-show-more')?.textContent === '显示更多'`, "initial semantic result limit or expansion button missing");
+  await evaluate("window.__taggerHarness.holdNext('embeddings.search')");
+  await click(".semantic-show-more");
+  await waitUntil(`${shownSemanticResults(80)} &&
+    document.querySelector('.semantic-show-more')?.disabled &&
+    document.querySelector('.gallery-result-badge') &&
+    window.__taggerHarness.pending.some(r => r.method === 'embeddings.search' && r.params.limit === 160)`,
+    "loading more did not keep the existing results while requesting a larger limit");
+  await evaluate("window.__taggerHarness.release(window.__taggerHarness.pending.find(r => r.method === 'embeddings.search').id)");
+  await waitUntil(`${shownSemanticResults(80)} &&
+    document.querySelector('.semantic-result-expansion')?.textContent.includes('加载更多失败，请重试。') &&
+    !document.querySelector('.semantic-show-more')?.disabled`, "failed expansion did not retain results and allow retry");
+  for (const limit of [160, 240, 320, 400, 480, 500]) {
+    await click(".semantic-show-more");
+    await waitUntil(shownSemanticResults(limit), `semantic search did not expand to ${limit}`);
+  }
+  assert(await evaluate(`!document.querySelector('.semantic-show-more') &&
+    document.querySelector('.semantic-result-expansion')?.textContent.includes('当前上限') &&
+    window.__taggerHarness.requests.filter(r => r.method === 'embeddings.search').every(r => r.params.limit <= 500)`),
+    "the semantic result limit exceeded the backend maximum or still offered expansion at that maximum");
+  await evaluate("document.querySelector('.image-card .gallery-card-seed-actions button[title*=反向排除]').click()");
+  await waitUntil(`${shownSemanticResults(80)} &&
+    window.__taggerHarness.requests.filter(r => r.method === 'embeddings.search').at(-1)?.params?.negativeImageIds?.length === 1`,
+    "changing semantic seeds did not reset the limit to 80");
+
   // Verify semantic search inside main gallery, algorithm switching, negative seed refinement, and integrated semantic clusters.
   await loadApp("semantic-cold");
   await openSimilarity(0);
   await waitUntil(`document.querySelectorAll('.gallery-viewport .image-card').length >= 4 && document.querySelector('.gallery-result-badge')?.textContent?.endsWith('%')`, 'semantic similarity hits did not render in main gallery');
+  assert(await evaluate("!document.querySelector('.semantic-show-more')"), "a short result set offered expansion");
   await clickText('.result-algorithm-switch button', '传统指纹');
   await waitUntil(`document.querySelectorAll('.gallery-viewport .image-card').length === 6 && document.querySelector('.gallery-viewport').textContent.includes('文件哈希相同')`, 'switching to fingerprint algorithm in banner failed');
   await clickText('.result-algorithm-switch button', '语义相似');

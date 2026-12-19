@@ -53,6 +53,9 @@ export interface FingerprintMatchesResponse extends JsonObject {
 
 export type ActiveResultView = "none" | "semantic" | "fingerprint";
 
+const SEMANTIC_RESULT_STEP = 80;
+const SEMANTIC_RESULT_MAX = 500;
+
 export interface ResultBadge {
   label: string;
   title?: string;
@@ -133,6 +136,9 @@ export function useUnifiedSearch({
   const [semanticSearching, setSemanticSearching] = useState(false);
   const [semanticResult, setSemanticResult] = useState<SemanticSearchResponse | null>(null);
   const [semanticError, setSemanticError] = useState<"seed_not_indexed" | "search_failed" | null>(null);
+  const [semanticLimit, setSemanticLimit] = useState(SEMANTIC_RESULT_STEP);
+  const [semanticShowingMore, setSemanticShowingMore] = useState(false);
+  const [semanticShowMoreFailed, setSemanticShowMoreFailed] = useState(false);
 
   // Fingerprint similar state
   const [fingerprintReference, setFingerprintReference] = useState<ImageSummary | null>(null);
@@ -218,18 +224,24 @@ export function useUnifiedSearch({
     submittedSemanticQuery.trim().length > 0 ||
     referenceImagePath !== null;
 
-  const runSemanticSearch = useCallback(async () => {
+  const runSemanticSearch = useCallback(async (expandedLimit?: number) => {
+    const expanding = expandedLimit !== undefined;
+    const limit = expandedLimit ?? SEMANTIC_RESULT_STEP;
     const effectiveText = submittedSemanticQuery.trim();
     const reqId = ++semanticRequestId.current;
-    if (!activeModel || activeModel.imageCount === 0 || (positiveSeeds.length === 0 && effectiveText.length === 0 && !referenceImagePath)) {
-      setSemanticSearching(false);
+    setSemanticShowingMore(expanding);
+    setSemanticShowMoreFailed(false);
+    if (!expanding) {
       setSemanticResult(null);
       setSemanticError(null);
+      setSemanticLimit(limit);
+    }
+    if (!activeModel || activeModel.imageCount === 0 || (positiveSeeds.length === 0 && effectiveText.length === 0 && !referenceImagePath)) {
+      setSemanticSearching(false);
+      setSemanticShowingMore(false);
       return;
     }
-    setSemanticSearching(true);
-    setSemanticResult(null);
-    setSemanticError(null);
+    setSemanticSearching(!expanding);
     try {
       const params: JsonObject = {
         schemaVersion: 1,
@@ -237,7 +249,7 @@ export function useUnifiedSearch({
         modelRevision: activeModel.modelRevision,
         negativeWeight,
         excludeSeeds: positiveSeeds.length > 0,
-        limit: 80,
+        limit,
       };
       if (effectiveText.length > 0) params.queryText = effectiveText;
       if (referenceImagePath) params.referenceImagePath = referenceImagePath;
@@ -251,13 +263,18 @@ export function useUnifiedSearch({
       const response = await callBackend<SemanticSearchResponse>("embeddings.search", params);
       if (reqId !== semanticRequestId.current) return;
       setSemanticResult(response);
+      setSemanticLimit(limit);
     } catch (reason) {
       if (reqId !== semanticRequestId.current) return;
-      setSemanticResult(null);
-      setSemanticError(String(reason).includes("seed_not_indexed") ? "seed_not_indexed" : "search_failed");
+      if (expanding) {
+        setSemanticShowMoreFailed(true);
+      } else {
+        setSemanticError(String(reason).includes("seed_not_indexed") ? "seed_not_indexed" : "search_failed");
+      }
     } finally {
       if (reqId === semanticRequestId.current) {
         setSemanticSearching(false);
+        setSemanticShowingMore(false);
       }
     }
   }, [
@@ -279,6 +296,16 @@ export function useUnifiedSearch({
     void runSemanticSearch();
     return () => { semanticRequestId.current++; };
   }, [resultView, runSemanticSearch]);
+
+  const semanticResultAtLimit = semanticResult !== null &&
+    semanticResult.hits.length === semanticLimit &&
+    semanticResult.candidateCount > semanticLimit;
+  const canShowMoreSemanticResults = semanticResultAtLimit && semanticLimit < SEMANTIC_RESULT_MAX;
+
+  const showMoreSemanticResults = () => {
+    if (resultView !== "semantic" || !canShowMoreSemanticResults || semanticSearching || semanticShowingMore) return;
+    void runSemanticSearch(Math.min(semanticLimit + SEMANTIC_RESULT_STEP, SEMANTIC_RESULT_MAX));
+  };
 
   // Auto-run fingerprint search when in fingerprint result view
   useEffect(() => {
@@ -587,6 +614,11 @@ export function useUnifiedSearch({
     semanticSearching,
     semanticResult,
     semanticError,
+    semanticResultAtLimit,
+    canShowMoreSemanticResults,
+    semanticShowingMore,
+    semanticShowMoreFailed,
+    showMoreSemanticResults,
     hasSemanticQuery,
     submitSemanticText,
     findSemanticImage,
