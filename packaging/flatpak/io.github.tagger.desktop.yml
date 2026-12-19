@@ -30,13 +30,14 @@ cleanup:
 modules:
   - name: jsoncpp
     buildsystem: cmake-ninja
+    builddir: true
     config-opts:
       - -DBUILD_SHARED_LIBS=ON
       - -DBUILD_STATIC_LIBS=OFF
       - -DJSONCPP_WITH_TESTS=OFF
       - -DJSONCPP_WITH_POST_BUILD_UNITTEST=OFF
     post-install:
-      - install -Dm644 LICENSE /app/share/licenses/jsoncpp/LICENSE
+      - install -Dm644 ../LICENSE /app/share/licenses/jsoncpp/LICENSE
     sources:
       - type: archive
         url: https://codeload.github.com/open-source-parsers/jsoncpp/tar.gz/refs/tags/1.9.8
@@ -62,6 +63,7 @@ modules:
 
   - name: opencv
     buildsystem: cmake-ninja
+    builddir: true
     config-opts:
       - -DBUILD_LIST=core,imgproc,imgcodecs,videoio
       - -DBUILD_SHARED_LIBS=ON
@@ -75,7 +77,7 @@ modules:
       - -DWITH_OPENCL=OFF
       - -DCMAKE_INSTALL_RPATH=/app/lib
     post-install:
-      - install -Dm644 LICENSE /app/share/licenses/opencv/LICENSE
+      - install -Dm644 ../LICENSE /app/share/licenses/opencv/LICENSE
       - |  # OpenCV otherwise builds successfully even if it did not find FFmpeg.
         readelf -d /app/lib/libopencv_videoio.so | grep -q 'Shared library: \[libavcodec\.so\.'
     sources:
