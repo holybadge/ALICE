@@ -585,6 +585,14 @@ html[data-theme="dark"] .theme-icon-moon {
   scroll-margin-top: var(--header-height);
 }
 
+.demo-section-head {
+  margin-bottom: var(--spacing-24);
+}
+
+.demo-section-head .section-title {
+  margin-bottom: 0;
+}
+
 .demo-theatre {
   max-width: 1020px;
   margin: var(--spacing-24) auto 0;
