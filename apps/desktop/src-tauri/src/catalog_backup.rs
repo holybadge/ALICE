@@ -461,33 +461,22 @@ pub(crate) async fn catalog_backup_restore(
             }
         };
 
-        // First try to create a self-contained, integrity-checked SQLite rollback snapshot
-        // via VACUUM INTO while the backend is still running (captures any uncheckpointed WAL).
-        let mut rollback_from_vacuum = false;
-        if live_db.exists() {
-            if let Value::Object(backup_params) = json!({
-                "schemaVersion": 1,
-                "destination": rollback_db.to_string_lossy(),
-            }) {
-                if handle.request("catalog.backup", backup_params).is_ok() && rollback_db.exists() {
-                    rollback_from_vacuum = true;
-                } else {
-                    let _ = std::fs::remove_file(&rollback_db);
-                }
-            }
+        // Closing stdin rejects new RPCs; waiting for process exit also stops its workers.
+        // Snapshot only then, so rollback includes every acknowledged commit. If shutdown
+        // required a kill, keep the WAL alongside the database for SQLite recovery.
+        let previous_backend = handle.current();
+        if !previous_backend.graceful_stop(Duration::from_secs(5))
+            && !previous_backend.has_exited()?
+        {
+            return Err("无法确认旧后端已退出；未替换本地数据库。".into());
         }
-
-        // Gracefully close stdin so SQLite checkpoints WAL and exits cleanly before swapping files.
-        handle.graceful_stop(Duration::from_secs(5));
-        if !rollback_from_vacuum {
-            if let Err(backup_error) = backup_sqlite_with_sidecars(&live_db, &rollback_db) {
-                if let Ok(restarted) =
-                    start_and_verify_backend(&app, &sidecar, &live_db, runtime_dir.as_deref())
-                {
-                    let _ = handle.swap(Arc::new(restarted));
-                }
-                return Err(backup_error);
+        if let Err(backup_error) = backup_sqlite_with_sidecars(&live_db, &rollback_db) {
+            if let Ok(restarted) =
+                start_and_verify_backend(&app, &sidecar, &live_db, runtime_dir.as_deref())
+            {
+                let _ = handle.swap(Arc::new(restarted));
             }
+            return Err(backup_error);
         }
         remove_wal_sidecars(&live_db);
 

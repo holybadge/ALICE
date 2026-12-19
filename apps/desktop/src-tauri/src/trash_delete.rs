@@ -263,7 +263,15 @@ fn move_to_macos_trash(source: &Path) -> Result<(), String> {
     Err("could not allocate unique filename in ~/.Trash".into())
 }
 
+#[tauri::command]
+pub(crate) fn system_trash_available() -> bool {
+    !crate::running_in_flatpak()
+}
+
 pub(crate) fn move_file_to_os_trash(path: &Path) -> Result<(), String> {
+    if !system_trash_available() {
+        return Err("System Trash is unavailable in this Flatpak build".into());
+    }
     #[cfg(any(
         target_os = "linux",
         target_os = "freebsd",
@@ -285,6 +293,23 @@ pub(crate) fn move_file_to_os_trash(path: &Path) -> Result<(), String> {
     }
 }
 
+fn index_removal_params(image_ids: &[String], dry_run: bool) -> Map<String, Value> {
+    let mut params = Map::new();
+    params.insert("schemaVersion".into(), Value::from(1));
+    params.insert(
+        "imageIds".into(),
+        Value::Array(image_ids.iter().cloned().map(Value::String).collect()),
+    );
+    params.insert(
+        "confirmation".into(),
+        Value::from("removeFromIndexKeepFiles"),
+    );
+    if dry_run {
+        params.insert("dryRun".into(), Value::Bool(true));
+    }
+    params
+}
+
 #[tauri::command]
 pub(crate) async fn trash_catalog_images(
     backend: State<'_, BackendState>,
@@ -299,8 +324,20 @@ pub(crate) async fn trash_catalog_images(
     for id in &image_ids {
         uuid::Uuid::parse_str(id).map_err(|_| format!("invalid image ID: {id}"))?;
     }
+    if !system_trash_available() {
+        return Err("system Trash is not available in this environment".into());
+    }
     let handle = backend.handle.clone();
+    let restart_lock = std::sync::Arc::clone(&backend.restart_lock);
     tauri::async_runtime::spawn_blocking(move || {
+        let _lock = restart_lock
+            .lock()
+            .map_err(|_| "local backend restart lock is unavailable".to_string())?;
+        // Check the entire request before moving any files. Revalidate on
+        // commit; a separate CLI process can still queue work in between.
+        for chunk in image_ids.chunks(500) {
+            handle.request("images.removeFromIndex", index_removal_params(chunk, true))?;
+        }
         let mut trashed_ids = Vec::new();
         let mut failures = Vec::new();
 
@@ -341,17 +378,7 @@ pub(crate) async fn trash_catalog_images(
         let trashed_file_count = trashed_ids.len();
         let mut removed_image_count = 0usize;
         for chunk in trashed_ids.chunks(500) {
-            let mut remove_params = Map::new();
-            remove_params.insert("schemaVersion".into(), Value::from(1));
-            remove_params.insert(
-                "imageIds".into(),
-                Value::Array(chunk.iter().map(|id| Value::String(id.clone())).collect()),
-            );
-            remove_params.insert(
-                "confirmation".into(),
-                Value::String("removeFromIndexKeepFiles".into()),
-            );
-            match handle.request("images.removeFromIndex", remove_params) {
+            match handle.request("images.removeFromIndex", index_removal_params(chunk, false)) {
                 Ok(response) => {
                     removed_image_count += response
                         .get("removedImageCount")

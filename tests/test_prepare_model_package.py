@@ -122,6 +122,23 @@ class PrepareModelPackageTest(unittest.TestCase):
             )
         self.assertFalse(self.output.exists())
 
+    def test_rejects_unsupported_preprocessing_before_creating_the_package(self) -> None:
+        with self.assertRaisesRegex(ValueError, "unsupported preprocessing fit/padding/resize"):
+            MODULE.prepare_package(
+                output_root=self.output,
+                model_id="pixai-tagger-v0.9",
+                semantic_model=self.semantic,
+                source_artifact=self.semantic,
+                vocabulary=self.vocabulary,
+                vocabulary_id="pixai-v0.9-tags",
+                width=448,
+                height=448,
+                mode="copy",
+                preset="pixai-v0.9",
+                padding="center",
+            )
+        self.assertFalse(self.output.exists())
+
     def test_pixai_v09_preset_generates_nchw_rgb_sigmoid_manifest(self) -> None:
         target, reused = MODULE.prepare_package(
             output_root=self.output,

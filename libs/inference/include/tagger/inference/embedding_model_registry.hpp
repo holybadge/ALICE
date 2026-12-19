@@ -25,6 +25,7 @@ enum class EmbeddingResizeMode {
   centerCrop,
   letterbox,
   stretchBilinear,
+  stretchBicubic,
 };
 
 // Defaults match SigLIP / SigLIP 2 standard image preprocessing:

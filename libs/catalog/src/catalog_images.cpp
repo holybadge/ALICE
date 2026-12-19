@@ -171,7 +171,8 @@ std::string desktopImageAnalysisSourceIdentity(
   if (negative) ticks.push_back('-');
   std::ranges::reverse(ticks);
   return "alice:desktop-import:color-v" + std::to_string(kDesktopImageColorAnalysisVersion) +
-      ":source-v1:" + std::string(clock) + ":" + std::to_string(Period::num) +
+      // v1 imports may predate generation-metadata extraction; prepare them again once.
+      ":source-v2:" + std::string(clock) + ":" + std::to_string(Period::num) +
       "/" + std::to_string(Period::den) + ":" + std::to_string(size) + ":" +
       ticks;
 }
@@ -214,7 +215,7 @@ CatalogDatabase::findReusableDesktopImages(
   sql += ')';
   Statement query(connection_.get(), sql.c_str());
   query.bindText(1, "alice:desktop-import:color-v" +
-                       std::to_string(kDesktopImageColorAnalysisVersion) + ":source-v1:%");
+                       std::to_string(kDesktopImageColorAnalysisVersion) + ":source-v2:%");
   std::unordered_map<std::string, std::vector<std::size_t>> indices;
   for (std::size_t index = 0; index < normalizedPaths.size(); ++index) {
     const auto key = core::pathToPortableUtf8(normalizedPaths[index]);
@@ -934,61 +935,70 @@ void CatalogDatabase::deleteImageGenerationMetadata(std::string_view imageUuid) 
 
 namespace {
 
-std::string normalizePrefixForRelink(std::string_view raw, const char* role) {
-  if (raw.empty()) {
-    throw std::invalid_argument(std::string(role) + " must not be empty");
-  }
-  const std::filesystem::path parsed =
-      core::pathFromPortableUtf8(raw).lexically_normal();
-  std::string out = core::pathToPortableUtf8(parsed);
-  while (out.size() > 1 && (out.back() == '/' || out.back() == '\\')) {
-    if (out.size() == 3 && out[1] == ':') break;  // keep Windows drive root like C:/
-    out.pop_back();
-  }
-  if (out.empty()) {
-    throw std::invalid_argument(std::string(role) + " is invalid");
-  }
-  const bool isAbsolute =
-      out.front() == '/' ||
-      (out.size() >= 2 && std::isalpha(static_cast<unsigned char>(out[0])) &&
-       out[1] == ':') ||
-      (out.size() >= 2 && out[0] == '\\' && out[1] == '\\');
-  if (!isAbsolute) {
-    throw std::invalid_argument(std::string(role) + " must be an absolute path");
-  }
-  return out;
+bool hasWindowsDriveRoot(std::string_view path) {
+  return path.size() >= 3 && path[1] == ':' &&
+         ((path[0] >= 'A' && path[0] <= 'Z') ||
+          (path[0] >= 'a' && path[0] <= 'z')) &&
+         (path[2] == '/' || path[2] == '\\');
 }
 
-bool matchRelinkPrefix(std::string_view candidate, std::string_view oldPrefix,
+struct RelinkPrefix {
+  std::string path;
+  bool windows = false;
+};
+
+RelinkPrefix normalizePrefixForRelink(std::string_view raw, const char* role) {
+  bool unc = raw.starts_with("\\\\");
+#ifdef _WIN32
+  unc = unc || raw.starts_with("//");
+#endif
+  const bool drive = hasWindowsDriveRoot(raw);
+  if (!drive && !unc && !raw.starts_with('/')) {
+    throw std::invalid_argument(std::string(role) + " must be an absolute path");
+  }
+  const bool windows = drive || unc;
+  std::string portable(raw);
+  if (windows) std::replace(portable.begin(), portable.end(), '\\', '/');
+  std::string out = core::pathToPortableUtf8(
+      core::pathFromPortableUtf8(portable).lexically_normal());
+  // POSIX lexical normalization collapses //; retain it for Windows UNC.
+  if (unc && !out.starts_with("//")) out.insert(out.begin(), '/');
+  while (out.size() > 1 && out.back() == '/') {
+    if (drive && out.size() == 3) break;
+    out.pop_back();
+  }
+  if ((drive && !hasWindowsDriveRoot(out)) ||
+      (unc && (!out.starts_with("//") || out.find('/', 2) == std::string::npos))) {
+    throw std::invalid_argument(std::string(role) + " must be an absolute path");
+  }
+  return {std::move(out), windows};
+}
+
+bool matchRelinkPrefix(std::string_view candidate, const RelinkPrefix& prefix,
                        std::string& suffixOut) {
-  auto normalizeSlash = [](char c) -> char { return c == '\\' ? '/' : c; };
-  const bool caseInsensitive =
-      oldPrefix.size() >= 2 && oldPrefix[1] == ':';
+  const std::string_view oldPrefix = prefix.path;
+  const auto isSeparator = [&](char c) {
+    return c == '/' || (prefix.windows && c == '\\');
+  };
   if (candidate.size() < oldPrefix.size()) return false;
   for (std::size_t i = 0; i < oldPrefix.size(); ++i) {
-    char a = normalizeSlash(candidate[i]);
-    char b = normalizeSlash(oldPrefix[i]);
-    if (caseInsensitive) {
-      a = static_cast<char>(std::tolower(static_cast<unsigned char>(a)));
-      b = static_cast<char>(std::tolower(static_cast<unsigned char>(b)));
+    char a = candidate[i];
+    char b = oldPrefix[i];
+    if (prefix.windows) {
+      if (isSeparator(a)) a = '/';
+      if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
+      if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
     }
     if (a != b) return false;
   }
-  if (candidate.size() == oldPrefix.size()) {
-    suffixOut.clear();
-    return true;
-  }
-  const bool prefixEndsWithSlash =
-      !oldPrefix.empty() && (oldPrefix.back() == '/' || oldPrefix.back() == '\\');
-  if (prefixEndsWithSlash) {
-    suffixOut.assign(candidate.substr(oldPrefix.size()));
-    return true;
-  }
-  const char boundary = candidate[oldPrefix.size()];
-  if (boundary != '/' && boundary != '\\') {
+  std::size_t start = oldPrefix.size();
+  if (start < candidate.size() && !isSeparator(oldPrefix.back()) &&
+      !isSeparator(candidate[start])) {
     return false;
   }
-  suffixOut.assign(candidate.substr(oldPrefix.size() + 1));
+  while (start < candidate.size() && isSeparator(candidate[start])) ++start;
+  suffixOut.assign(candidate.substr(start));
+  if (prefix.windows) std::replace(suffixOut.begin(), suffixOut.end(), '\\', '/');
   return true;
 }
 
@@ -997,9 +1007,12 @@ bool matchRelinkPrefix(std::string_view candidate, std::string_view oldPrefix,
 PathRelinkResult CatalogDatabase::relinkPathPrefix(
     std::string_view oldPrefix, std::string_view newPrefix, bool dryRun,
     bool verifyDisk, std::int64_t updatedAt, std::size_t sampleLimit) {
-  const std::string normOld = normalizePrefixForRelink(oldPrefix, "oldPrefix");
-  const std::string normNew = normalizePrefixForRelink(newPrefix, "newPrefix");
-  if (normOld == normNew) {
+  const auto normOld = normalizePrefixForRelink(oldPrefix, "oldPrefix");
+  const auto normNew = normalizePrefixForRelink(newPrefix, "newPrefix");
+  if (!core::pathFromPortableUtf8(normNew.path).is_absolute()) {
+    throw std::invalid_argument("newPrefix must be an absolute path on this platform");
+  }
+  if (normOld.path == normNew.path) {
     throw std::invalid_argument("oldPrefix and newPrefix must differ");
   }
 
@@ -1029,9 +1042,15 @@ PathRelinkResult CatalogDatabase::relinkPathPrefix(
       std::string suffix;
       if (!matchRelinkPrefix(currentPath, normOld, suffix)) continue;
 
-      std::filesystem::path joined = core::pathFromPortableUtf8(normNew);
+      std::filesystem::path joined = core::pathFromPortableUtf8(normNew.path);
       if (!suffix.empty()) {
-        joined /= core::pathFromPortableUtf8(suffix);
+        const auto relative = core::pathFromPortableUtf8(suffix);
+        if (relative.has_root_path() || std::ranges::any_of(relative, [](const auto& part) {
+              return part == "..";
+            })) {
+          throw std::invalid_argument("relink suffix cannot be represented as a relative path");
+        }
+        joined /= relative;
       }
       const std::string mappedPath =
           core::pathToPortableUtf8(joined.lexically_normal());

@@ -71,7 +71,7 @@ const REQUIRED: [&str; 3] = [
 ];
 
 fn supported() -> bool {
-    cfg!(all(target_os = "linux", target_arch = "x86_64"))
+    cfg!(all(target_os = "linux", target_arch = "x86_64")) && !crate::running_in_flatpak()
 }
 
 impl RuntimeState {
@@ -113,6 +113,9 @@ impl RuntimeState {
     }
 
     fn configured_directory(&self) -> Result<Option<PathBuf>, String> {
+        if crate::running_in_flatpak() {
+            return Ok(None);
+        }
         let path = self.config_path();
         let bytes = match fs::read(path) {
             Ok(bytes) => bytes,
@@ -210,7 +213,17 @@ impl RuntimeState {
     pub fn status(&self) -> RuntimeStatus {
         let active_dir = self.active_directory();
         let startup_error = self.startup_error();
-        let host_probe = probe_host_environment();
+        let host_probe = if crate::running_in_flatpak() {
+            HostProbe {
+                detected_gpu: None,
+                driver_version: None,
+                system_cuda_found: false,
+                system_cudnn_found: false,
+                discovered_runtime_dirs: Vec::new(),
+            }
+        } else {
+            probe_host_environment()
+        };
         match self.configured_directory() {
             Ok(directory) => RuntimeStatus {
                 platform: std::env::consts::OS,
@@ -266,6 +279,9 @@ impl RuntimeState {
     }
 
     pub fn install(&self, source: &Path) -> Result<RuntimeStatus, String> {
+        if crate::running_in_flatpak() {
+            return Err("Flatpak 版本仅支持随包提供的 CPU 推理运行库".into());
+        }
         if !supported() {
             return Err(
                 "组件导入目前仅支持 Linux x86_64（Windows 平台已内置 Windows ML 硬件加速）".into(),

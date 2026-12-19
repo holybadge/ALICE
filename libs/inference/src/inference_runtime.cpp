@@ -385,10 +385,12 @@ ManifestModelPackage loadInferenceModelManifest(
     }
   } else if (manifest.preprocessVersion == 2) {
     if (manifest.orientation != "applyExif" || manifest.alphaComposite != "white" ||
-        (manifest.fit != "containSquare" && manifest.fit != "stretch" &&
-         manifest.fit != "centerCrop") ||
-        (manifest.padding != "center" && manifest.padding != "none") ||
-        (manifest.resize != "bicubic" && manifest.resize != "bilinear")) {
+        !((manifest.fit == "containSquare" && manifest.padding == "center" &&
+           manifest.resize == "bicubic") ||
+          (manifest.fit == "centerCrop" && manifest.padding == "none" &&
+           manifest.resize == "bicubic") ||
+          (manifest.fit == "stretch" && manifest.padding == "none" &&
+           (manifest.resize == "bicubic" || manifest.resize == "bilinear")))) {
       throw std::invalid_argument("model manifest preprocessing is unsupported");
     }
     manifest.rescale = 1.0F / 255.0F;

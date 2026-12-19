@@ -80,6 +80,7 @@ interface HarnessControl {
   cancelNextDialog: boolean;
   lastClipboardText?: string;
   failNextClipboardWrite?: boolean;
+  disableSystemTrash?: boolean;
   lastOverwriteHashes?: string[];
 }
 const holds: Array<{ method: string; collectionId?: string }> = [];
@@ -213,6 +214,7 @@ mockIPC(async (command, args) => {
     return null;
   }
   if (command === "inference_runtime_status") return runtimeStatus;
+  if (command === "system_trash_available") return !window.__taggerHarness.disableSystemTrash;
   if (command === "install_cuda_runtime" || command === "use_bundled_inference_runtime" || command === "restart_backend") {
     await recordRequest(command, (args ?? {}) as Record<string, unknown>);
     if (command === "install_cuda_runtime" && scenarioCase === "cuda-failure") {

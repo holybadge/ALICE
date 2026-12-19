@@ -1968,6 +1968,9 @@ try {
   })()`);
   await waitUntil(`window.__taggerHarness.requests.some((r) => r.method === 'embeddings.search' && Array.isArray(r.params?.negativeImageIds) && r.params.negativeImageIds.length === 1)`, "adding negative seed did not re-run embeddings.search with negativeImageIds");
 
+  await evaluate("document.querySelector('.gallery-viewport .image-card:first-child .image-selector input').click()");
+  await waitUntil("document.querySelector('.selection-count-badge')?.textContent === '1 张'", "selection before a same-mode re-query failed");
+
   // Natural language queryText search from unified top omni-search bar.
   await evaluate(`(() => {
     const input = document.querySelector('.omni-search .semantic-text-input');
@@ -1983,6 +1986,7 @@ try {
 
   await waitUntil(`window.__taggerHarness.requests.some(r => r.method === 'thumbnails.create') &&
     [...document.querySelectorAll('.gallery-viewport .image-card')].every(card => card.querySelector('img')?.naturalWidth > 0)`, 'cold semantic thumbnail did not recover in main gallery');
+  await waitUntil("!document.querySelector('.selection-count-badge')", "same-mode semantic re-query retained the old selection");
   const indexBtnText = await evaluate(`document.querySelector('.semantic-index-btn')?.textContent?.trim() ?? ''`);
   assert(indexBtnText.includes('补齐索引'), `unexpected semantic index button text: ${indexBtnText}`);
   await click(".semantic-index-btn");
@@ -2026,10 +2030,8 @@ try {
   await waitUntil("Boolean(document.querySelector('.destructive-confirmation')) && document.querySelector('.destructive-confirmation')?.textContent.includes('当前语义搜索结果') && document.querySelectorAll('.destructive-file-samples li').length === 1",
     "physical delete confirmation missing scope label or sample filename");
   // Phase 1 Slice 2: Trash delete is the default, permanent delete requires explicit opt-in.
-  assert(
-    await evaluate("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '移至回收站')"),
-    "delete dialog did not default to OS Trash action",
-  );
+  await waitUntil("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '移至回收站')",
+    "delete dialog did not default to OS Trash action");
   await click(".destructive-confirmation .permanent-delete-optin input");
   await waitUntil("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '永久删除')",
     "permanent delete opt-in checkbox did not switch primary button to permanent delete");
@@ -2038,6 +2040,18 @@ try {
     "unchecking permanent delete opt-in did not restore OS Trash button");
   await clickText(".destructive-confirmation button", "取消");
   await waitUntil("!document.querySelector('.destructive-confirmation')", "physical delete dialog did not cancel");
+  await evaluate("window.__taggerHarness.disableSystemTrash = true");
+  if (!await evaluate("Boolean(document.querySelector('.selection-actions-menu'))")) {
+    await click(".selection-toolbar button[aria-label='更多批量操作']");
+  }
+  await clickText(".selection-actions-menu button", "删除本地文件");
+  await waitUntil("document.querySelector('.destructive-confirmation')?.textContent.includes('系统回收站不可用')", "unavailable system Trash was not explained");
+  assert(await evaluate("document.querySelectorAll('.destructive-confirmation .modal-actions button').length === 1"),
+    "destructive action was offered without a working Trash or permanent-delete consent");
+  await click(".destructive-confirmation .permanent-delete-optin input");
+  await waitUntil("[...document.querySelectorAll('.destructive-confirmation .modal-actions button')].some((b) => b.textContent.trim() === '永久删除')",
+    "explicit permanent delete is unavailable without system Trash");
+  await clickText(".destructive-confirmation button", "取消");
 
   await clickText('.search-result-banner button', '返回图库');
   await waitUntil("!document.querySelector('.search-result-banner')", "exiting search result banner failed");

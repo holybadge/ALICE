@@ -410,6 +410,10 @@ int run(int argc, Character** argv) {
       }
     }
     if (!inferenceSupervisor) {
+      const char* requireIsolated = std::getenv("TAGGER_REQUIRE_ISOLATED_INFERENCE_WORKER");
+      if (requireIsolated && std::string_view(requireIsolated) == "1") {
+        throw std::runtime_error("isolated inference worker is required but unavailable");
+      }
       inProcessInferenceWorker = std::make_unique<tagger::service::InferenceWorker>(
           database.path(), *sharedModelRegistry,
           tagger::inference::opencvImageDecoder(),

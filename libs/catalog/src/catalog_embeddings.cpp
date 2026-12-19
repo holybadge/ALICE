@@ -100,34 +100,12 @@ void CatalogDatabase::SemanticIndexCache::ensureLoaded(
   const std::int64_t dataVersion = readSqliteDataVersion(database);
   const std::uint64_t localGen =
       localGeneration.load(std::memory_order_acquire);
+  // An external writer can replace a vector without changing its timestamp
+  // or image ID. Only the connection's data version is safe for reuse.
   if (valid && modelId == reqModelId && modelRevision == reqModelRevision &&
-      cachedGeneration == localGen) {
-    if (sqliteDataVersion == dataVersion) {
-      return;
-    }
-    // External SQLite writers (e.g. CLI tagging/rating) bump PRAGMA data_version
-    // even when image_embeddings is untouched. Probe the per-model fingerprint
-    // before discarding the hot vector matrix.
-    Statement probeStmt(
-        database,
-        "SELECT COUNT(*), COALESCE(MAX(updated_at),0), "
-        "COALESCE(SUM(updated_at),0), COALESCE(SUM(image_id),0) "
-        "FROM image_embeddings WHERE model_id=? AND model_revision=?");
-    probeStmt.bindText(1, reqModelId);
-    probeStmt.bindText(2, reqModelRevision);
-    if (probeStmt.step() == SQLITE_ROW) {
-      const auto rowCount =
-          static_cast<std::size_t>(sqlite3_column_int64(probeStmt.get(), 0));
-      const std::int64_t maxUpdatedAt = sqlite3_column_int64(probeStmt.get(), 1);
-      const std::int64_t updatedAtSum = sqlite3_column_int64(probeStmt.get(), 2);
-      const std::int64_t imageIdSum = sqlite3_column_int64(probeStmt.get(), 3);
-      if (rowCount == cachedRowCount && maxUpdatedAt == cachedMaxUpdatedAt &&
-          updatedAtSum == cachedUpdatedAtSum &&
-          imageIdSum == cachedImageIdSum) {
-        sqliteDataVersion = dataVersion;
-        return;
-      }
-    }
+      cachedGeneration == localGen && dataVersion >= 0 &&
+      sqliteDataVersion == dataVersion) {
+    return;
   }
 
   valid = false;
@@ -151,9 +129,7 @@ void CatalogDatabase::SemanticIndexCache::ensureLoaded(
       "SELECT COUNT(*), COALESCE(MIN(dimension),0), "
       "SUM(CASE WHEN quantization='fp16' THEN 1 ELSE 0 END), "
       "SUM(CASE WHEN quantization='int8' THEN 1 ELSE 0 END), "
-      "SUM(CASE WHEN quantization='fp32' THEN 1 ELSE 0 END), "
-      "COALESCE(MAX(updated_at),0), COALESCE(SUM(updated_at),0), "
-      "COALESCE(SUM(image_id),0) "
+      "SUM(CASE WHEN quantization='fp32' THEN 1 ELSE 0 END) "
       "FROM image_embeddings WHERE model_id=? AND model_revision=?");
   countStmt.bindText(1, reqModelId);
   countStmt.bindText(2, reqModelRevision);
@@ -162,18 +138,12 @@ void CatalogDatabase::SemanticIndexCache::ensureLoaded(
   std::size_t fp16Rows = 0;
   std::size_t int8Rows = 0;
   std::size_t fp32Rows = 0;
-  std::int64_t maxUpdatedAt = 0;
-  std::int64_t updatedAtSum = 0;
-  std::int64_t imageIdSum = 0;
   if (countStmt.step() == SQLITE_ROW) {
     totalRows = static_cast<std::size_t>(sqlite3_column_int64(countStmt.get(), 0));
     firstDim = static_cast<std::size_t>(sqlite3_column_int64(countStmt.get(), 1));
     fp16Rows = static_cast<std::size_t>(sqlite3_column_int64(countStmt.get(), 2));
     int8Rows = static_cast<std::size_t>(sqlite3_column_int64(countStmt.get(), 3));
     fp32Rows = static_cast<std::size_t>(sqlite3_column_int64(countStmt.get(), 4));
-    maxUpdatedAt = sqlite3_column_int64(countStmt.get(), 5);
-    updatedAtSum = sqlite3_column_int64(countStmt.get(), 6);
-    imageIdSum = sqlite3_column_int64(countStmt.get(), 7);
   }
 
   if (totalRows > 0) {
@@ -275,10 +245,6 @@ void CatalogDatabase::SemanticIndexCache::ensureLoaded(
   modelRevision = std::string(reqModelRevision);
   sqliteDataVersion = dataVersion;
   cachedGeneration = localGen;
-  cachedRowCount = totalRows;
-  cachedMaxUpdatedAt = maxUpdatedAt;
-  cachedUpdatedAtSum = updatedAtSum;
-  cachedImageIdSum = imageIdSum;
   loadCount.fetch_add(1, std::memory_order_relaxed);
   valid = true;
 }

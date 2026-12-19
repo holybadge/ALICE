@@ -250,8 +250,7 @@ int main() {
       fs::copy_file(modelPackage.config.semanticModelPath, pixaiDir / "model.onnx");
       fs::copy_file(modelPackage.config.vocabularyPath, pixaiDir / "selected_tags.csv");
       const fs::path pixaiManifest = pixaiDir / "manifest.json";
-      write(
-          pixaiManifest,
+      const std::string manifestText =
           "{"
           "\"schemaVersion\":1,"
           "\"id\":\"pixai-tagger-v0.9\","
@@ -267,7 +266,8 @@ int main() {
           "\"4\":{\"name\":\"character\",\"threshold\":0.85,\"candidateLimit\":32,\"displayLimit\":8,\"selection\":\"topConfidence\"},"
           "\"9\":{\"name\":\"rating\",\"candidateLimit\":4,\"displayLimit\":1,\"selection\":\"argmax\"}"
           "}"
-          "}");
+          "}";
+      write(pixaiManifest, manifestText);
       const auto pixaiLoaded =
           loadInferenceModelManifest(pixaiManifest, {InferenceBackend::onnxCpu});
       require(pixaiLoaded.manifest.input.layout == TensorLayout::nchw &&
@@ -277,6 +277,14 @@ int main() {
                   pixaiLoaded.manifest.mean.has_value() &&
                   pixaiLoaded.manifest.std.has_value(),
               "PixAI v0.9 NCHW/RGB/sigmoid manifest did not load cleanly");
+      std::string invalidPadding = manifestText;
+      invalidPadding.replace(invalidPadding.find("\"padding\":\"none\""),
+                             std::string_view("\"padding\":\"none\"").size(),
+                             "\"padding\":\"center\"");
+      write(pixaiManifest, invalidPadding);
+      requireThrows<std::invalid_argument>(
+          [&] { static_cast<void>(loadInferenceModelManifest(pixaiManifest, {InferenceBackend::onnxCpu})); },
+          "preprocessing is unsupported");
     }
 
     EngineRegistry registry;

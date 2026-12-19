@@ -544,17 +544,25 @@ int main() {
       require(!firstScan["reused"].asBool() && reusedScan["reused"].asBool() &&
                   reusedScan["job"]["id"].asString() == firstScanId,
               "equivalent active directory scans were not deduplicated");
+      const std::string removalParams =
+          "{\"schemaVersion\":1,\"imageIds\":[\"" + importedImageId +
+          "\"],\"confirmation\":\"removeFromIndexKeepFiles\"";
       requireThrows(
           [&] {
             static_cast<void>(featureService.removeImagesFromIndexJson(
-                "{\"schemaVersion\":1,\"imageIds\":[\"" + importedImageId +
-                "\"],\"confirmation\":\"removeFromIndexKeepFiles\"}"));
+                removalParams + ",\"dryRun\":true}"));
           },
           "active directory scan");
       featureDatabase.cancelJob(firstScanId, 1052);
+      const auto preflight = parse(featureService.removeImagesFromIndexJson(
+          removalParams + ",\"dryRun\":true}"));
+      require(preflight["dryRun"].asBool() &&
+                  preflight["removedImageCount"].asUInt64() == 0 &&
+                  featureDatabase.imageExists(importedImageId) &&
+                  featureThumbnailCache.eraseCalls == 0,
+              "index removal preflight mutated the catalog or thumbnail cache");
       const Json::Value removed = parse(featureService.removeImagesFromIndexJson(
-          "{\"schemaVersion\":1,\"imageIds\":[\"" + importedImageId +
-          "\"],\"confirmation\":\"removeFromIndexKeepFiles\"}"));
+          removalParams + "}"));
       require(removed["removedImageCount"].asUInt64() == 1 &&
                   removed["originalFilesPreserved"].asBool() &&
                   fs::exists(validPath) &&
@@ -1524,6 +1532,67 @@ int main() {
               tagger::core::pathToPortableUtf8(backupSnapshot) + "\"}"));
         },
         "already exists");
+    // Preserve an existing caption unless a non-empty replacement is explicitly requested.
+    {
+      auto caption = physicalFile;
+      caption.replace_extension(".txt");
+      write(caption, "handwritten caption");
+      const auto contents = [&] {
+        std::ifstream in(caption, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+      };
+      const auto params = "{\"schemaVersion\":1,\"imageIds\":[\"" + physicalImageId + "\"]";
+      const auto guarded = parse(thumbnailService.exportTagSidecarsJson(
+          params + ",\"prefixTags\":[\"replacement\"]}"));
+      require(guarded["skippedCount"].asInt() == 1 && contents() == "handwritten caption",
+              "caption export without overwrite changed the existing file");
+      const auto empty = parse(thumbnailService.exportTagSidecarsJson(
+          params + ",\"overwrite\":true}"));
+      require(empty["skippedCount"].asInt() == 1 && contents() == "handwritten caption",
+              "empty caption export truncated the existing file");
+      const auto replaced = parse(thumbnailService.exportTagSidecarsJson(
+          params + ",\"overwrite\":true,\"prefixTags\":[\"replacement\"]}"));
+      require(replaced["exportedCount"].asInt() == 1 && contents() == "replacement",
+              "explicit non-empty caption replacement failed");
+
+      const auto variantId = uuid(2950, 4);
+      auto variantPath = physicalFile;
+      variantPath.replace_extension(".jpg");
+      write(variantPath, "same stem fixture");
+      auto variant = image(variantId, uuid(2950, 5), "physical-delete.jpg", 492);
+      variant.providerAssetId = variantPath.generic_string();
+      variant.normalizedPath = variantPath;
+      static_cast<void>(database.addDesktopImageAsset(variant));
+      const auto conflict = parse(thumbnailService.exportTagSidecarsJson(
+          "{\"schemaVersion\":1,\"imageIds\":[\"" + physicalImageId + "\",\"" + variantId +
+          "\"],\"overwrite\":true,\"prefixTags\":[\"collision\"]}"));
+      require(conflict["failedCount"].asInt() == 2 &&
+                  conflict["failures"][0]["code"].asString() == "ambiguous_target" &&
+                  conflict["failures"][1]["code"].asString() == "ambiguous_target" &&
+                  contents() == "replacement",
+              "two images sharing a caption path must not write it");
+      database.deleteDesktopImageRecord(variantId, variant.assetUuid);
+    }
+
+#ifndef _WIN32
+    // '\\' in a POSIX filename is not a directory boundary.
+    {
+      const auto literalId = uuid(2950, 6);
+      const auto literalPath = fs::absolute(root / "photos\\trip.png");
+      auto literal = image(literalId, uuid(2950, 7), "photos\\trip.png", 492);
+      literal.providerAssetId = literalPath.generic_string();
+      literal.normalizedPath = literalPath;
+      static_cast<void>(database.addDesktopImageAsset(literal));
+      const auto result = database.relinkPathPrefix((root / "photos").generic_string(),
+          (root / "moved").generic_string(), false, false, 492, 10);
+      const auto unchanged = database.findDesktopImageAsset(literalId);
+      require(result.matchedCount == 0 && result.updatedCount == 0 && unchanged &&
+                  unchanged->normalizedPath == literalPath,
+              "relink treated a literal POSIX backslash as a path separator");
+      database.deleteDesktopImageRecord(literalId, literal.assetUuid);
+    }
+#endif
+
     // Phase 2 Slice 2.3: root-folder path prefix relink (dry-run preview & apply).
     {
       const fs::path movedDir = fs::absolute(root / "relinked-root");

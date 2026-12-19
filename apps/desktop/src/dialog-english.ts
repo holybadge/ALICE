@@ -142,6 +142,7 @@ export const dialogEnglish = {
   "图像格式": "Image formats",
   "信息待提供": "Not available",
   "移至系统回收站": "Move to Trash",
+  "系统回收站不可用。可取消并使用「从索引删除」保留原文件，或明确选择永久删除。": "System Trash is unavailable. Cancel and choose Remove from Index to keep the originals, or explicitly opt in to permanent deletion.",
   "确定永久删除 {0} 个本地文件？此操作跳过回收站且无法撤销。": "Permanently delete {0} local files? This bypasses the system trash and cannot be undone.",
   "将 {0} 个本地文件移至系统回收站，并从 ALICE 索引中移除。你可以在系统回收站中还原这些文件。": "Move {0} local files to the system trash and remove them from the ALICE index. You can restore them from the system trash.",
   "跳过回收站，永久删除（不可恢复）": "Bypass trash and delete permanently (irreversible)",

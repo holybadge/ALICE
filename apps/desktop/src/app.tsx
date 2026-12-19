@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import Sidebar from "./sidebar";
 import TitleBar from "./title-bar";
 import ResizeHandles from "./resize-handles";
@@ -221,13 +221,17 @@ export default function App() {
     setSelectionActionsExpanded,
   });
 
-  const prevResultViewForSelectionRef = useRef(unifiedSearch.resultView);
-  useEffect(() => {
-    if (prevResultViewForSelectionRef.current !== unifiedSearch.resultView) {
-      prevResultViewForSelectionRef.current = unifiedSearch.resultView;
-      actions.clearImageSelection();
-    }
-  }, [actions.clearImageSelection, unifiedSearch.resultView]);
+  const resultSnapshot = unifiedSearch.resultView === "semantic"
+    ? unifiedSearch.semanticResult
+    : unifiedSearch.resultView === "fingerprint"
+      ? unifiedSearch.fingerprintResult
+      : null;
+  const { clearImageSelection, setImageContextMenu, setPhysicalDeleteConfirmation } = actions;
+  useLayoutEffect(() => {
+    clearImageSelection();
+    setImageContextMenu(null);
+    setPhysicalDeleteConfirmation(null);
+  }, [clearImageSelection, resultSnapshot, setImageContextMenu, setPhysicalDeleteConfirmation, unifiedSearch.resultView]);
 
   const handleCatalogRestored = useCallback(async () => {
     thumbnails.resetThumbnails();

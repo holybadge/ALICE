@@ -228,6 +228,7 @@ export function useUnifiedSearch({
       return;
     }
     setSemanticSearching(true);
+    setSemanticResult(null);
     setSemanticError(null);
     try {
       const params: JsonObject = {

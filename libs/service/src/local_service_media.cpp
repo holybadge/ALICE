@@ -6,7 +6,9 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cerrno>
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -16,6 +18,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -75,10 +78,14 @@ std::string LocalService::imageSummariesJson(
 std::string LocalService::removeImagesFromIndexJson(
     std::string_view requestJson) {
   const Json::Value root = parseJson(requestJson, "remove images from index request");
-  requireObjectMembers(root, {"schemaVersion", "imageIds", "confirmation"},
+  requireObjectMembers(root, {"schemaVersion", "imageIds", "confirmation", "dryRun"},
                        {"schemaVersion", "imageIds", "confirmation"},
                        "remove images from index request");
   requireSchemaVersion(root, "remove images from index request");
+  if (root.isMember("dryRun") && !root["dryRun"].isBool()) {
+    throw std::invalid_argument("remove images from index request.dryRun must be boolean");
+  }
+  const bool dryRun = root.isMember("dryRun") && root["dryRun"].asBool();
   if (requiredString(root, "confirmation", "remove images from index request") !=
       "removeFromIndexKeepFiles") {
     throw std::invalid_argument("remove images from index confirmation is invalid");
@@ -126,14 +133,17 @@ std::string LocalService::removeImagesFromIndexJson(
     }
   }
   std::size_t removed = 0;
-  for (const auto& asset : assets) {
-    database_.deleteDesktopImageRecord(asset.imageUuid, asset.assetUuid);
-    if (thumbnailCache_) thumbnailCache_->erase(asset);
-    ++removed;
+  if (!dryRun) {
+    for (const auto& asset : assets) {
+      database_.deleteDesktopImageRecord(asset.imageUuid, asset.assetUuid);
+      if (thumbnailCache_) thumbnailCache_->erase(asset);
+      ++removed;
+    }
   }
   Json::Value response(Json::objectValue);
   response["requestedImageCount"] = Json::UInt64(imageIds.size());
   response["removedImageCount"] = Json::UInt64(removed);
+  if (dryRun) response["dryRun"] = true;
   response["originalFilesPreserved"] = true;
   return writeJson(envelope(std::move(response)));
 }
@@ -476,7 +486,7 @@ std::string LocalService::exportTagSidecarsJson(
   const bool replaceUnderscores = optBool("replaceUnderscores", true);
   const bool escapeParentheses = optBool("escapeParentheses", false);
   const bool includeRating = optBool("includeRating", false);
-  const bool overwrite = optBool("overwrite", true);
+  const bool overwrite = optBool("overwrite", false);
   std::vector<std::string> prefixTags;
   if (root.isMember("prefixTags")) {
     prefixTags = stringArray(root, "prefixTags", "tag sidecar export request");
@@ -490,6 +500,28 @@ std::string LocalService::exportTagSidecarsJson(
   std::size_t skippedCount = 0;
   std::size_t failedCount = 0;
   Json::Value failures(Json::arrayValue);
+  const auto targetKey = [](const std::filesystem::path& path) {
+    auto key = core::pathToPortableUtf8(std::filesystem::weakly_canonical(
+        core::pathForFilesystem(path.parent_path())) / path.filename());
+#ifdef _WIN32
+    key = core::asciiFoldForLookup(key);
+#endif
+    return key;
+  };
+  std::unordered_map<std::string, std::string> targetOwners;
+  std::unordered_set<std::string> ambiguousTargets;
+  for (const auto& id : imageIds) {
+    try {
+      const auto asset = database_.findDesktopImageAsset(id);
+      if (!asset) continue;
+      const auto key = targetKey(sidecarPathForImage(asset->normalizedPath));
+      const auto [owner, inserted] = targetOwners.try_emplace(key, id);
+      if (!inserted && owner->second != id) ambiguousTargets.insert(key);
+    } catch (const std::exception&) {
+      // Report invalid IDs and inaccessible paths per image below.
+    }
+  }
+  std::unordered_set<std::string> processedIds;
 
   for (const std::string& imageId : imageIds) {
     auto recordFailure = [&](const char* code, std::string message) {
@@ -515,11 +547,20 @@ std::string LocalService::exportTagSidecarsJson(
       }
       const auto sidecarLogical = sidecarPathForImage(asset->normalizedPath);
       const auto sidecarIo = core::pathForFilesystem(sidecarLogical);
-      if (std::filesystem::is_symlink(sidecarIo, ec)) {
-        recordFailure("unsafe_target", "sidecar target is a symbolic link");
+      if (!processedIds.insert(imageId).second) {
+        ++skippedCount;
         continue;
       }
-      if (!overwrite && std::filesystem::exists(sidecarIo, ec)) {
+      if (ambiguousTargets.contains(targetKey(sidecarLogical))) {
+        recordFailure("ambiguous_target", "multiple selected images share this caption path");
+        continue;
+      }
+      const auto status = std::filesystem::symlink_status(sidecarIo, ec);
+      if (std::filesystem::exists(status) && !std::filesystem::is_regular_file(status)) {
+        recordFailure("unsafe_target", "sidecar target is not a regular file");
+        continue;
+      }
+      if (!overwrite && std::filesystem::exists(status)) {
         ++skippedCount;
         continue;
       }
@@ -545,16 +586,44 @@ std::string LocalService::exportTagSidecarsJson(
         if (i > 0) content += separator;
         content += captionTags[i];
       }
-      std::ofstream out(sidecarIo, std::ios::binary | std::ios::trunc);
-      if (!out) {
-        recordFailure("write_failed", "failed to open sidecar file for writing");
+      if (content.empty()) {
+        ++skippedCount;
         continue;
       }
-      out.write(content.data(), static_cast<std::streamsize>(content.size()));
-      out.flush();
+      // Never truncate an existing inode. Explicit replacement stages a new
+      // file; normal export creates the destination exclusively.
+      const auto output = overwrite
+          ? core::pathForFilesystem(sidecarLogical.parent_path() /
+                (".alice-caption-" + core::generateUuidV7() + ".tmp"))
+          : sidecarIo;
+#ifdef _WIN32
+      auto* out = ::_wfopen(output.c_str(), L"wbx");
+#else
+      auto* out = std::fopen(output.c_str(), "wbx");
+#endif
       if (!out) {
+        if (!overwrite && errno == EEXIST) {
+          ++skippedCount;
+        } else {
+          recordFailure("write_failed", "failed to open a new caption file");
+        }
+        continue;
+      }
+      const bool wrote = std::fwrite(content.data(), 1, content.size(), out) == content.size();
+      const bool closed = std::fclose(out) == 0;
+      if (!wrote || !closed) {
+        if (overwrite) std::filesystem::remove(output, ec);
         recordFailure("write_failed", "failed to write sidecar file");
         continue;
+      }
+      if (overwrite) {
+        std::filesystem::rename(output, sidecarIo, ec);
+        if (ec) {
+          const auto message = ec.message();
+          std::filesystem::remove(output, ec);
+          recordFailure("write_failed", "failed to replace sidecar file: " + message);
+          continue;
+        }
       }
       ++exportedCount;
     } catch (const std::exception& error) {

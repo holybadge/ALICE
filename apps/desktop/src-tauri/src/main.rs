@@ -384,6 +384,10 @@ async fn use_bundled_inference_runtime(
     .map_err(|error| error.to_string())?
 }
 
+pub(crate) fn running_in_flatpak() -> bool {
+    cfg!(target_os = "linux") && std::path::Path::new("/.flatpak-info").is_file()
+}
+
 fn main() {
     let arguments = std::env::args().collect::<Vec<_>>();
     if arguments
@@ -397,6 +401,7 @@ fn main() {
         }
         return;
     }
+    let check_backend = arguments.iter().any(|arg| arg == "--check-backend");
     #[cfg(target_os = "linux")]
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     #[allow(unused_mut)]
@@ -479,7 +484,7 @@ fn main() {
                 ));
             }
         })
-        .setup(|app| {
+        .setup(move |app| {
             let standard_data_dir = app
                 .path()
                 .app_data_dir()
@@ -510,6 +515,15 @@ fn main() {
                 )
                 .map_err(std::io::Error::other)?,
             ));
+            if check_backend {
+                let process = backend.current();
+                let result = process.verify_catalog_ready(std::time::Duration::from_secs(15));
+                process.graceful_stop(std::time::Duration::from_secs(5));
+                result.map_err(std::io::Error::other)?;
+                println!("ALICE desktop backend check passed");
+                app.handle().exit(0);
+                return Ok(());
+            }
             let watcher = DirectoryWatchState::start(
                 data_dir.join("watched-directories.json"),
                 backend.clone(),
@@ -551,6 +565,7 @@ fn main() {
             check_for_updates,
             storage_mode_info,
             trash_catalog_images,
+            trash_delete::system_trash_available,
             export_catalog_data,
             import_catalog_data,
             preview_catalog_import,

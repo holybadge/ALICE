@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { Check, CheckCheck, FolderInput, FolderOpen, FolderPlus, ImagePlus, Pencil, Shield, Trash2 } from "lucide-react";
 import { useThumbnailUrl } from "./thumbnail-store";
 import type {
@@ -298,14 +299,27 @@ export function PhysicalDeleteDialog({
 }) {
   const t = useUiText();
   const [permanent, setPermanent] = useState(false);
+  const [trashAvailable, setTrashAvailable] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void invoke<boolean>("system_trash_available").then(
+      (available) => { if (!cancelled) setTrashAvailable(available); },
+      () => { if (!cancelled) setTrashAvailable(false); },
+    );
+    return () => { cancelled = true; };
+  }, []);
   const remainingCount = Math.max(0, confirmation.imageIds.length - confirmation.sampleNames.length);
   return (
     <Dialog className="destructive-confirmation" ariaLabel={t("删除本地文件")} alert busy={busy} onClose={onClose}>
-      <h2>{permanent ? t("永久删除文件") : t("移至系统回收站")}</h2>
+      <h2>{permanent ? t("永久删除文件") : trashAvailable ? t("移至系统回收站") : t("删除本地文件")}</h2>
       <p>
         {permanent
           ? t("确定永久删除 {0} 个本地文件？此操作跳过回收站且无法撤销。", confirmation.imageIds.length)
-          : t("将 {0} 个本地文件移至系统回收站，并从 ALICE 索引中移除。你可以在系统回收站中还原这些文件。", confirmation.imageIds.length)}
+          : trashAvailable
+            ? t("将 {0} 个本地文件移至系统回收站，并从 ALICE 索引中移除。你可以在系统回收站中还原这些文件。", confirmation.imageIds.length)
+            : trashAvailable === false
+              ? t("系统回收站不可用。可取消并使用「从索引删除」保留原文件，或明确选择永久删除。")
+              : null}
       </p>
       <dl className="confirmation-details">
         <div>
@@ -350,7 +364,7 @@ export function PhysicalDeleteDialog({
           >
             {t("永久删除")}
           </button>
-        ) : (
+        ) : trashAvailable ? (
           <button
             type="button"
             className="danger"
@@ -362,7 +376,7 @@ export function PhysicalDeleteDialog({
           >
             {t("移至回收站")}
           </button>
-        )}
+        ) : null}
       </div>
     </Dialog>
   );

@@ -211,7 +211,6 @@ def prepare_package(
         resolved_channel_order = channel_order or "rgb"
         resolved_preprocess_version = preprocess_version or 2
         resolved_fit = fit or "stretch"
-        resolved_padding = padding or "none"
         resolved_resize = resize or "bicubic"
         resolved_output_activation = output_activation or "sigmoid"
         resolved_general_threshold = (
@@ -225,7 +224,6 @@ def prepare_package(
         resolved_channel_order = channel_order or "bgr"
         resolved_preprocess_version = preprocess_version or 1
         resolved_fit = fit or "containSquare"
-        resolved_padding = padding or "center"
         resolved_resize = resize or "bicubic"
         resolved_output_activation = output_activation or "none"
         resolved_general_threshold = (
@@ -234,6 +232,19 @@ def prepare_package(
         resolved_character_threshold = (
             character_threshold if character_threshold is not None else 0.85
         )
+
+    # Match the runtime's manifest validation; don't generate a package it can't load.
+    resolved_padding = padding or ("center" if resolved_fit == "containSquare" else "none")
+    resize_contract = (resolved_fit, resolved_padding, resolved_resize)
+    supported_contracts = {("containSquare", "center", "bicubic")}
+    if resolved_preprocess_version == 2:
+        supported_contracts.update({
+            ("centerCrop", "none", "bicubic"),
+            ("stretch", "none", "bicubic"),
+            ("stretch", "none", "bilinear"),
+        })
+    if resolved_preprocess_version not in {1, 2} or resize_contract not in supported_contracts:
+        raise ValueError("unsupported preprocessing fit/padding/resize for this version")
 
     semantic_model = regular_source(semantic_model, "semantic model")
     source_artifact = regular_source(source_artifact, "source artifact")

@@ -143,6 +143,8 @@ export const notificationEnglish = {
   "已将 {0} 个原文件移至系统回收站并移除索引记录。": "Moved {0} original files to the system trash and removed their index entries.",
   "已移至回收站 {0} 个文件，另有 {1} 个文件失败：{2}": "Moved {0} files to trash; {1} failed: {2}",
   "已为 {0} 张图片导出同名 .txt 标签文件。": "Exported sidecar .txt caption files for {0} images.",
+  "导出 .txt 标签文件单批最多处理 500 张图片，请缩小选择范围。": "Select up to 500 images at a time to export .txt captions.",
+  "已导出 {0} 个 .txt 标签文件（跳过 {1}：文件已存在或没有可导出的标签）。": "Exported {0} .txt captions. Skipped {1} because the file already exists or there are no tags to export.",
   "已导出 {0} 个 .txt 标签文件（跳过 {1}，失败 {2}）。": "Exported {0} .txt caption files (skipped {1}, failed {2}).",
   "已从同名 .txt 导入 {0} 张图片的标签（共写入 {1} 条标签，新建 {2} 个自定义标签，跳过 {3} 张）。": "Imported sidecar .txt tags for {0} images ({1} tag assignments, {2} new custom tags, {3} skipped).",
   "已导入 {0} 张图片的 .txt 标签，另有 {1} 张读取失败。": "Imported .txt tags for {0} images; {1} failed to read.",

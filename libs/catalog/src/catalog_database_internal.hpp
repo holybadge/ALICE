@@ -27,10 +27,6 @@ struct CatalogDatabase::SemanticIndexCache {
   std::int64_t sqliteDataVersion = -1;
   std::atomic<std::uint64_t> localGeneration{0};
   std::uint64_t cachedGeneration = 0;
-  std::size_t cachedRowCount = 0;
-  std::int64_t cachedMaxUpdatedAt = 0;
-  std::int64_t cachedUpdatedAtSum = 0;
-  std::int64_t cachedImageIdSum = 0;
   std::atomic<std::uint64_t> loadCount{0};
   bool valid = false;
 
@@ -60,10 +56,6 @@ struct CatalogDatabase::SemanticIndexCache {
     modelRevision.clear();
     dimension = 0;
     sqliteDataVersion = -1;
-    cachedRowCount = 0;
-    cachedMaxUpdatedAt = 0;
-    cachedUpdatedAtSum = 0;
-    cachedImageIdSum = 0;
     std::vector<std::int64_t>{}.swap(imageIds);
     std::vector<std::uint8_t>{}.swap(rowQuant);
     std::vector<std::size_t>{}.swap(rowOffset);

@@ -375,6 +375,15 @@ impl BackendProcess {
         false
     }
 
+    pub(crate) fn has_exited(&self) -> Result<bool, String> {
+        self.child
+            .lock()
+            .map_err(|_| "local backend process lock is unavailable".to_string())?
+            .try_wait()
+            .map(|status| status.is_some())
+            .map_err(|error| format!("failed to check local backend exit: {error}"))
+    }
+
     pub(crate) fn stop(&self) {
         self.intentional_stop.store(true, Ordering::SeqCst);
         if let Ok(mut stdin_guard) = self.stdin.lock() {

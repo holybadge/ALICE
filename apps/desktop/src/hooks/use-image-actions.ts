@@ -317,8 +317,14 @@ export function useImageActions({
   const removeSelectedFromCollection = () =>
     removeImagesFromCollection([...selectedImageIds]);
 
+  const idsAreInScope = (ids: string[]) => {
+    if (!inResultView) return true;
+    const visible = new Set(images.map((image) => image.imageId));
+    return ids.every((id) => visible.has(id));
+  };
+
   const deleteOriginals = (submittedIds: string[]) => {
-    if (submittedIds.length === 0 || batchBusy) return;
+    if (submittedIds.length === 0 || batchBusy || !idsAreInScope(submittedIds)) return;
     if (submittedIds.length > 100) {
       setError("物理删除单批最多处理 100 张图片，请缩小选择范围。");
       return;
@@ -349,7 +355,7 @@ export function useImageActions({
   const deleteSelectedOriginals = () => deleteOriginals([...selectedImageIds]);
 
   const removeImagesFromIndex = async (submittedIds: string[]) => {
-    if (submittedIds.length === 0 || batchBusy) return;
+    if (submittedIds.length === 0 || batchBusy || !idsAreInScope(submittedIds)) return;
     if (!window.confirm(
       t("将 {0} 张图片从 ALICE 索引中删除？图库关系、标签和用户属性会被移除，原文件将保留在磁盘。", submittedIds.length),
     )) return;
@@ -384,7 +390,7 @@ export function useImageActions({
   };
 
   const executeTrashDelete = async (submittedIds: string[]) => {
-    if (submittedIds.length === 0 || batchBusy) return;
+    if (submittedIds.length === 0 || batchBusy || !idsAreInScope(submittedIds)) return;
     setBatchBusy(true);
     setError(null);
     try {
@@ -413,7 +419,7 @@ export function useImageActions({
   };
 
   const executePhysicalDelete = async (submittedIds: string[]) => {
-    if (submittedIds.length === 0 || batchBusy) return;
+    if (submittedIds.length === 0 || batchBusy || !idsAreInScope(submittedIds)) return;
     setBatchBusy(true);
     setError(null);
     try {
@@ -452,32 +458,31 @@ export function useImageActions({
       ? [...selectedImageIds]
       : selectedImage ? [selectedImage.imageId] : []);
     if (targetIds.length === 0 || batchBusy) return;
+    if (targetIds.length > 500) {
+      setError("导出 .txt 标签文件单批最多处理 500 张图片，请缩小选择范围。");
+      return;
+    }
     setBatchBusy(true);
     setError(null);
     try {
-      let exportedCount = 0;
-      let skippedCount = 0;
-      let failedCount = 0;
-      for (const imageIds of batchesOf(targetIds, 500)) {
-        const response = await callBackend<{
-          exportedCount: number;
-          skippedCount: number;
-          failedCount: number;
-        }>("tags.sidecar.export", {
-          schemaVersion: 1,
-          imageIds,
-          separator: ", ",
-          replaceUnderscores: true,
-          escapeParentheses: false,
-          includeRating: false,
-          overwrite: true,
-        });
-        exportedCount += response.exportedCount;
-        skippedCount += response.skippedCount;
-        failedCount += response.failedCount;
-      }
-      if (failedCount === 0) {
+      // A single request lets the sidecar detect caption path conflicts across the whole selection.
+      const { exportedCount, skippedCount, failedCount } = await callBackend<{
+        exportedCount: number;
+        skippedCount: number;
+        failedCount: number;
+      }>("tags.sidecar.export", {
+        schemaVersion: 1,
+        imageIds: targetIds,
+        separator: ", ",
+        replaceUnderscores: true,
+        escapeParentheses: false,
+        includeRating: false,
+        overwrite: false,
+      });
+      if (failedCount === 0 && skippedCount === 0) {
         setNotice("已为 {0} 张图片导出同名 .txt 标签文件。", exportedCount);
+      } else if (failedCount === 0) {
+        setNotice("已导出 {0} 个 .txt 标签文件（跳过 {1}：文件已存在或没有可导出的标签）。", exportedCount, skippedCount);
       } else {
         setError(
           "已导出 {0} 个 .txt 标签文件（跳过 {1}，失败 {2}）。",

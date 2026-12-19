@@ -320,8 +320,8 @@ int main() {
               "same-path overwrite must preserve user favorite/rating/note");
     }
 
-    // 3b. External SQLite writes to non-embedding tables must NOT discard the
-    // hot SemanticIndexCache; external writes to image_embeddings MUST reload.
+    // 3b. Invalidate on external commits, including vector replacements that
+    // preserve the timestamp, image ID, and row count.
     {
       SemanticSearchRequest warmReq;
       warmReq.modelId = modelId;
@@ -341,8 +341,8 @@ int main() {
       const auto afterMetaWrite = db.searchSemanticEmbeddings(warmReq);
       require(afterMetaWrite.totalIndexedCount == 4,
               "external metadata write should preserve indexed count");
-      require(db.semanticCacheLoadCountForTesting() == loadsBefore,
-              "external non-embedding write must not reload semantic cache");
+      require(db.semanticCacheLoadCountForTesting() == loadsBefore + 1,
+              "external commit must invalidate the semantic cache");
 
       // Now an external connection inserts a new embedding -> must reload
       {
@@ -354,8 +354,19 @@ int main() {
       const auto afterEmbWrite = db.searchSemanticEmbeddings(warmReq);
       require(afterEmbWrite.totalIndexedCount == 5,
               "external embedding write must be visible on next search");
-      require(db.semanticCacheLoadCountForTesting() == loadsBefore + 1,
-              "external embedding write must trigger semantic cache reload");
+      require(afterEmbWrite.hits.front().image.uuid == uuid(101),
+              "fixture embedding must be the nearest vector");
+      {
+        auto external = CatalogDatabase::open(dbPath);
+        external.upsertImageEmbedding(makeEmbedding(
+            uuid(101), modelId, rev, {0.0F, -1.0F, 0.0F, 0.0F},
+            EmbeddingQuantization::fp16, 10001));
+      }
+      const auto afterReplacement = db.searchSemanticEmbeddings(warmReq);
+      require(afterReplacement.totalIndexedCount == 5 &&
+                  afterReplacement.hits.front().image.uuid != uuid(101) &&
+                  db.semanticCacheLoadCountForTesting() == loadsBefore + 3,
+              "same-timestamp external replacement must update semantic ranking");
     }
 
     // 4. Delete embeddings for model & verify keyset cursor pagination over missing embeddings

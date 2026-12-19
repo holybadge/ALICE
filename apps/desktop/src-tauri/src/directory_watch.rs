@@ -6,7 +6,10 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{
+    event::{AccessKind, AccessMode, MetadataKind, ModifyKind},
+    EventKind, RecommendedWatcher, RecursiveMode, Watcher,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use uuid::Uuid;
@@ -184,6 +187,16 @@ fn trigger_directory_scan(
     result
 }
 
+fn affects_directory_catalog(kind: EventKind) -> bool {
+    match kind {
+        // A scan (and the gallery itself) opens files and directories to read
+        // them. Treating those opens as changes makes each scan enqueue another.
+        EventKind::Access(access) => matches!(access, AccessKind::Close(AccessMode::Write)),
+        EventKind::Modify(ModifyKind::Metadata(MetadataKind::AccessTime)) => false,
+        _ => true,
+    }
+}
+
 impl DirectoryWatchState {
     pub(crate) fn start(config_path: PathBuf, backend: BackendHandle) -> Result<Self, String> {
         let initial_entries = std::fs::read(&config_path)
@@ -199,7 +212,7 @@ impl DirectoryWatchState {
         let mut watcher =
             notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
                 let Ok(event) = event else { return };
-                if event.paths.is_empty() {
+                if event.paths.is_empty() || !affects_directory_catalog(event.kind) {
                     return;
                 }
                 let matched_roots: Vec<PathBuf> = {
@@ -493,6 +506,35 @@ impl DirectoryWatchState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn access_events_from_scanning_or_viewing_do_not_enqueue_another_scan() {
+        for kind in [
+            EventKind::Access(AccessKind::Open(AccessMode::Any)),
+            EventKind::Access(AccessKind::Open(AccessMode::Read)),
+            EventKind::Access(AccessKind::Read),
+            EventKind::Access(AccessKind::Close(AccessMode::Read)),
+            EventKind::Modify(ModifyKind::Metadata(MetadataKind::AccessTime)),
+        ] {
+            assert!(!affects_directory_catalog(kind), "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn catalog_changes_still_schedule_scans() {
+        use notify::event::{CreateKind, DataChange, RemoveKind, RenameMode};
+
+        for kind in [
+            EventKind::Create(CreateKind::File),
+            EventKind::Modify(ModifyKind::Data(DataChange::Any)),
+            EventKind::Access(AccessKind::Close(AccessMode::Write)),
+            EventKind::Modify(ModifyKind::Metadata(MetadataKind::WriteTime)),
+            EventKind::Modify(ModifyKind::Name(RenameMode::Both)),
+            EventKind::Remove(RemoveKind::File),
+        ] {
+            assert!(affects_directory_catalog(kind), "{kind:?}");
+        }
+    }
 
     #[test]
     fn watched_directory_submits_scan_contract_with_optional_collection() {

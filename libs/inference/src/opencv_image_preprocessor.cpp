@@ -220,6 +220,8 @@ OwnedTensorInput preprocessEmbeddingImage(
   cv::Mat resizedBgr;
   if (preprocess.resizeMode == EmbeddingResizeMode::stretchBilinear) {
     resizedBgr = resizeBilinearAxis(resizeBilinearAxis(sourceBgr, outW, true), outH, false);
+  } else if (preprocess.resizeMode == EmbeddingResizeMode::stretchBicubic) {
+    cv::resize(sourceBgr, resizedBgr, cv::Size(outW, outH), 0.0, 0.0, cv::INTER_CUBIC);
   } else if (preprocess.resizeMode == EmbeddingResizeMode::stretch) {
     if (sourceBgr.cols == outW && sourceBgr.rows == outH) {
       resizedBgr = sourceBgr;

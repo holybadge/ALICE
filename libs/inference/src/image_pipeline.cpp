@@ -44,7 +44,7 @@ OwnedTensorInput preprocessForManifest(const DecodedImage& decoded,
     if (manifest.fit == "stretch") {
       spec.resizeMode = manifest.resize == "bilinear"
                             ? EmbeddingResizeMode::stretchBilinear
-                            : EmbeddingResizeMode::stretch;
+                            : EmbeddingResizeMode::stretchBicubic;
     } else if (manifest.fit == "centerCrop") {
       spec.resizeMode = EmbeddingResizeMode::centerCrop;
     } else {

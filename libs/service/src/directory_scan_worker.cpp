@@ -181,8 +181,6 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
   if (const auto current = database.findJob(job.uuid)) emitJob(*current);
 
   constexpr std::size_t kPersistenceBatchSize = 32;
-  std::unordered_set<std::string> verifiedAvailablePaths;
-  verifiedAvailablePaths.reserve(files.size());
   std::uint64_t completed = 0;
   for (std::size_t offset = 0; offset < files.size();
        offset += kPersistenceBatchSize) {
@@ -207,22 +205,10 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
     if (stopping_) return;
     const auto afterPreparation = database.findJob(job.uuid);
     if (!afterPreparation || afterPreparation->status != catalog::JobStatus::running) return;
-    std::vector<std::string> candidateNormalizedPaths(preparedImages.size());
-    for (std::size_t index = 0; index < preparedImages.size(); ++index) {
-      if (preparedImages[index]) {
-        candidateNormalizedPaths[index] =
-            core::pathToPortableUtf8(preparedImages[index]->asset.normalizedPath);
-      }
-    }
-    const auto persisted = persistPreparedDesktopImages(
+    static_cast<void>(persistPreparedDesktopImages(
         database, imageDecoder_, std::move(preparedImages),
         collectionId ? std::optional<std::string_view>(*collectionId)
-                     : std::nullopt);
-    for (std::size_t index = 0; index < persisted.size(); ++index) {
-      if (persisted[index] && !candidateNormalizedPaths[index].empty()) {
-        verifiedAvailablePaths.insert(std::move(candidateNormalizedPaths[index]));
-      }
-    }
+                     : std::nullopt));
     completed += end - offset;
     database.updateJobProgress(job.uuid, completed, files.size(), nowMilliseconds());
     if (const auto progressed = database.findJob(job.uuid)) emitJob(*progressed);
@@ -246,29 +232,17 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
         *relative.begin() == std::filesystem::path("..")) {
       continue;
     }
-    std::string_view availability;
-    if (verifiedAvailablePaths.contains(
-            core::pathToPortableUtf8(asset.normalizedPath))) {
-      availability = "available";
-    } else {
-      std::error_code statusError;
-      const auto status = std::filesystem::status(
-          core::pathForFilesystem(asset.normalizedPath), statusError);
-      const auto statusCondition = statusError.default_error_condition();
-      const bool missing =
-          !statusError
-              ? !std::filesystem::exists(status)
-              : statusCondition == std::make_error_condition(
-                                       std::errc::no_such_file_or_directory) ||
-                    statusCondition == std::make_error_condition(
-                                           std::errc::not_a_directory);
-      availability = missing ? "missing"
-                             : statusError
-                                   ? "permission_denied"
-                                   : std::filesystem::is_regular_file(status)
-                                         ? "available"
-                                         : "missing";
-    }
+    // An earlier batch can have been moved or deleted while later batches ran.
+    std::error_code statusError;
+    const auto status = std::filesystem::status(
+        core::pathForFilesystem(asset.normalizedPath), statusError);
+    const auto statusCondition = statusError.default_error_condition();
+    const bool missing =
+        !statusError ? !std::filesystem::is_regular_file(status)
+                     : statusCondition == std::errc::no_such_file_or_directory ||
+                           statusCondition == std::errc::not_a_directory;
+    const std::string_view availability =
+        missing ? "missing" : statusError ? "permission_denied" : "available";
     if (asset.availability != availability || !asset.assetsMatch) {
       availabilityUpdates.push_back(
           {asset.imageUuid, std::string(availability)});
