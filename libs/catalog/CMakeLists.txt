@@ -1,5 +1,5 @@
 foreach(version RANGE 1 10)
-  set(schema_file "${PROJECT_SOURCE_DIR}/docs/schema-v${version}.sql")
+  set(schema_file "${CMAKE_CURRENT_SOURCE_DIR}/migrations/schema-v${version}.sql")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${schema_file}")
   file(READ "${schema_file}" schema_sql)
   # Hash the SQL in a checkout-independent form. Older builds hashed raw files,

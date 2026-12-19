@@ -1,2 +1,3 @@
 # Executable migrations have one canonical line ending across checkouts.
-docs/schema-v*.sql text eol=lf
+libs/catalog/migrations/schema-v*.sql text eol=lf
+docs/schema.sql text eol=lf

@@ -130,7 +130,7 @@ for (const filePath of markdownFiles) {
   }
 }
 
-// 2. Validate docs/README.md index coverage for docs/*.md and docs/schema-v*.sql.
+// 2. Validate docs/README.md index coverage for docs/*.md and the schema snapshot.
 const docsIndexPath = resolve(docsRoot, "README.md");
 const docsIndexContent = readFileSync(docsIndexPath, "utf8");
 const docsIndexTargets = new Set(
@@ -155,7 +155,12 @@ const topLevelDocs = readdirSync(docsRoot, { withFileTypes: true })
   .sort()
   .map((name) => `docs/${name}`);
 
-const schemaFiles = readdirSync(docsRoot, { withFileTypes: true })
+requireIndexed(topLevelDocs, "doc");
+requireIndexed(["docs/schema.sql"], "schema snapshot");
+
+// 3. Validate SQLite schema version parity across migrations, the snapshot, CMake, C++, and Rust backup.
+const migrationsDir = "libs/catalog/migrations";
+const schemaFiles = readdirSync(resolve(repoRoot, migrationsDir), { withFileTypes: true })
   .filter((entry) => entry.isFile() && /^schema-v\d+\.sql$/.test(entry.name))
   .map((entry) => entry.name)
   .sort((a, b) => {
@@ -164,22 +169,15 @@ const schemaFiles = readdirSync(docsRoot, { withFileTypes: true })
     return na - nb;
   });
 
-requireIndexed(topLevelDocs, "doc");
-requireIndexed(
-  schemaFiles.map((name) => `docs/${name}`),
-  "schema SQL"
-);
-
-// 3. Validate SQLite schema version parity across SQL files, CMake, C++, and Rust backup.
 const schemaNumbers = schemaFiles.map((name) => Number(name.match(/\d+/)[0]));
 let maxSchemaVersion = 0;
 if (schemaNumbers.length === 0) {
-  errors.push("[schema-sync] No docs/schema-v*.sql files found");
+  errors.push(`[schema-sync] No ${migrationsDir}/schema-v*.sql files found`);
 } else {
   for (let i = 0; i < schemaNumbers.length; i += 1) {
     if (schemaNumbers[i] !== i + 1) {
       errors.push(
-        `[schema-sync] docs/schema-v*.sql is not contiguous 1..N (got ${schemaNumbers.join(", ")})`
+        `[schema-sync] ${migrationsDir}/schema-v*.sql is not contiguous 1..N (got ${schemaNumbers.join(", ")})`
       );
       break;
     }
@@ -202,6 +200,11 @@ function readSchemaUpperBound(relPath, regex, label) {
   return Number(match[1]);
 }
 
+const snapshotVersion = readSchemaUpperBound(
+  "docs/schema.sql",
+  /^-- ALICE catalog schema snapshot: v(\d+)\b/,
+  "snapshot schema version"
+);
 const cmakeMax = readSchemaUpperBound(
   "libs/catalog/CMakeLists.txt",
   /foreach\s*\(\s*version\s+RANGE\s+1\s+(\d+)\s*\)/,
@@ -219,13 +222,14 @@ const rustMax = readSchemaUpperBound(
 );
 
 for (const [label, value] of [
+  ["docs/schema.sql", snapshotVersion],
   ["libs/catalog/CMakeLists.txt", cmakeMax],
   ["libs/catalog/src/catalog_database.cpp", cppMax],
   ["apps/desktop/src-tauri/src/catalog_backup.rs", rustMax],
 ]) {
   if (value !== null && maxSchemaVersion > 0 && value !== maxSchemaVersion) {
     errors.push(
-      `[schema-sync] Schema version mismatch: docs/schema-v*.sql max is v${maxSchemaVersion}, but ${label} has v${value}`
+      `[schema-sync] Schema version mismatch: latest migration is v${maxSchemaVersion}, but ${label} has v${value}`
     );
   }
 }
@@ -239,5 +243,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `Docs check OK: ${markdownFiles.length} markdown files, ${checkedLinks} relative links, ${topLevelDocs.length} indexed docs, schema v${maxSchemaVersion} synced across SQL/CMake/C++/Rust.`
+  `Docs check OK: ${markdownFiles.length} markdown files, ${checkedLinks} relative links, ${topLevelDocs.length} indexed docs, schema v${maxSchemaVersion} synced across migrations/snapshot/CMake/C++/Rust.`
 );

@@ -8,6 +8,7 @@ See also: [Windows Build Guide](../docs/build-windows.md), [Linux Build Guide](.
 
 - `dev.mjs`: Cross-platform entry point for toolchain checks, C++ builds, tests, and packaging (invoked by root `package.json`).
 - `check_docs.mjs`: Validates relative Markdown links, `docs/README.md` index coverage, and SQLite schema version parity (`npm run docs:check`).
+- `generate_schema_snapshot.py`: Regenerates `docs/schema.sql` from the catalog migrations; `--check` verifies freshness without writing.
 - `check_version_sync.mjs`: Verifies version parity across `package.json`, `apps/desktop/package.json`, `Cargo.toml`, `tauri.conf.json`, and `CMakeLists.txt` (`npm run version:check`).
 - `install_linux_build_dependencies.sh`: Installs Ubuntu/Debian C++ and Tauri desktop build dependencies (`--cpp-only` for C++ only).
 - `update_brand_icons.mjs`: Regenerates web, Windows, and Linux icons from the SVG brand master.

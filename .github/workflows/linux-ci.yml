@@ -78,7 +78,9 @@ jobs:
         run: node scripts/check_version_sync.mjs
 
       - name: Check documentation integrity and schema sync
-        run: node scripts/check_docs.mjs
+        run: |
+          node scripts/check_docs.mjs
+          python3 scripts/generate_schema_snapshot.py --check
 
       - name: Check patch formatting
         run: git diff --check

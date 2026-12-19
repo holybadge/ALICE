@@ -29,7 +29,7 @@ mkdir -p -- "${staging_dir}"
 trap 'rm -rf -- "${staging_dir}"' EXIT
 git ls-files -z --cached --others --exclude-standard -- \
   CMakeLists.txt LICENSE NOTICE WINDOWS-ML-EXCEPTION.txt cmake libs apps tools \
-  docs/schema-v\*.sql scripts/stage_frontend_notices.py packaging/flatpak \
+  scripts/stage_frontend_notices.py packaging/flatpak \
   | tar --create --file=- --null --files-from=- \
   | tar --extract --file=- --directory="${staging_dir}"
 

@@ -28,20 +28,32 @@ All desktop filters compile into parameterized SQL in `libs/catalog`:
 - **Keyset Cursor Pagination**: Every sort appends `images.id` as a deterministic tie-breaker and captures a first-page `snapshotImportedAt` + max internal `id` bound so concurrent imports keep pagination stable. Cursors are base64url-encoded JSON bound to a SHA-256 hash of the normalized query.
 - **In-Memory Semantic Index Cache**: `CatalogDatabase::SemanticIndexCache` lazily loads contiguous vector buffers per `(model_id, model_revision)`, invalidates automatically across processes via `PRAGMA data_version`, and scores cosine similarity using runtime-detected `AVX2 + FMA + F16C` on x86_64 with a portable scalar fallback and multi-threaded chunking.
 
-## Migration Chain (`schema-v1.sql`..`schema-v8.sql`)
+## Schema Snapshot and Migrations
 
-CMake embeds the raw SQL and SHA-256 checksum of every migration in `docs/schema-v1.sql` through `docs/schema-v8.sql` directly into `libs/catalog`. On open, `CatalogDatabase::open` verifies previously applied checksums in `schema_migrations`, applies pending migrations atomically inside `BEGIN IMMEDIATE`, runs `PRAGMA foreign_key_check`, and refuses to open databases newer than schema `v8` or with tampered checksums.
+The generated [schema snapshot](schema.sql) shows the current tables, indexes, and triggers. It contains DDL only: it does not populate `schema_migrations` and must not be used to initialize or upgrade an ALICE catalog.
 
-| Version | File | Summary |
-| --- | --- | --- |
-| `v1` | [schema-v1.sql](schema-v1.sql) | Base catalog, tag materialization, swatches, duplicates, jobs, and saved queries |
-| `v2` | [schema-v2.sql](schema-v2.sql) | Fingerprint cache source identity (`file_size`, `mtime`), tone mean/stddev, and timestamp |
-| `v3` | [schema-v3.sql](schema-v3.sql) | `inference_execution_jobs` and `inference_execution_items` |
-| `v4` | [schema-v4.sql](schema-v4.sql) | Explicit disjoint input descriptors (`local_catalog` vs. `uploaded`) on execution items |
-| `v5` | [schema-v5.sql](schema-v5.sql) | `image_user_attributes` (favorite, 0–5 rating, notes) |
-| `v6` | [schema-v6.sql](schema-v6.sql) | Ranked multi-swatch dominant colors and `primary_oklab_*` rename |
-| `v7` | [schema-v7.sql](schema-v7.sql) | Extended `inference_runs.backend` enum (`onnx_winml`, `onnx_directml`) |
-| `v8` | [schema-v8.sql](schema-v8.sql) | `image_embeddings` table with `(model_id, model_revision, image_id)` primary key |
+The executable SQL lives in [`libs/catalog/migrations/`](../libs/catalog/migrations/). CMake embeds each migration's SQL and SHA-256 checksum. On open, `CatalogDatabase::open` verifies recorded checksums, applies each pending migration in its own `BEGIN IMMEDIATE` transaction, and runs `PRAGMA foreign_key_check`. It rejects catalogs with mismatched checksums or a schema newer than this application. Keep released migration files unchanged; add a new version for schema changes.
+
+| Version | Summary |
+| --- | --- |
+| `v1` | Base catalog, tag materialization, swatches, duplicates, jobs, and saved queries |
+| `v2` | Fingerprint cache source identity (`file_size`, `mtime`), tone mean/stddev, and timestamp |
+| `v3` | `inference_execution_jobs` and `inference_execution_items` |
+| `v4` | Distinct input descriptors (`local_catalog` vs. `uploaded`) on execution items |
+| `v5` | `image_user_attributes` (favorite, 0–5 rating, notes) |
+| `v6` | Ranked multi-swatch dominant colors and `primary_oklab_*` rename |
+| `v7` | Extended `inference_runs.backend` values (`onnx_winml`, `onnx_directml`) |
+| `v8` | `image_embeddings` table with `(model_id, model_revision, image_id)` primary key |
+| `v9` | FTS5 trigram index for filenames and user notes |
+| `v10` | Embedded generation metadata and FTS indexing of prompts and model names |
+
+After adding a migration, regenerate the snapshot from the repository root using Python with SQLite 3.37+ and FTS5 enabled:
+
+```bash
+uv run --no-project python scripts/generate_schema_snapshot.py
+```
+
+Linux CI replays the migrations and checks the snapshot for changes with `--check`.
 
 ## `.taggerpack` v3 Exchange Format
 
@@ -57,4 +69,4 @@ Implemented in `apps/desktop/src-tauri/src/data_exchange/`, `.taggerpack` is a Z
 Implemented in `apps/desktop/src-tauri/src/catalog_backup.rs`, `.alicebackup` is a full-catalog SQLite snapshot ZIP for local backup and hot-reload restore:
 
 - **Structure**: Contains `backup-manifest.json` (`format: "alice-catalog-backup"`, `version: 1`, `appVersion`, `createdAt`, `schemaVersion`, `databaseFile`, `databaseSize`, `databaseSha256`, `imageCount`, `collectionCount`) and `catalog.sqlite3`.
-- **Consistent Creation & Restore**: The sidecar executes SQLite `VACUUM INTO` (`catalog.backup` RPC) to produce a consistent single-file database snapshot, which Rust hashes and zips. Restore verifies the SQLite header, SHA-256 digest, and `schemaVersion <= 8` bound, preserves a safety copy of the active database, swaps in the restored file, and hot-restarts the sidecar.
+- **Consistent Creation & Restore**: The sidecar executes SQLite `VACUUM INTO` (`catalog.backup` RPC) to produce a consistent single-file database snapshot, which Rust hashes and zips. Restore verifies the SQLite header, SHA-256 digest, and `schemaVersion <= 10` bound, preserves a safety copy of the active database, swaps in the restored file, and hot-restarts the sidecar.

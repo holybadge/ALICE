@@ -26,7 +26,8 @@ from benchmark_support import JobMeasurement
 def create_catalog(database: Path, source: Path) -> None:
     with closing(sqlite3.connect(database)) as connection:
         for version in range(1, 7):
-            connection.executescript((REPOSITORY / "docs" / f"schema-v{version}.sql").read_text())
+            migration = REPOSITORY / "libs/catalog/migrations" / f"schema-v{version}.sql"
+            connection.executescript(migration.read_text(encoding="utf-8"))
         connection.execute(
             "INSERT INTO images(id,uuid,mime_type,width,height,imported_at,updated_at) "
             "VALUES(1,'image-uuid','image/png',8,8,1,1)"

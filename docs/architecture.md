@@ -65,7 +65,7 @@ flowchart LR
 | `tools/` | Standalone CLI utilities (`tagger_model_infer`, `tagger_model_compare`, `tagger_model_package_install`, `tagger_model_registry_list`, `tagger_tensorrt_cache_publish`) |
 | `scripts/` | Cross-platform `dev.mjs` entry point, Linux/Windows build/staging/packaging scripts, notice/compliance tooling, tests, and benchmarks |
 | `tests/` | C++ integration tests (`CMakeLists.txt`), Python `unittest` suites, PowerShell packaging/terms checks, and regression fixtures |
-| `docs/` | Developer documentation and SQLite schema files (`schema-v1.sql`..`schema-v8.sql`) |
+| `docs/` | Developer documentation and the generated [SQLite schema snapshot](schema.sql) |
 
 ## Executable Naming and Upgrade Compatibility
 

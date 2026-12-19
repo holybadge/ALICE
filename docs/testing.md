@@ -13,7 +13,8 @@ Run from the repository root:
 | `npm run check` | Full pre-submission gate: version sync, C++ CTest, frontend build + CDP interaction tests, Rust `fmt` + `test` |
 | `npm run check:fast` | Fast local pre-check: version sync, frontend build, Rust `fmt` + `check` |
 | `npm run version:check` | Verifies version parity (`0.2.1`) across `package.json`, `apps/desktop/package.json`, `Cargo.toml`, `tauri.conf.json`, `CMakeLists.txt`, and lockfiles |
-| `npm run docs:check` | Validates relative Markdown links, index coverage, declaration headers, and SQLite schema version (`v8`) parity across SQL, CMake, C++, and Rust |
+| `npm run docs:check` | Validates relative Markdown links, index coverage, and schema version parity across the SQL snapshot, migration files, CMake, C++, and Rust |
+| `uv run --no-project python scripts/generate_schema_snapshot.py --check` | Replays migrations in an in-memory SQLite database and checks that `docs/schema.sql` is up to date; also runs in Linux CI |
 | `npm run test:cpp` | Builds all C++ targets and runs `ctest --preset linux-debug` (or Windows host test suite) |
 | `npm run test:rust` | Runs `cargo fmt --all -- --check` and `cargo test --locked` in `apps/desktop/src-tauri/` |
 | `npm run test:desktop` | Runs `tsc --noEmit`, Vite build, and headless Chrome/Edge CDP interaction tests (`scripts/test_desktop_interactions.mjs`) |
