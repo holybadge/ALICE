@@ -1,0 +1,22 @@
+diff --git a/libs/catalog/src/catalog_database.cpp b/libs/catalog/src/catalog_database.cpp
+index 9d95e15..3b2d74b 100644
+--- a/libs/catalog/src/catalog_database.cpp
++++ b/libs/catalog/src/catalog_database.cpp
+@@ -9,6 +9,7 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <cmath>
++#include <cstdlib>
+ #include <limits>
+ #include <stdexcept>
+ #include <string>
+@@ -788,6 +789,9 @@ CatalogDatabase CatalogDatabase::open(const std::filesystem::path& path) {
+   execute(raw, "PRAGMA foreign_keys=ON");
+   execute(raw, "PRAGMA journal_mode=WAL");
+   execute(raw, "PRAGMA synchronous=NORMAL");
++  if (std::getenv("ALICE_ABLATION_NO_AUTO_CHECKPOINT")) {
++    execute(raw, "PRAGMA wal_autocheckpoint=0");
++  }
+   applyMigrations(raw);
+   return CatalogDatabase(normalized, std::move(connection));
+ }

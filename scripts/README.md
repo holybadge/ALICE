@@ -56,4 +56,5 @@ See also: [Windows Build Guide](../docs/build-windows.md), [Linux Build Guide](.
 - `benchmark_gallery.mjs`: Synthetic gallery scroll and render benchmark (`npm run desktop:benchmark`).
 - `benchmark_support.py`: Shared helpers for Python benchmark scripts.
 - `benchmark_directory_import.py`: Benchmarks directory scanning and import throughput.
+- `benchmark_scan_ablation.py`: Compares stock and experimentally patched sidecars on a synthetic corpus. To reproduce the recorded design, build stock `4a9c2bd` in Release, apply `benchmarks/directory-scan-ablation.patch` to a detached worktree at the same revision, rebuild, and pass their executable paths as `--stock` and `--ablation`. The optional `benchmarks/directory-scan-checkpoint-diagnostic.patch` is used with `--checkpoint-diagnostic` for the WAL checkpoint follow-up. Run with `uv run --no-project --with pillow==12.3.0 python scripts/benchmark_scan_ablation.py --help` from the repository root for controls and output format.
 - `benchmark_duplicates.py`: Benchmarks duplicate detection performance.

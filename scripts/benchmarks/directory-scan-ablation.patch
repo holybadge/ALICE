@@ -1,0 +1,114 @@
+diff --git a/libs/service/src/desktop_image_import.cpp b/libs/service/src/desktop_image_import.cpp
+index 379216a..a8cf4d7 100644
+--- a/libs/service/src/desktop_image_import.cpp
++++ b/libs/service/src/desktop_image_import.cpp
+@@ -3,6 +3,7 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <condition_variable>
++#include <cstdlib>
+ #include <deque>
+ #include <mutex>
+ #include <stdexcept>
+@@ -153,7 +154,8 @@ std::vector<std::optional<PreparedDesktopImage>> prepareDesktopImages(
+   if (failureCodes && failureCodes->size() != paths.size()) {
+     throw std::invalid_argument("desktop image preparation failure codes have wrong size");
+   }
+-  constexpr std::size_t kPreparationConcurrency = 4;
++  static const std::size_t kPreparationConcurrency =
++      std::getenv("ALICE_ABLATION_SINGLE_PREP_WORKER") ? 1 : 4;
+   std::vector<std::optional<PreparedDesktopImage>> results(paths.size());
+   std::vector<std::size_t> workIndices;
+   workIndices.reserve(paths.size());
+@@ -425,9 +427,17 @@ std::vector<std::optional<DesktopImageImport>> persistPreparedDesktopImages(
+           prepared.width, prepared.height};
+     }
+     if (!generationMetadataBatch.empty()) {
+-      try {
+-        database.upsertImageGenerationMetadataBatch(generationMetadataBatch);
+-      } catch (const std::exception&) {
++      static const bool singleMetadataWrites =
++          std::getenv("ALICE_ABLATION_SINGLE_METADATA_WRITES") != nullptr;
++      bool needsSingleWrites = singleMetadataWrites;
++      if (!singleMetadataWrites) {
++        try {
++          database.upsertImageGenerationMetadataBatch(generationMetadataBatch);
++        } catch (const std::exception&) {
++          needsSingleWrites = true;
++        }
++      }
++      if (needsSingleWrites) {
+         for (const auto& meta : generationMetadataBatch) {
+           try {
+             database.upsertImageGenerationMetadata(meta);
+diff --git a/libs/service/src/directory_scan_worker.cpp b/libs/service/src/directory_scan_worker.cpp
+index 0e407ff..910bec1 100644
+--- a/libs/service/src/directory_scan_worker.cpp
++++ b/libs/service/src/directory_scan_worker.cpp
+@@ -3,6 +3,7 @@
+ #include <json/json.h>
+
+ #include <algorithm>
++#include <cstdlib>
+ #include <memory>
+ #include <optional>
+ #include <set>
+@@ -223,32 +224,44 @@ void DirectoryScanWorker::process(catalog::CatalogDatabase& database,
+   if (normalizedRootError || !normalizedRoot.is_absolute()) {
+     throw std::runtime_error("directory scan root could not be normalized");
+   }
+-  std::vector<catalog::DesktopImageAvailabilityUpdate> availabilityUpdates;
+-  for (const auto& asset :
+-       database.listDesktopImageAvailabilityUnderPrefix(normalizedRoot)) {
+-    const auto relative =
+-        asset.normalizedPath.lexically_relative(normalizedRoot);
++  const auto availabilityFor = [&](const std::filesystem::path& path)
++      -> std::optional<std::string_view> {
++    const auto relative = path.lexically_relative(normalizedRoot);
+     if (relative.empty() || relative.is_absolute() ||
+         *relative.begin() == std::filesystem::path("..")) {
+-      continue;
++      return std::nullopt;
+     }
+     // An earlier batch can have been moved or deleted while later batches ran.
+     std::error_code statusError;
+-    const auto status = std::filesystem::status(
+-        core::pathForFilesystem(asset.normalizedPath), statusError);
++    const auto status = std::filesystem::status(core::pathForFilesystem(path), statusError);
+     const auto statusCondition = statusError.default_error_condition();
+     const bool missing =
+         !statusError ? !std::filesystem::is_regular_file(status)
+                      : statusCondition == std::errc::no_such_file_or_directory ||
+                            statusCondition == std::errc::not_a_directory;
+-    const std::string_view availability =
+-        missing ? "missing" : statusError ? "permission_denied" : "available";
+-    if (asset.availability != availability || !asset.assetsMatch) {
+-      availabilityUpdates.push_back(
+-          {asset.imageUuid, std::string(availability)});
++    return missing ? "missing" : statusError ? "permission_denied" : "available";
++  };
++  static const bool unscopedReconciliation =
++      std::getenv("ALICE_ABLATION_UNSCOPED_RECONCILIATION") != nullptr;
++  if (unscopedReconciliation) {
++    for (const auto& asset : database.listDesktopImageAssets()) {
++      if (const auto availability = availabilityFor(asset.normalizedPath)) {
++        database.updateDesktopImageAvailability(asset.imageUuid, *availability, now);
++      }
++    }
++  } else {
++    std::vector<catalog::DesktopImageAvailabilityUpdate> availabilityUpdates;
++    for (const auto& asset :
++         database.listDesktopImageAvailabilityUnderPrefix(normalizedRoot)) {
++      const auto availability = availabilityFor(asset.normalizedPath);
++      if (availability &&
++          (asset.availability != *availability || !asset.assetsMatch)) {
++        availabilityUpdates.push_back(
++            {asset.imageUuid, std::string(*availability)});
++      }
+     }
++    database.updateDesktopImageAvailabilityBatch(availabilityUpdates, now);
+   }
+-  database.updateDesktopImageAvailabilityBatch(availabilityUpdates, now);
+   database.succeedJob(job.uuid, now);
+   if (const auto succeeded = database.findJob(job.uuid)) emitJob(*succeeded);
+ }
