@@ -13,7 +13,7 @@ ALICE is a local-first, zero-copy image gallery with structured search and optio
 | Area | Remaining work |
 | --- | --- |
 | Desktop distribution | Evaluate Windows Authenticode signing and a signed updater channel. Verify packaging on the target systems before publishing. |
-| Agent CLI | Ship the [CLI and standalone Skill](api-contracts.md#3-controlled-local-cli-alice-gallery). Add service-account diagnostics that verify the executable, expected catalog and model coverage without opening or initializing an unintended catalog. |
+| Agent CLI | Ship the [CLI (`doctor`, compact search, previews) and standalone Skill](api-contracts.md#3-controlled-local-cli-alice-gallery) in the next release packages and update end-user docs on release. |
 | Performance | Benchmark GPU throughput on real hardware. Extend directory-scan measurements to 50k and 100k out-of-scope assets on Linux and Windows using the [benchmark driver](../scripts/README.md#model-utilities--benchmarks); separate prefix-query and batch-update effects. Measure semantic cache rebuilds, worst-case clustering, and idle VRAM release before changing those paths. |
 
 ## Agent Search & Delivery

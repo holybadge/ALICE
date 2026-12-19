@@ -87,6 +87,14 @@ class ModelRegistry {
       std::vector<InferenceBackend> backendPreference,
       ModelRegistryDiagnostics& diagnostics);
 
+  // Strictly read-only inspection variant of loadIsolated: never creates
+  // directories and never removes abandoned .staging-* directories.
+  // Returns an empty registry if modelRoot does not exist.
+  static ModelRegistry inspectReadOnly(
+      const std::filesystem::path& modelRoot,
+      std::vector<InferenceBackend> backendPreference,
+      ModelRegistryDiagnostics& diagnostics);
+
   [[nodiscard]] std::span<const ManifestModelPackage> packages() const noexcept;
   [[nodiscard]] std::vector<std::string_view> modelIds() const;
   [[nodiscard]] std::vector<std::string_view> revisions(

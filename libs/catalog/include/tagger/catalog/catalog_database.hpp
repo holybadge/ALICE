@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -759,9 +760,100 @@ struct NewImageAsset {
   std::optional<std::string> sourceAnalysisIdentity;
 };
 
+enum class CatalogInspectionStatus {
+  ok,
+  invalidPath,
+  missing,
+  unsafeSymlink,
+  notAFile,
+  unreadable,
+  walUnreadable,
+  journalUnreadable,
+  uninitialized,
+  invalidSchema,
+  needsMigration,
+  schemaTooNew,
+};
+
+struct CatalogTaggingModelCoverage {
+  std::string modelId;
+  std::string revision;
+  std::uint64_t activeImageCount = 0;
+};
+
+struct CatalogEmbeddingModelCoverage {
+  std::string modelId;
+  std::string modelRevision;
+  std::size_t dimension = 0;
+  std::size_t maxDimension = 0;
+  bool hasDimensionMismatch = false;
+  inference::EmbeddingQuantization quantization =
+      inference::EmbeddingQuantization::fp16;
+  std::uint64_t imageCount = 0;
+  std::int64_t updatedAt = 0;
+};
+
+struct CatalogInspectionOptions {
+  // When false (default), inspection is strictly immutable: it refuses to open
+  // catalogs with any -wal, -shm, or -journal sidecar so SQLite never creates
+  // or modifies sidecars.
+  // When true, inspection may open a live WAL catalog when BOTH -wal and -shm
+  // already exist (and no -journal exists), using SQLITE_OPEN_READONLY,
+  // SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, and PRAGMA query_only=ON. Because SQLite's
+  // WAL reader maps -shm (and may recreate -shm in a writable directory if a
+  // concurrent writer closes between preflight and SQLite open), allowLiveWal
+  // is SQL-read-only but NOT strictly filesystem-immutable.
+  bool allowLiveWal = false;
+};
+
+struct CatalogInspection {
+  std::filesystem::path path;
+  CatalogInspectionStatus status = CatalogInspectionStatus::missing;
+  std::string errorMessage;
+  // "immutable", "live_wal_readonly", or empty when not opened.
+  std::string readMode;
+  bool strictlyImmutable = true;
+  bool exists = false;
+  bool isRegularFile = false;
+  bool isSymlink = false;
+  bool parentIsSymlink = false;
+  bool ancestorIsSymlink = false;
+  std::uint64_t fileSizeBytes = 0;
+  bool walExists = false;
+  std::uint64_t walSizeBytes = 0;
+  bool shmExists = false;
+  bool journalExists = false;
+  std::uint64_t journalSizeBytes = 0;
+  int schemaVersion = 0;
+  int expectedSchemaVersion = 10;
+  std::uint64_t imageCount = 0;
+  std::uint64_t availableImageCount = 0;
+  std::uint64_t missingImageCount = 0;
+  std::uint64_t collectionCount = 0;
+  std::uint64_t taggedImageCount = 0;
+  std::vector<CatalogTaggingModelCoverage> taggingModels;
+  std::vector<CatalogEmbeddingModelCoverage> embeddingModels;
+};
+
 class CatalogDatabase {
  public:
+  static constexpr int kCurrentSchemaVersion = 10;
+
   static CatalogDatabase open(const std::filesystem::path& path);
+  // Read-only inspection for diagnostics: never creates the catalog or parent
+  // directories, never runs migrations, and never writes SQL data. By default
+  // (allowLiveWal=false), opens only cleanly closed catalogs in SQLite
+  // immutable=1 mode, fails closed on any -wal, -shm, or -journal sidecar, and
+  // rechecks sidecars and main-file stability after reading so zero files or
+  // sidecars are created or modified. Reliable immutable inspection requires
+  // the catalog to remain quiescent throughout the operation; preflight and
+  // postflight probes detect sidecar or file changes but cannot provide atomic
+  // exclusion against concurrent writers. With allowLiveWal=true, live WAL
+  // catalogs with existing -wal and -shm may be opened SQL-read-only
+  // (strictlyImmutable=false; see CatalogInspectionOptions).
+  [[nodiscard]] static CatalogInspection inspectReadOnly(
+      const std::filesystem::path& path,
+      const CatalogInspectionOptions& options = {});
   ~CatalogDatabase();
 
   CatalogDatabase(const CatalogDatabase&) = delete;
@@ -1013,5 +1105,15 @@ class CatalogDatabase {
   std::unique_ptr<sqlite3, void (*)(sqlite3*)> connection_;
   mutable std::unique_ptr<SemanticIndexCache> semanticCache_;
 };
+
+namespace detail {
+// Test-only entry point exposing a post-preflight hook so regression tests can
+// deterministically simulate a concurrent writer starting between immutable
+// preflight checks and postflight quiescence verification.
+[[nodiscard]] CatalogInspection inspectReadOnlyWithPostPreflightHook(
+    const std::filesystem::path& path,
+    const CatalogInspectionOptions& options,
+    const std::function<void()>& afterPreflightHook);
+}  // namespace detail
 
 }  // namespace tagger::catalog

@@ -414,7 +414,8 @@ std::unique_ptr<CatalogLoopbackAdapter> createInferenceAdapter(
   }
   return std::make_unique<CatalogLoopbackAdapter>(
       database,
-      buildInferenceExecutionCapabilities(core::generateUuidV7(), "0.2.1", manifests));
+      buildInferenceExecutionCapabilities(core::generateUuidV7(),
+                                          ALICE_APPLICATION_VERSION, manifests));
 }
 
 }  // namespace detail
@@ -458,7 +459,7 @@ std::string LocalService::healthJson() const {
   root["status"] = modelDiagnostics_.invalidPackageCount == 0 ? "ok"
                                                                : "degraded";
   root["apiVersion"] = std::string(kLocalApiVersion);
-  root["applicationVersion"] = "0.2.1";
+  root["applicationVersion"] = std::string(ALICE_APPLICATION_VERSION);
   root["catalogSchemaVersion"] = database_.schemaVersion();
   Json::Value capabilities(Json::arrayValue);
   capabilities.append("catalog.query.v1");

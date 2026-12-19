@@ -15,15 +15,17 @@ Use this skill only with the operator-authorized catalog. If the catalog is unav
 # Set ALICE_BIN and ALICE_DB explicitly for a service account.
 BIN="${ALICE_BIN:-$(command -v alice-gallery)}"
 DB="${ALICE_DB:-${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop/catalog.sqlite3}"
-test -n "$BIN" && test -x "$BIN" && test -f "$DB" || exit 1
-"$BIN" --database "$DB" health
+# Strictly read-only preflight: verifies executable, expected catalog, and model coverage
+# without creating, migrating, or modifying the catalog or model root.
+"$BIN" --database "$DB" doctor --require-catalog
 ```
 
 - `alice-gallery --version` / `alice-gallery -V` — Print `alice-gallery X.Y.Z`; no catalog access. Check `alice-gallery --help` for features if packages share a version or an older binary does not recognize `--version`.
 - `alice-gallery` / `alice-gallery --help` / `alice-gallery -h` — Text help (does not open a database or touch the model repository).
 - `alice-gallery help` — Versioned JSON help (no `--database` required).
+- `alice-gallery [--database /abs/path/to/catalog.sqlite3] doctor [options]` — Service-account diagnostics (strictly immutable by default; SQL-read-only with `--allow-live-wal`). Checks executable identity, optional catalog existence/schema/counts, installed tagger and embedding models, and coverage thresholds without creating the catalog or parent directories, migrating SQLite schemas, or cleaning `.staging-*` directories. Rejects `.`/`..` traversal, symlinked ancestors/files/sidecars, and `--model-repository` (exit `2`). By default (`readOnly: true`, `strictlyImmutable: true`), any `-journal` fails closed with `journal_unreadable` and any `-wal` (including zero-byte) or `-shm` fails closed with `wal_unreadable` so zero files or sidecars are created or modified; reliable immutable inspection requires the catalog to remain quiescent throughout the run (preflight and postflight probes detect sidecar or file changes, not atomic writer exclusion). Pass `--allow-live-wal` only when inspecting a live WAL catalog where both `-wal` and `-shm` already exist and no `-journal` exists (`readOnly: false`, `sqlReadOnly: true`, `strictlyImmutable: false`; rollback journals and incomplete WAL/SHM pairs still fail closed, and because SQLite's WAL reader maps `-shm`, it may recreate `-shm` in a writable directory if a concurrent writer closes mid-check). Returns exit `0` when ready, exit `1` with `error.code == "diagnostics_failed"` and the full `result` report when any check fails.
 - Put startup options before the subcommand. `--database=/abs/path` and `--model-repository=/abs/path` are also accepted; `--` can end startup options.
-- `--database /abs/path/to/catalog.sqlite3` is **required** for catalog commands and must be an **absolute path**. Verify it exists before querying; do not search arbitrary home directories or let the CLI silently initialize an empty catalog.
+- `--database /abs/path/to/catalog.sqlite3` is **required** for catalog commands other than `help`/`doctor` and must be an **absolute path**. Run `doctor --require-catalog` (or verify the file exists) before querying; do not search arbitrary home directories or let normal commands silently initialize an empty catalog.
 - `--model-repository /abs/path/to/repository` **imports** a model repository into the model root (`${XDG_DATA_HOME:-$HOME/.local/share}/tagger/models`, overrideable via `TAGGER_MODEL_ROOT`); it does not merely select a directory for one command.
 - `--stdio` is reserved for desktop NDJSON RPC sidecar mode over `stdin`/`stdout` (incompatible with CLI subcommands).
 - All startup paths and file-path flags (e.g. `--reference-image`, `--params-file`) should be absolute paths.
@@ -37,7 +39,7 @@ test -n "$BIN" && test -x "$BIN" && test -f "$DB" || exit 1
 - For `images query` pagination, omit `--json-lines` and pass `result.nextCursor` to `--cursor` with identical filters and sort settings.
 - Exit codes:
   - `0`: success
-  - `1`: runtime/service error, not found, or a waited job that did not end in `succeeded` (failed/cancelled jobs may emit a result envelope with exit code `1`)
+  - `1`: runtime/service error, not found, failed `doctor` checks (`error.code == "diagnostics_failed"` with the full `result` report), or a waited job that did not end in `succeeded` (failed/cancelled jobs may emit a result envelope with exit code `1`)
   - `2`: usage, validation, missing `--confirm-destructive`, or startup error (startup failures go to `stderr`)
 
 ## Commands
@@ -45,7 +47,8 @@ test -n "$BIN" && test -x "$BIN" && test -f "$DB" || exit 1
 ### Diagnostics & Metadata
 
 - `help` — Print versioned JSON command list, notes, and destructive RPC guard list (no `--database` needed).
-- `health` — Report application version, catalog schema version, capabilities, and ONNX Runtime backend probes (`onnxCpu`, `onnxCuda`, etc.).
+- `doctor [--require-catalog] [--allow-live-wal] [--min-images N] [--min-available-images N] [--require-tag-model ID]... [--require-embedding-model ID]... [--require-text-search] [--min-tag-coverage R] [--min-embedding-coverage R]` — Service-account preflight verifying the executable, optional catalog (`--database`), installed tagger/embedding models, and tag/embedding coverage ratios (`0.0–1.0`) without creating or migrating catalogs. By default strictly immutable (any `-wal`, `-shm`, or `-journal` fails closed); `--allow-live-wal` enables SQL-read-only live-WAL inspection when both `-wal` and `-shm` exist and no `-journal` exists (rollback journals still fail closed, and SQLite's WAL reader maps `-shm` and may recreate `-shm` in a writable directory if a concurrent writer closes mid-check).
+- `health` — Report application version, catalog schema version, capabilities, and ONNX Runtime backend probes (`onnxCpu`, `onnxCuda`, etc.). Note: opens the catalog normally (not strictly read-only).
 - `collections list [--json-lines]` — List all collections (IDs, names, counts).
 - `models list [--json-lines]` — List installed auto-tagger models.
 - `jobs list [--status STATUS] [--limit N] [--json-lines]` — List background jobs (default `--limit 50`).

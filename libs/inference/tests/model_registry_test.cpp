@@ -206,6 +206,25 @@ int main() {
                 !invalidDiagnostics.issues[0].revision,
             "isolated registry did not retain valid packages after a bad manifest");
 
+    // Read-only inspection must not create a missing root or delete .staging-* dirs.
+    const fs::path missingRoot = root / "does-not-exist";
+    ModelRegistryDiagnostics missingDiag;
+    const ModelRegistry missingReg = ModelRegistry::inspectReadOnly(
+        missingRoot, {InferenceBackend::onnxCpu}, missingDiag);
+    require(missingReg.packages().empty() && missingDiag.invalidPackageCount == 0 &&
+                !fs::exists(missingRoot),
+            "inspectReadOnly must return empty without creating missing root");
+
+    const fs::path stagingDir = root / ".staging-keep-me";
+    fs::create_directories(stagingDir);
+    write(stagingDir / "marker.txt", "keep");
+    ModelRegistryDiagnostics roDiag;
+    const ModelRegistry roReg = ModelRegistry::inspectReadOnly(
+        root, {InferenceBackend::onnxCpu}, roDiag);
+    require(fs::is_directory(stagingDir) && fs::is_regular_file(stagingDir / "marker.txt") &&
+                roReg.packages().size() == 2 && roDiag.invalidPackageCount == 1,
+            "inspectReadOnly must not delete staging directories while reporting valid/invalid packages");
+
     fs::remove_all(root);
     std::cout << "model_registry_test passed\n";
     return 0;

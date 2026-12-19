@@ -793,13 +793,37 @@ ModelRegistry ModelRegistry::load(
   return ModelRegistry(std::move(packages));
 }
 
-ModelRegistry ModelRegistry::loadIsolated(
+namespace {
+
+std::vector<ManifestModelPackage> loadIsolatedPackagesImpl(
     const std::filesystem::path& modelRoot,
     std::vector<InferenceBackend> backendPreference,
-    ModelRegistryDiagnostics& diagnostics) {
+    ModelRegistryDiagnostics& diagnostics,
+    bool allowCleanup,
+    bool allowMissingRoot) {
   validateBackendPreference(backendPreference);
-  cleanupStagingDirectories(modelRoot);
   diagnostics = {};
+  const auto ioRoot = core::pathForFilesystem(modelRoot);
+  std::error_code statusError;
+  const auto rootStatus = std::filesystem::symlink_status(ioRoot, statusError);
+  if (allowMissingRoot) {
+    if (statusError &&
+        statusError.default_error_condition() ==
+            std::make_error_condition(std::errc::no_such_file_or_directory)) {
+      return {};
+    }
+    if (!statusError &&
+        rootStatus.type() == std::filesystem::file_type::not_found) {
+      return {};
+    }
+    if (statusError) {
+      throw std::runtime_error("failed to inspect model root: " +
+                               statusError.message());
+    }
+  }
+  if (allowCleanup) {
+    cleanupStagingDirectories(modelRoot);
+  }
   std::vector<ManifestModelPackage> candidates;
   for (const std::filesystem::path& manifest :
        discoverModelManifests(modelRoot)) {
@@ -834,7 +858,27 @@ ModelRegistry ModelRegistry::loadIsolated(
     }
     begin = end;
   }
-  return ModelRegistry(std::move(packages));
+  return packages;
+}
+
+}  // namespace
+
+ModelRegistry ModelRegistry::loadIsolated(
+    const std::filesystem::path& modelRoot,
+    std::vector<InferenceBackend> backendPreference,
+    ModelRegistryDiagnostics& diagnostics) {
+  return ModelRegistry(loadIsolatedPackagesImpl(
+      modelRoot, std::move(backendPreference), diagnostics,
+      /*allowCleanup=*/true, /*allowMissingRoot=*/false));
+}
+
+ModelRegistry ModelRegistry::inspectReadOnly(
+    const std::filesystem::path& modelRoot,
+    std::vector<InferenceBackend> backendPreference,
+    ModelRegistryDiagnostics& diagnostics) {
+  return ModelRegistry(loadIsolatedPackagesImpl(
+      modelRoot, std::move(backendPreference), diagnostics,
+      /*allowCleanup=*/false, /*allowMissingRoot=*/true));
 }
 
 ModelRegistry::ModelRegistry(std::vector<ManifestModelPackage> packages)

@@ -12,6 +12,16 @@
 #include <string_view>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #include "cli_runner.hpp"
 #include "tagger/catalog/catalog_database.hpp"
 #include "tagger/core/portable_path.hpp"
@@ -39,6 +49,7 @@ namespace {
 
 struct StartupOptions {
   std::filesystem::path databasePath;
+  std::filesystem::path rawDatabasePath;
   std::filesystem::path modelRepository;
   bool showHelp = false;
   bool showVersion = false;
@@ -106,6 +117,9 @@ StartupOptions parseOptions(int argc, Character** argv) {
       }
       if (!path.is_absolute()) {
         throw std::invalid_argument("startup paths must be absolute");
+      }
+      if (isDatabase) {
+        options.rawDatabasePath = path;
       }
       destination = path.lexically_normal();
       continue;
@@ -310,6 +324,34 @@ class LocalEmbeddingRuntime {
   std::optional<CachedTextEncoder> cachedText_;
 };
 
+std::filesystem::path resolveCurrentExecutablePath(
+    const std::filesystem::path& argv0) {
+#ifdef _WIN32
+  std::wstring buffer(32768, L'\0');
+  const DWORD length = ::GetModuleFileNameW(
+      nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+  if (length > 0 && length < buffer.size()) {
+    buffer.resize(length);
+    return std::filesystem::path(buffer).lexically_normal();
+  }
+#elif defined(__linux__)
+  std::error_code ec;
+  const auto selfPath = std::filesystem::read_symlink("/proc/self/exe", ec);
+  if (!ec && !selfPath.empty()) {
+    return selfPath.lexically_normal();
+  }
+#endif
+  if (!argv0.empty()) {
+    std::error_code ec;
+    const auto abs = std::filesystem::weakly_canonical(argv0, ec);
+    if (!ec && !abs.empty()) {
+      return abs.lexically_normal();
+    }
+    return argv0;
+  }
+  return {};
+}
+
 template <typename Character>
 int run(int argc, Character** argv) {
 #ifndef _WIN32
@@ -330,6 +372,17 @@ int run(int argc, Character** argv) {
         throw std::invalid_argument("a CLI command is required; see --help (use --stdio for NDJSON)");
       }
       if (tagger::backend::tryRunAgentCliHelp(options.cliArgs)) return 0;
+      tagger::backend::DoctorContext doctorContext;
+      doctorContext.executablePath = resolveCurrentExecutablePath(
+          argc > 0 && argv != nullptr ? std::filesystem::path(argv[0])
+                                      : std::filesystem::path{});
+      doctorContext.cliVersion = ALICE_CLI_VERSION;
+      doctorContext.databasePath = options.rawDatabasePath;
+      doctorContext.hasModelRepositoryOption = !options.modelRepository.empty();
+      if (const auto doctorExit = tagger::backend::tryRunAgentCliDoctor(
+              doctorContext, options.cliArgs)) {
+        return *doctorExit;
+      }
     }
     if (options.databasePath.empty()) {
       throw std::invalid_argument("--database requires an absolute catalog path; see --help");

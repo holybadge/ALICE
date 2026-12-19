@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -56,6 +57,22 @@ CliRunResult invokeCli(LocalService& service, std::vector<std::string> args) {
   }
   std::cout.rdbuf(previous);
   return {code, captured.str()};
+}
+
+CliRunResult invokeDoctor(const DoctorContext& context,
+                          std::vector<std::string> args) {
+  std::ostringstream captured;
+  std::streambuf* previous = std::cout.rdbuf(captured.rdbuf());
+  std::optional<int> code;
+  try {
+    code = tryRunAgentCliDoctor(context, args);
+  } catch (...) {
+    std::cout.rdbuf(previous);
+    throw;
+  }
+  std::cout.rdbuf(previous);
+  require(code.has_value(), "tryRunAgentCliDoctor did not claim doctor args");
+  return {*code, captured.str()};
 }
 
 void requireCliError(const CliRunResult& result, std::string_view code) {
@@ -397,6 +414,279 @@ int main() {
                   !parseJson(relinkApply.stdoutText)["result"]["dryRun"].asBool() &&
                   parseJson(relinkApply.stdoutText)["result"]["updatedCount"].asUInt64() == 3,
               "catalog relink --apply CLI failed");
+
+      // 10. doctor read-only diagnostics & expectation checks
+      const fs::path fakeExe = root / "alice-gallery-fake";
+      {
+        std::ofstream out(tagger::core::pathForFilesystem(fakeExe), std::ios::binary);
+        out << "bin";
+      }
+      const fs::path doctorModelRoot = root / "doctor-models";
+      DoctorContext docCtx;
+      docCtx.executablePath = fakeExe;
+      docCtx.cliVersion = "0.2.2";
+      docCtx.explicitModelRoot = doctorModelRoot;
+
+      // Without --database: passes by default, fails with --require-catalog,
+      // and rejects database-dependent thresholds with exit code 2.
+      const auto docNoDb = invokeDoctor(docCtx, {"doctor"});
+      require(docNoDb.exitCode == 0 &&
+                  parseJson(docNoDb.stdoutText)["result"]["ready"].asBool() &&
+                  parseJson(docNoDb.stdoutText)["result"]["catalog"]["status"].asString() ==
+                      "not_specified" &&
+                  !fs::exists(doctorModelRoot),
+              "doctor without --database should succeed without creating model root");
+      const auto docReqCatalog = invokeDoctor(docCtx, {"doctor", "--require-catalog"});
+      require(docReqCatalog.exitCode == 1 &&
+                  !parseJson(docReqCatalog.stdoutText)["ok"].asBool() &&
+                  parseJson(docReqCatalog.stdoutText)["error"]["code"].asString() ==
+                      "diagnostics_failed",
+              "doctor --require-catalog without --database must fail with exit 1");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--min-images", "1"}),
+                      "missing_argument");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--allow-live-wal"}),
+                      "missing_argument");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--min-tag-coverage", "1.5"}),
+                      "invalid_argument");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--require-tag-model", "--require-catalog"}),
+                      "invalid_argument");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--require-embedding-model", "--require-text-search"}),
+                      "invalid_argument");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--min-images", "5", "--min-images", "0"}),
+                      "invalid_argument");
+      requireCliError(invokeDoctor(docCtx, {"doctor", "--min-tag-coverage", "0.9", "--min-tag-coverage", "0.1"}),
+                      "invalid_argument");
+
+      // Reject --model-repository cleanly with exit 2.
+      DoctorContext repoCtx = docCtx;
+      repoCtx.hasModelRepositoryOption = true;
+      requireCliError(invokeDoctor(repoCtx, {"doctor"}), "invalid_argument");
+
+      // Missing database path must fail without creating file or parent dir.
+      DoctorContext missingCtx = docCtx;
+      missingCtx.databasePath = root / "uncreated-subdir" / "catalog.sqlite3";
+      const auto docMissing = invokeDoctor(missingCtx, {"doctor"});
+      require(docMissing.exitCode == 1 &&
+                  parseJson(docMissing.stdoutText)["result"]["catalog"]["status"]
+                          .asString() == "missing" &&
+                  !fs::exists(missingCtx.databasePath.parent_path()),
+              "doctor must report missing catalog without creating directory or file");
+
+      // Traversal path ('..') must be rejected without opening sibling catalog.
+      DoctorContext dotDotCtx = docCtx;
+      dotDotCtx.databasePath = dbPath.parent_path() / "nonexistent" / ".." / dbPath.filename();
+      const auto docDotDot = invokeDoctor(dotDotCtx, {"doctor"});
+      require(docDotDot.exitCode == 1 &&
+                  parseJson(docDotDot.stdoutText)["result"]["catalog"]["status"]
+                          .asString() == "invalid_path",
+              "doctor must reject '..' traversal in database path");
+
+      // Valid live catalog + installed embedding models (one text-capable, one image-only).
+      const fs::path embPkgDir = doctorModelRoot / "embeddings" / "demo-emb";
+      fs::create_directories(embPkgDir);
+      {
+        std::ofstream(embPkgDir / "vision.onnx", std::ios::binary) << "v";
+        std::ofstream(embPkgDir / "text.onnx", std::ios::binary) << "t";
+        std::ofstream(embPkgDir / "tokenizer.json", std::ios::binary) << "{}";
+        std::ofstream(embPkgDir / "embedding-manifest.json", std::ios::binary)
+            << R"({"schemaVersion":1,"modelId":"demo-emb","revision":"v1","displayName":"Demo Emb","dimension":4,"files":{"visionModel":"vision.onnx","textModel":"text.onnx","tokenizer":"tokenizer.json"}})";
+      }
+      const fs::path imgOnlyPkgDir = doctorModelRoot / "embeddings" / "img-only-emb";
+      fs::create_directories(imgOnlyPkgDir);
+      {
+        std::ofstream(imgOnlyPkgDir / "vision.onnx", std::ios::binary) << "v";
+        std::ofstream(imgOnlyPkgDir / "embedding-manifest.json", std::ios::binary)
+            << R"({"schemaVersion":1,"modelId":"img-only-emb","revision":"v1","displayName":"Image Only Emb","dimension":4,"files":{"visionModel":"vision.onnx"}})";
+      }
+      // Index 2 of the 3 images so coverage = 2/3 >= 0.5 and < 0.95.
+      for (int idx : {0, 1}) {
+        ImageEmbeddingInput emb;
+        emb.imageUuid = uuid(101 + idx);
+        emb.modelId = "demo-emb";
+        emb.modelRevision = "v1";
+        emb.quantization = tagger::inference::EmbeddingQuantization::fp16;
+        emb.dimension = 4;
+        emb.vectorBlob = std::vector<std::uint8_t>(8, 0x3c);
+        emb.scale = 1.0F;
+        emb.l2Norm = 1.0F;
+        emb.updatedAt = 500 + idx;
+        static_cast<void>(db.upsertImageEmbeddings({std::move(emb)}));
+      }
+      DoctorContext liveCtx = docCtx;
+      liveCtx.databasePath = dbPath;
+      // Without --allow-live-wal, an active WAL handle fails closed with wal_unreadable.
+      const auto docStrictLive = invokeDoctor(liveCtx, {"doctor", "--require-catalog"});
+      require(docStrictLive.exitCode == 1 &&
+                  parseJson(docStrictLive.stdoutText)["result"]["catalog"]["status"]
+                          .asString() == "wal_unreadable",
+              "doctor without --allow-live-wal must fail closed on live WAL");
+
+      // With --allow-live-wal, doctor inspects live WAL honestly (strictlyImmutable=false, readOnly=false, sqlReadOnly=true).
+      const auto docPass = invokeDoctor(
+          liveCtx,
+          {"doctor", "--allow-live-wal", "--require-catalog", "--min-images", "3",
+           "--min-available-images", "3", "--require-embedding-model", "demo-emb",
+           "--require-text-search", "--min-embedding-coverage", "0.5"});
+      const auto docPassJson = parseJson(docPass.stdoutText);
+      require(docPass.exitCode == 0 && docPassJson["ok"].asBool() &&
+                  docPassJson["result"]["ready"].asBool() &&
+                  !docPassJson["result"]["readOnly"].asBool() &&
+                  docPassJson["result"]["sqlReadOnly"].asBool() &&
+                  !docPassJson["result"]["strictlyImmutable"].asBool() &&
+                  docPassJson["result"]["catalog"]["readMode"].asString() ==
+                      "live_wal_readonly" &&
+                  docPassJson["result"]["catalog"]["imageCount"].asUInt64() == 3 &&
+                  docPassJson["result"]["models"]["embeddings"]["installedCount"]
+                          .asUInt64() == 2 &&
+                  docPassJson["result"]["models"]["embeddings"]["textSearchReadyCount"]
+                          .asUInt64() == 1,
+              "doctor should pass on live catalog with --allow-live-wal: " +
+                  docPass.stdoutText);
+
+      // Indexed quantization overrides manifest defaultQuantization (matching LocalService).
+      {
+        const fs::path quantPkgDir = doctorModelRoot / "embeddings" / "quant-override-emb";
+        fs::create_directories(quantPkgDir);
+        std::ofstream(quantPkgDir / "vision.onnx", std::ios::binary) << "v";
+        std::ofstream(quantPkgDir / "embedding-manifest.json", std::ios::binary)
+            << R"({"schemaVersion":1,"modelId":"quant-override-emb","revision":"v1","displayName":"Quant Override","dimension":4,"defaultQuantization":"fp16","files":{"visionModel":"vision.onnx"}})";
+        ImageEmbeddingInput qEmb;
+        qEmb.imageUuid = uuid(101);
+        qEmb.modelId = "quant-override-emb";
+        qEmb.modelRevision = "v1";
+        qEmb.quantization = tagger::inference::EmbeddingQuantization::int8;
+        qEmb.dimension = 4;
+        qEmb.vectorBlob = std::vector<std::uint8_t>(4, 0x10);
+        qEmb.scale = 1.0F;
+        qEmb.l2Norm = 1.0F;
+        qEmb.updatedAt = 505;
+        static_cast<void>(db.upsertImageEmbeddings({std::move(qEmb)}));
+        const auto docQuant = invokeDoctor(
+            liveCtx,
+            {"doctor", "--allow-live-wal", "--require-embedding-model", "quant-override-emb"});
+        const auto docQuantJson = parseJson(docQuant.stdoutText);
+        bool checkedQuant = false;
+        for (const auto& entry : docQuantJson["result"]["models"]["embeddings"]["models"]) {
+          if (entry["modelId"].asString() == "quant-override-emb") {
+            require(entry["quantization"].asString() == "int8" &&
+                        entry["defaultQuantization"].asString() == "fp16",
+                    "doctor must report indexed quantization over manifest default: " +
+                        docQuant.stdoutText);
+            checkedQuant = true;
+          }
+        }
+        require(docQuant.exitCode == 0 && checkedQuant,
+                "quant-override-emb check failed: " + docQuant.stdoutText);
+      }
+
+      // Independent manifest-only dimension mismatch: ALL stored embeddings
+      // share uniform dimension 8 (storedMin == storedMax == 8), while the
+      // installed manifest declares dimension 4.
+      {
+        const fs::path mismatchDir = doctorModelRoot / "embeddings" / "manifest-dim-mismatch";
+        fs::create_directories(mismatchDir);
+        std::ofstream(mismatchDir / "vision.onnx", std::ios::binary) << "v";
+        std::ofstream(mismatchDir / "text.onnx", std::ios::binary) << "t";
+        std::ofstream(mismatchDir / "tokenizer.json", std::ios::binary) << "{}";
+        std::ofstream(mismatchDir / "embedding-manifest.json", std::ios::binary)
+            << R"({"schemaVersion":1,"modelId":"manifest-dim-mismatch","revision":"v1","displayName":"Manifest Dim Mismatch","dimension":4,"files":{"visionModel":"vision.onnx","textModel":"text.onnx","tokenizer":"tokenizer.json"}})";
+        for (int idx : {0, 1}) {
+          ImageEmbeddingInput mEmb;
+          mEmb.imageUuid = uuid(101 + idx);
+          mEmb.modelId = "manifest-dim-mismatch";
+          mEmb.modelRevision = "v1";
+          mEmb.quantization = tagger::inference::EmbeddingQuantization::fp16;
+          mEmb.dimension = 8;
+          mEmb.vectorBlob = std::vector<std::uint8_t>(16, 0x3c);
+          mEmb.scale = 1.0F;
+          mEmb.l2Norm = 1.0F;
+          mEmb.updatedAt = 508 + idx;
+          static_cast<void>(db.upsertImageEmbeddings({std::move(mEmb)}));
+        }
+        const auto docManifestMismatch = invokeDoctor(
+            liveCtx,
+            {"doctor", "--allow-live-wal", "--require-embedding-model",
+             "manifest-dim-mismatch", "--require-text-search",
+             "--min-embedding-coverage", "0.5"});
+        const auto mmJson = parseJson(docManifestMismatch.stdoutText);
+        bool sawMismatchEntry = false;
+        for (const auto& entry : mmJson["result"]["models"]["embeddings"]["models"]) {
+          if (entry["modelId"].asString() == "manifest-dim-mismatch") {
+            require(entry["storedMinDimension"].asUInt64() == 8 &&
+                        entry["storedMaxDimension"].asUInt64() == 8 &&
+                        entry["dimension"].asUInt64() == 4 &&
+                        !entry["dimensionConsistent"].asBool() &&
+                        entry["coverageRatio"].asDouble() == 0.0,
+                    "manifest-only mismatch entry fields wrong: " +
+                        docManifestMismatch.stdoutText);
+            sawMismatchEntry = true;
+          }
+        }
+        bool sawDimCheck = false;
+        for (const auto& chk : mmJson["result"]["checks"]) {
+          if (chk["code"].asString() == "embedding_dimension_mismatch" &&
+              chk["name"].asString() == "embedding_dimensions:manifest-dim-mismatch@v1") {
+            sawDimCheck = !chk["ok"].asBool();
+          }
+        }
+        require(docManifestMismatch.exitCode == 1 && !mmJson["ok"].asBool() &&
+                    sawMismatchEntry && sawDimCheck &&
+                    mmJson["result"]["models"]["embeddings"]["textSearchReadyCount"]
+                            .asUInt64() == 1,
+                "manifest-only dimension mismatch must fail doctor and exclude model: " +
+                    docManifestMismatch.stdoutText);
+        // Clean up manifest-dim-mismatch so subsequent tests observe a clean baseline.
+        fs::remove_all(mismatchDir);
+        static_cast<void>(db.deleteImageEmbeddingsForModel("manifest-dim-mismatch", "v1"));
+      }
+
+      // --require-text-search combined with --require-embedding-model must require
+      // the requested embedding model itself to support text search.
+      const auto docImgOnlyText = invokeDoctor(
+          liveCtx,
+          {"doctor", "--allow-live-wal", "--require-embedding-model", "img-only-emb",
+           "--require-text-search"});
+      require(docImgOnlyText.exitCode == 1 &&
+                  parseJson(docImgOnlyText.stdoutText)["error"]["code"].asString() ==
+                      "diagnostics_failed",
+              "doctor --require-text-search must fail when required embedding model is image-only");
+
+      // Failing expectation checks report diagnostics_failed + full result.
+      const auto docFailThresh = invokeDoctor(
+          liveCtx,
+          {"doctor", "--allow-live-wal", "--min-images", "10",
+           "--require-tag-model", "missing-tagger",
+           "--min-embedding-coverage", "0.95"});
+      const auto docFailJson = parseJson(docFailThresh.stdoutText);
+      require(docFailThresh.exitCode == 1 && !docFailJson["ok"].asBool() &&
+                  docFailJson["error"]["code"].asString() == "diagnostics_failed" &&
+                  !docFailJson["result"]["ready"].asBool() &&
+                  docFailJson["result"]["catalog"]["imageCount"].asUInt64() == 3,
+              "doctor threshold failures must emit exit 1 with diagnostics_failed");
+
+      // Dimension mismatch (stored dim 8 != manifest dim 4) must fail doctor and
+      // exclude the model from textSearchReadyCount / coverage.
+      {
+        ImageEmbeddingInput badEmb;
+        badEmb.imageUuid = uuid(103);
+        badEmb.modelId = "demo-emb";
+        badEmb.modelRevision = "v1";
+        badEmb.quantization = tagger::inference::EmbeddingQuantization::fp16;
+        badEmb.dimension = 8;
+        badEmb.vectorBlob = std::vector<std::uint8_t>(16, 0x3c);
+        badEmb.scale = 1.0F;
+        badEmb.l2Norm = 1.0F;
+        badEmb.updatedAt = 510;
+        static_cast<void>(db.upsertImageEmbeddings({std::move(badEmb)}));
+      }
+      const auto docBadDim = invokeDoctor(
+          liveCtx, {"doctor", "--allow-live-wal", "--require-text-search"});
+      const auto docBadDimJson = parseJson(docBadDim.stdoutText);
+      require(docBadDim.exitCode == 1 && !docBadDimJson["ok"].asBool() &&
+                  docBadDimJson["result"]["models"]["embeddings"]["textSearchReadyCount"]
+                          .asUInt64() == 0,
+              "doctor must reject inconsistent embedding dimensions: " +
+                  docBadDim.stdoutText);
     }
 
     fs::remove_all(tagger::core::pathForDirectoryTraversal(root));

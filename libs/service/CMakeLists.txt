@@ -23,6 +23,8 @@ add_library(tagger_service STATIC
 target_include_directories(tagger_service
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(tagger_service PUBLIC cxx_std_20)
+target_compile_definitions(tagger_service
+    PRIVATE ALICE_APPLICATION_VERSION="${PROJECT_VERSION}")
 target_link_libraries(tagger_service
     PUBLIC tagger_catalog ${TAGGER_JSONCPP_TARGET}
     PRIVATE OpenSSL::Crypto ZLIB::ZLIB)

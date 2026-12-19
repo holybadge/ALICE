@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -1572,6 +1573,472 @@ int main() {
     requireThrows(
         [&] { static_cast<void>(CatalogDatabase::open("relative.sqlite3")); },
         "absolute");
+
+    // Read-only inspection contract: never creates files/dirs, never migrates,
+    // rejects traversal/ancestor symlinks, fails closed on active/stale WAL by
+    // default, supports explicit live-WAL opt-in when both -wal and -shm exist,
+    // validates required schema tables, and catches embedding dimension mismatches.
+    {
+      const auto invalidInsp = CatalogDatabase::inspectReadOnly("relative.sqlite3");
+      require(invalidInsp.status == CatalogInspectionStatus::invalidPath,
+              "inspectReadOnly must reject relative path");
+
+      const fs::path missingDb = fs::absolute(root / "never-created" / "catalog.sqlite3");
+      const auto missingInsp = CatalogDatabase::inspectReadOnly(missingDb);
+      require(missingInsp.status == CatalogInspectionStatus::missing &&
+                  !missingInsp.exists && !fs::exists(missingDb.parent_path()),
+              "inspectReadOnly must report missing without creating directories or files");
+
+      const fs::path uninitDb = fs::absolute(root / "uninit.sqlite3");
+      executeRaw(uninitDb, "CREATE TABLE dummy(id INTEGER PRIMARY KEY);");
+      const auto uninitInsp = CatalogDatabase::inspectReadOnly(uninitDb);
+      require(uninitInsp.status == CatalogInspectionStatus::uninitialized,
+              "inspectReadOnly must report uninitialized SQLite file");
+
+      const fs::path roDir = fs::absolute(root / "inspect-ro");
+      const fs::path roDb = roDir / "catalog.sqlite3";
+      const fs::path roWal = fs::path(roDb.native() + fs::path("-wal").native());
+      const fs::path roShm = fs::path(roDb.native() + fs::path("-shm").native());
+      {
+        CatalogDatabase populated = CatalogDatabase::open(roDb);
+        const auto collUuid = "018f0000-0000-7000-8000-000000000701";
+        static_cast<void>(populated.createCollection(collUuid, "Inspectable", 100));
+        NewImageAsset img = testImage(
+            root,
+            "018f0000-0000-7000-8000-000000000702",
+            "018f0000-0000-7000-8000-000000000703");
+        static_cast<void>(populated.addDesktopImageAsset(img, collUuid));
+        ImageEmbeddingInput embInput;
+        embInput.imageUuid = img.imageUuid;
+        embInput.modelId = "siglip2-test";
+        embInput.modelRevision = "v1";
+        embInput.quantization = tagger::inference::EmbeddingQuantization::fp16;
+        embInput.dimension = 4;
+        embInput.vectorBlob = std::vector<std::uint8_t>(8, 0x3c);
+        embInput.scale = 1.0F;
+        embInput.l2Norm = 1.0F;
+        embInput.updatedAt = 120;
+        static_cast<void>(populated.upsertImageEmbeddings({std::move(embInput)}));
+
+        // While the writer handle is open (WAL/SHM active), default strict
+        // inspection must fail closed with walUnreadable without touching sidecars.
+        const auto strictLiveInsp = CatalogDatabase::inspectReadOnly(roDb);
+        require(strictLiveInsp.status == CatalogInspectionStatus::walUnreadable &&
+                    strictLiveInsp.walExists && strictLiveInsp.shmExists &&
+                    strictLiveInsp.readMode.empty(),
+                "default inspectReadOnly must fail closed on active WAL/SHM");
+
+        // Explicit allowLiveWal=true may inspect live WAL when both -wal and
+        // -shm exist, without checkpointing or removing sidecars on close.
+        CatalogInspectionOptions liveOpts;
+        liveOpts.allowLiveWal = true;
+        const auto liveInsp = CatalogDatabase::inspectReadOnly(roDb, liveOpts);
+        require(liveInsp.status == CatalogInspectionStatus::ok &&
+                    liveInsp.readMode == "live_wal_readonly" &&
+                    !liveInsp.strictlyImmutable &&
+                    liveInsp.schemaVersion == CatalogDatabase::kCurrentSchemaVersion &&
+                    liveInsp.imageCount == 1 && liveInsp.availableImageCount == 1 &&
+                    liveInsp.collectionCount == 1 &&
+                    liveInsp.embeddingModels.size() == 1 &&
+                    liveInsp.embeddingModels[0].modelId == "siglip2-test" &&
+                    liveInsp.embeddingModels[0].imageCount == 1 &&
+                    !liveInsp.embeddingModels[0].hasDimensionMismatch &&
+                    fs::exists(roWal) && fs::exists(roShm),
+                "inspectReadOnly(allowLiveWal) failed on live WAL catalog");
+      }
+      // After cleanly closing, no active WAL/SHM remains; immutable mode must
+      // create zero sidecars and succeed even when the directory is read-only.
+      require(!fs::exists(roWal) && !fs::exists(roShm),
+              "cleanly closed catalog unexpectedly retained WAL/SHM sidecars");
+#ifndef _WIN32
+      fs::permissions(roDir, fs::perms::owner_read | fs::perms::owner_exec,
+                      fs::perm_options::replace);
+      fs::permissions(roDb, fs::perms::owner_read, fs::perm_options::replace);
+#endif
+      const auto immutableInsp = CatalogDatabase::inspectReadOnly(roDb);
+#ifndef _WIN32
+      fs::permissions(roDir, fs::perms::owner_all, fs::perm_options::replace);
+      fs::permissions(roDb, fs::perms::owner_read | fs::perms::owner_write,
+                      fs::perm_options::replace);
+#endif
+      require(immutableInsp.status == CatalogInspectionStatus::ok &&
+                  immutableInsp.readMode == "immutable" &&
+                  immutableInsp.strictlyImmutable &&
+                  immutableInsp.imageCount == 1 &&
+                  !fs::exists(roWal) && !fs::exists(roShm),
+              "inspectReadOnly immutable mode failed or created sidecar files");
+
+      // Stale WAL (nonempty -wal without -shm): BOTH default and allowLiveWal
+      // must fail closed and NEVER create -shm.
+      const fs::path staleDir = fs::absolute(root / "stale-wal");
+      fs::create_directories(staleDir);
+      const fs::path staleDb = staleDir / "catalog.sqlite3";
+      fs::copy_file(roDb, staleDb);
+      const fs::path staleWal =
+          fs::path(staleDb.native() + fs::path("-wal").native());
+      const fs::path staleShm =
+          fs::path(staleDb.native() + fs::path("-shm").native());
+      {
+        std::ofstream walOut(tagger::core::pathForFilesystem(staleWal),
+                             std::ios::binary);
+        walOut << std::string(64, '\0');
+      }
+      const auto staleDefault = CatalogDatabase::inspectReadOnly(staleDb);
+      CatalogInspectionOptions liveOpts;
+      liveOpts.allowLiveWal = true;
+      const auto staleOptIn = CatalogDatabase::inspectReadOnly(staleDb, liveOpts);
+      require(staleDefault.status == CatalogInspectionStatus::walUnreadable &&
+                  staleOptIn.status == CatalogInspectionStatus::walUnreadable &&
+                  !fs::exists(staleShm),
+              "inspectReadOnly must fail closed on stale WAL without creating -shm");
+
+      // Traversal ('..' / '.') and ancestor symlinks must be rejected without
+      // redirecting to an unintended sibling catalog.
+      const fs::path pathTrapA = fs::absolute(root / "path-trap-a");
+      const fs::path pathTrapB = fs::absolute(root / "path-trap-b" / "nested");
+      fs::create_directories(pathTrapA);
+      fs::create_directories(pathTrapB);
+      fs::copy_file(roDb, pathTrapA / "catalog.sqlite3");
+      fs::copy_file(roDb, pathTrapB / "catalog.sqlite3");
+      const auto dotDotInsp = CatalogDatabase::inspectReadOnly(
+          pathTrapA / "sub" / ".." / "catalog.sqlite3");
+      require(dotDotInsp.status == CatalogInspectionStatus::invalidPath,
+              "inspectReadOnly must reject '..' traversal components");
+#ifndef _WIN32
+      const fs::path ancLink = pathTrapA / "link-to-b";
+      fs::create_directory_symlink(pathTrapB.parent_path(), ancLink);
+      const auto ancSymlinkInsp = CatalogDatabase::inspectReadOnly(
+          ancLink / "nested" / "catalog.sqlite3");
+      require(ancSymlinkInsp.status == CatalogInspectionStatus::unsafeSymlink &&
+                  ancSymlinkInsp.ancestorIsSymlink,
+              "inspectReadOnly must reject symlinked ancestor directories");
+      const auto parentSymlinkInsp = CatalogDatabase::inspectReadOnly(
+          ancLink / "catalog.sqlite3");
+      require(parentSymlinkInsp.status == CatalogInspectionStatus::unsafeSymlink &&
+                  parentSymlinkInsp.parentIsSymlink &&
+                  parentSymlinkInsp.ancestorIsSymlink,
+              "inspectReadOnly must reject symlinked parent directory");
+#endif
+
+      // Older genuine schema (v9 with all v1..v9 tables) must report
+      // needsMigration without modifying the database.
+      const fs::path legacyDb = fs::absolute(root / "legacy-v9.sqlite3");
+      fs::copy_file(roDb, legacyDb);
+      executeRaw(legacyDb,
+                 "DROP TABLE image_generation_metadata;"
+                 "DELETE FROM schema_migrations WHERE version = 10;");
+      const auto legacyInsp = CatalogDatabase::inspectReadOnly(legacyDb);
+      require(legacyInsp.status == CatalogInspectionStatus::needsMigration &&
+                  legacyInsp.schemaVersion == 9 &&
+                  legacyInsp.expectedSchemaVersion == CatalogDatabase::kCurrentSchemaVersion &&
+                  scalarRaw(legacyDb, "SELECT MAX(version) FROM schema_migrations") == 9,
+              "inspectReadOnly must detect needsMigration without migrating");
+
+      // v10 migration rows with a missing required table must report invalidSchema.
+      const fs::path missingTableDb = fs::absolute(root / "missing-table-v10.sqlite3");
+      fs::copy_file(roDb, missingTableDb);
+      executeRaw(missingTableDb, "PRAGMA foreign_keys=OFF; DROP TABLE images;");
+      const auto missingTableInsp = CatalogDatabase::inspectReadOnly(missingTableDb);
+      require(missingTableInsp.status == CatalogInspectionStatus::invalidSchema,
+              "inspectReadOnly must reject v10 catalog missing required tables");
+
+      // Renamed schema_migrations.name column must fail as invalidSchema so
+      // doctor never approves a catalog that CatalogDatabase::open cannot open.
+      const fs::path badMigColDb = fs::absolute(root / "bad-mig-col.sqlite3");
+      fs::copy_file(roDb, badMigColDb);
+      executeRaw(badMigColDb,
+                 "ALTER TABLE schema_migrations RENAME COLUMN name TO old_name;");
+      const auto badMigColInsp = CatalogDatabase::inspectReadOnly(badMigColDb);
+      require(badMigColInsp.status == CatalogInspectionStatus::invalidSchema,
+              "inspectReadOnly must classify renamed schema_migrations.name as invalidSchema");
+
+      // Missing/renamed queried column (images.availability) must still classify
+      // as invalidSchema even though ReadOnlyTransaction unwinds on error.
+      const fs::path badImgColDb = fs::absolute(root / "bad-img-col.sqlite3");
+      fs::copy_file(roDb, badImgColDb);
+      executeRaw(badImgColDb,
+                 "ALTER TABLE images RENAME COLUMN availability TO old_availability;");
+      const auto badImgColInsp = CatalogDatabase::inspectReadOnly(badImgColDb);
+      require(badImgColInsp.status == CatalogInspectionStatus::invalidSchema,
+              "inspectReadOnly must classify missing images.availability as invalidSchema");
+
+      // Zero-byte -wal without -shm must also fail closed in both default and
+      // allowLiveWal modes without creating -shm (no undocumented exception).
+      const fs::path zeroWalDir = fs::absolute(root / "zero-wal");
+      fs::create_directories(zeroWalDir);
+      const fs::path zeroWalDb = zeroWalDir / "catalog.sqlite3";
+      fs::copy_file(roDb, zeroWalDb);
+      const fs::path zeroWalFile =
+          fs::path(zeroWalDb.native() + fs::path("-wal").native());
+      const fs::path zeroShmFile =
+          fs::path(zeroWalDb.native() + fs::path("-shm").native());
+      {
+        std::ofstream walOut(tagger::core::pathForFilesystem(zeroWalFile),
+                             std::ios::binary);
+      }
+      const auto zeroWalDefault = CatalogDatabase::inspectReadOnly(zeroWalDb);
+      const auto zeroWalOptIn = CatalogDatabase::inspectReadOnly(zeroWalDb, liveOpts);
+      require(zeroWalDefault.status == CatalogInspectionStatus::walUnreadable &&
+                  zeroWalOptIn.status == CatalogInspectionStatus::walUnreadable &&
+                  !fs::exists(zeroShmFile),
+              "inspectReadOnly must fail closed on zero-byte -wal without -shm");
+
+      // Active or hot rollback journal (-journal in journal_mode=DELETE) must
+      // fail closed with journalUnreadable without modifying DB or journal.
+      const fs::path rollbackDir = fs::absolute(root / "hot-journal");
+      fs::create_directories(rollbackDir);
+      const fs::path rollbackDb = rollbackDir / "catalog.sqlite3";
+      fs::copy_file(roDb, rollbackDb);
+      executeRaw(rollbackDb, "PRAGMA journal_mode=DELETE;");
+      const fs::path journalFile =
+          fs::path(rollbackDb.native() + fs::path("-journal").native());
+      {
+        sqlite3* holder = nullptr;
+        const std::string utf8 = tagger::core::pathToNativeUtf8(
+            tagger::core::pathForFilesystem(rollbackDb));
+        require(sqlite3_open(utf8.c_str(), &holder) == SQLITE_OK,
+                "failed to open rollback journal fixture");
+        char* err = nullptr;
+        require(sqlite3_exec(holder,
+                             "BEGIN IMMEDIATE;"
+                             "UPDATE collections SET name='Uncommitted' WHERE id=1;",
+                             nullptr, nullptr, &err) == SQLITE_OK,
+                err == nullptr ? "begin immediate failed" : err);
+        require(fs::exists(journalFile) && fs::file_size(journalFile) > 0,
+                "expected active hot rollback journal file");
+        const auto journalBefore = fs::file_size(journalFile);
+        const auto rollbackDefault = CatalogDatabase::inspectReadOnly(rollbackDb);
+        const auto rollbackOptIn =
+            CatalogDatabase::inspectReadOnly(rollbackDb, liveOpts);
+        require(rollbackDefault.status == CatalogInspectionStatus::journalUnreadable &&
+                    rollbackDefault.journalExists &&
+                    rollbackDefault.journalSizeBytes == journalBefore &&
+                    rollbackOptIn.status == CatalogInspectionStatus::journalUnreadable &&
+                    fs::file_size(journalFile) == journalBefore,
+                "inspectReadOnly must fail closed on hot rollback journal without modifying it");
+        sqlite3_exec(holder, "ROLLBACK;", nullptr, nullptr, nullptr);
+        sqlite3_close(holder);
+      }
+
+      // 64-bit schema_migrations.version exceeding 32-bit int range (e.g.
+      // (1LL << 32) + 10 == 4294967306) must NOT truncate to 10; both
+      // inspectReadOnly and CatalogDatabase::open must reject it.
+      {
+        const fs::path bigVerDb = fs::absolute(root / "schema-v64bit.sqlite3");
+        fs::copy_file(roDb, bigVerDb);
+        executeRaw(bigVerDb,
+                   "UPDATE schema_migrations SET version = 4294967306 WHERE version = 10;");
+        const auto bigVerInsp = CatalogDatabase::inspectReadOnly(bigVerDb);
+        require(bigVerInsp.status == CatalogInspectionStatus::schemaTooNew &&
+                    bigVerInsp.errorMessage.find("4294967306") != std::string::npos,
+                "inspectReadOnly must reject 64-bit version 4294967306 as schemaTooNew");
+        bool openThrew = false;
+        try {
+          auto reopened = CatalogDatabase::open(bigVerDb);
+          (void)reopened;
+        } catch (const std::runtime_error&) {
+          openThrew = true;
+        }
+        require(openThrew,
+                "CatalogDatabase::open must reject 64-bit version 4294967306");
+      }
+
+      // Synchronized concurrent-writer races after immutable preflight:
+      // 1) A writer opens the catalog and starts a WAL transaction after preflight.
+      {
+        const fs::path raceWalDir = fs::absolute(root / "race-wal");
+        fs::create_directories(raceWalDir);
+        const fs::path raceWalDb = raceWalDir / "catalog.sqlite3";
+        fs::copy_file(roDb, raceWalDb);
+        std::optional<CatalogDatabase> writerHolder;
+        const auto raceWalInsp =
+            tagger::catalog::detail::inspectReadOnlyWithPostPreflightHook(
+                raceWalDb, CatalogInspectionOptions{}, [&] {
+                  writerHolder.emplace(CatalogDatabase::open(raceWalDb));
+                  static_cast<void>(writerHolder->createCollection(
+                      "018f0000-0000-7000-8000-000000000799", "Concurrent", 99));
+                });
+        require(raceWalInsp.status == CatalogInspectionStatus::walUnreadable &&
+                    raceWalInsp.imageCount == 0 &&
+                    raceWalInsp.collectionCount == 0,
+                "postflight must reject immutable inspection when WAL writer starts after preflight");
+        writerHolder.reset();
+      }
+      // 2) A writer starts a rollback-journal transaction after preflight.
+      {
+        const fs::path raceJournalDir = fs::absolute(root / "race-journal");
+        fs::create_directories(raceJournalDir);
+        const fs::path raceJournalDb = raceJournalDir / "catalog.sqlite3";
+        fs::copy_file(roDb, raceJournalDb);
+        executeRaw(raceJournalDb, "PRAGMA journal_mode=DELETE;");
+        sqlite3* holder = nullptr;
+        const auto raceJournalInsp =
+            tagger::catalog::detail::inspectReadOnlyWithPostPreflightHook(
+                raceJournalDb, CatalogInspectionOptions{}, [&] {
+                  const std::string utf8 = tagger::core::pathToNativeUtf8(
+                      tagger::core::pathForFilesystem(raceJournalDb));
+                  require(sqlite3_open(utf8.c_str(), &holder) == SQLITE_OK,
+                          "failed to open race journal writer");
+                  char* err = nullptr;
+                  require(sqlite3_exec(
+                              holder,
+                              "BEGIN IMMEDIATE;"
+                              "UPDATE collections SET name='Race' WHERE id=1;",
+                              nullptr, nullptr, &err) == SQLITE_OK,
+                          err == nullptr ? "race journal begin failed" : err);
+                });
+        require(raceJournalInsp.status == CatalogInspectionStatus::journalUnreadable &&
+                    raceJournalInsp.imageCount == 0,
+                "postflight must reject immutable inspection when rollback journal appears after preflight");
+        if (holder != nullptr) {
+          sqlite3_exec(holder, "ROLLBACK;", nullptr, nullptr, nullptr);
+          sqlite3_close(holder);
+        }
+      }
+      // 3) Main catalog file is modified and cleanly closed after preflight
+      // (no sidecars left behind, but file size/mtime changed).
+      {
+        const fs::path raceMutDir = fs::absolute(root / "race-mutated");
+        fs::create_directories(raceMutDir);
+        const fs::path raceMutDb = raceMutDir / "catalog.sqlite3";
+        fs::copy_file(roDb, raceMutDb);
+        const auto raceMutInsp =
+            tagger::catalog::detail::inspectReadOnlyWithPostPreflightHook(
+                raceMutDb, CatalogInspectionOptions{}, [&] {
+                  // Grow the database file and checkpoint+close cleanly so no
+                  // WAL/SHM remains, leaving only a changed main file.
+                  auto writer = CatalogDatabase::open(raceMutDb);
+                  for (int idx = 0; idx < 40; ++idx) {
+                    const std::string suffix = std::to_string(800 + idx);
+                    static_cast<void>(writer.createCollection(
+                        "018f0000-0000-7000-8000-000000000" + suffix,
+                        std::string(512, 'x') + suffix, 100 + idx));
+                  }
+                });
+        require(raceMutInsp.status == CatalogInspectionStatus::unreadable &&
+                    raceMutInsp.imageCount == 0 &&
+                    raceMutInsp.collectionCount == 0,
+                "postflight must reject immutable inspection when main DB file changed after preflight");
+      }
+      // 4) Main catalog file is removed and a -journal appears after preflight,
+      // forcing sqlite3_open_v2 to fail; postflight must still run and classify
+      // the instability as journalUnreadable.
+      {
+        const fs::path raceOpenFailDir = fs::absolute(root / "race-open-fail");
+        fs::create_directories(raceOpenFailDir);
+        const fs::path raceOpenFailDb = raceOpenFailDir / "catalog.sqlite3";
+        fs::copy_file(roDb, raceOpenFailDb);
+        const auto raceOpenFailInsp =
+            tagger::catalog::detail::inspectReadOnlyWithPostPreflightHook(
+                raceOpenFailDb, CatalogInspectionOptions{}, [&] {
+                  fs::remove(raceOpenFailDb);
+                  std::ofstream j(
+                      tagger::core::pathForFilesystem(
+                          raceOpenFailDir / "catalog.sqlite3-journal"),
+                      std::ios::binary);
+                  j << "journal";
+                });
+        require(raceOpenFailInsp.status ==
+                        CatalogInspectionStatus::journalUnreadable &&
+                    raceOpenFailInsp.journalExists &&
+                    raceOpenFailInsp.imageCount == 0,
+                "postflight must run after sqlite3_open_v2 failure and report journalUnreadable");
+      }
+      // 5) Live-WAL opt-in: a rollback journal appears after preflight while
+      // the catalog had active WAL/SHM at preflight; postflight must fail
+      // closed with journalUnreadable and clear read stats.
+      {
+        const fs::path raceLiveWalDir = fs::absolute(root / "race-live-wal-journal");
+        fs::create_directories(raceLiveWalDir);
+        const fs::path raceLiveWalDb = raceLiveWalDir / "catalog.sqlite3";
+        {
+          auto liveDb = CatalogDatabase::open(raceLiveWalDb);
+          (void)liveDb.createCollection(
+              "018f0000-0000-7000-8000-000000000731", "LiveWal", 10);
+          sqlite3* writer = nullptr;
+          const std::string utf8 = tagger::core::pathToNativeUtf8(
+              tagger::core::pathForFilesystem(raceLiveWalDb));
+          require(sqlite3_open(utf8.c_str(), &writer) == SQLITE_OK,
+                  "open live WAL writer for postflight journal race test");
+          require(sqlite3_exec(writer, "BEGIN IMMEDIATE", nullptr, nullptr,
+                               nullptr) == SQLITE_OK,
+                  "begin live WAL writer transaction");
+          require(sqlite3_exec(writer,
+                               "INSERT INTO collections(uuid,name,created_at,updated_at) "
+                               "VALUES('018f0000-0000-7000-8000-000000000732','Uncommitted',20,20)",
+                               nullptr, nullptr, nullptr) == SQLITE_OK,
+                  "insert live WAL row");
+          CatalogInspectionOptions liveOpts;
+          liveOpts.allowLiveWal = true;
+          const auto raceLiveInsp =
+              tagger::catalog::detail::inspectReadOnlyWithPostPreflightHook(
+                  raceLiveWalDb, liveOpts, [&] {
+                    std::ofstream j(
+                        tagger::core::pathForFilesystem(
+                            raceLiveWalDir / "catalog.sqlite3-journal"),
+                        std::ios::binary);
+                    j << "hot-journal";
+                  });
+          require(raceLiveInsp.status ==
+                          CatalogInspectionStatus::journalUnreadable &&
+                      raceLiveInsp.journalExists &&
+                      raceLiveInsp.collectionCount == 0 &&
+                      raceLiveInsp.imageCount == 0,
+                  "live-WAL postflight must reject rollback journal appearing after preflight");
+          sqlite3_exec(writer, "ROLLBACK", nullptr, nullptr, nullptr);
+          sqlite3_close(writer);
+        }
+      }
+
+      // Mixed embedding dimensions for the same (model_id, model_revision) must
+      // be flagged with hasDimensionMismatch.
+      const fs::path mixedDimDb = fs::absolute(root / "mixed-dim.sqlite3");
+      {
+        CatalogDatabase mixed = CatalogDatabase::open(mixedDimDb);
+        NewImageAsset imgA = testImage(
+            root, "018f0000-0000-7000-8000-000000000711",
+            "018f0000-0000-7000-8000-000000000712");
+        NewImageAsset imgB = testImage(
+            root, "018f0000-0000-7000-8000-000000000713",
+            "018f0000-0000-7000-8000-000000000714");
+        imgB.providerAssetId = "/pictures/mixed-b.png";
+        imgB.normalizedPath = testImagePath(root, "pictures/mixed-b.png");
+        imgB.displayName = "mixed-b.png";
+        imgB.normalizedName = "mixed-b.png";
+        static_cast<void>(mixed.addDesktopImageAsset(imgA));
+        static_cast<void>(mixed.addDesktopImageAsset(imgB));
+        ImageEmbeddingInput e1;
+        e1.imageUuid = imgA.imageUuid;
+        e1.modelId = "mixed-emb";
+        e1.modelRevision = "v1";
+        e1.dimension = 4;
+        e1.vectorBlob = std::vector<std::uint8_t>(8, 0x3c);
+        e1.scale = 1.0F;
+        e1.l2Norm = 1.0F;
+        e1.updatedAt = 200;
+        ImageEmbeddingInput e2 = e1;
+        e2.imageUuid = imgB.imageUuid;
+        e2.dimension = 8;
+        e2.vectorBlob = std::vector<std::uint8_t>(16, 0x3c);
+        static_cast<void>(mixed.upsertImageEmbeddings({std::move(e1), std::move(e2)}));
+      }
+      const auto mixedInsp = CatalogDatabase::inspectReadOnly(mixedDimDb);
+      require(mixedInsp.status == CatalogInspectionStatus::ok &&
+                  mixedInsp.embeddingModels.size() == 1 &&
+                  mixedInsp.embeddingModels[0].dimension == 4 &&
+                  mixedInsp.embeddingModels[0].maxDimension == 8 &&
+                  mixedInsp.embeddingModels[0].hasDimensionMismatch,
+              "inspectReadOnly must detect mixed embedding dimensions");
+
+      const auto futureInsp = CatalogDatabase::inspectReadOnly(futurePath);
+      require(futureInsp.status == CatalogInspectionStatus::schemaTooNew &&
+                  futureInsp.schemaVersion == 11,
+              "inspectReadOnly must detect future schema");
+
+      const auto tamperedInsp = CatalogDatabase::inspectReadOnly(databasePath);
+      require(tamperedInsp.status == CatalogInspectionStatus::invalidSchema,
+              "inspectReadOnly must detect tampered migration checksum");
+    }
 
 #ifdef _WIN32
     // A normal absolute path must also work when the catalog lives below a
