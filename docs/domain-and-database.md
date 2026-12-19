@@ -49,6 +49,7 @@ Implemented in `apps/desktop/src-tauri/src/data_exchange/`, `.taggerpack` is a Z
 
 - **Structure**: Root `manifest.json` (`format: "alice-image-exchange"`, `version: 3`, `exportedAt`, `images[]`) plus optional `originals/<contentSha256>.<ext>` entries. Importers also read `version: 2` archives (`originals/<uuid>.<ext>`).
 - **Content Addressing & Integrity**: Every v3 image entry carries a 64-character lowercase `contentSha256` (and `archivePath`, `archiveSize`, `archiveSha256` when originals are included). On import, existing catalog images are matched by `contentSha256` across machines, and tag conflicts follow user-selected skip, merge, or overwrite policies.
+- **Data-only Export**: The exporter reads local originals to compute content hashes but does not include their bytes. It reports and skips missing or unreadable originals. If none of the selected records can be hashed, it does not replace the destination file.
 - **Privacy & Safety Limits**: Exports omit local filesystem paths, optionally filter by content rating, and optionally strip favorites, ratings, and notes. Archives are bounded to 100,000 images, 100,001 ZIP entries, 64 MiB manifest, and 50 GiB total uncompressed payload. Importers reject path traversal, duplicate or case-colliding entries, symlinks, and undeclared files, staging extracted originals atomically into `imported-assets/<uuid>/`.
 
 ## `.alicebackup` Snapshot Format

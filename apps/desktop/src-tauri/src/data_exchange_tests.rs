@@ -170,23 +170,37 @@ fn taggerpack_manifest_and_original_round_trip() {
 }
 
 #[test]
-fn metadata_only_pack_creates_no_extraction_directory() {
+fn metadata_only_pack_skips_missing_source_and_exports_remaining_records() {
     let root = tempfile::tempdir().expect("test root should exist");
     let original = root.path().join("private-photo.png");
     let bytes = png_bytes();
     std::fs::write(&original, &bytes).expect("source should exist");
     let pack = root.path().join("metadata.taggerpack");
-    write_taggerpack(
+    let result = write_taggerpack(
         &pack,
-        vec![json!({"imageId": FIRST_ID, "path": original, "tags": ["sky"]})],
+        vec![
+            json!({
+                "imageId": FIRST_ID, "path": root.path().join("missing.png"),
+                "displayName": "缺失原图.png", "tags": ["skip"]
+            }),
+            json!({"imageId": SECOND_ID, "path": original, "tags": ["sky"]}),
+        ],
         1,
         false,
         |_| panic!("metadata export must not resolve originals"),
     )
-    .expect("metadata export should succeed");
+    .expect("metadata export should continue after a missing original");
+    assert_eq!(result.image_count, 1);
+    assert_eq!(result.failed_count, 1);
+    assert_eq!(result.failures.len(), 1);
+    assert_eq!(result.failures[0].record_number, 1);
+    assert_eq!(result.failures[0].display_name, "缺失原图.png");
+    assert_eq!(result.failures[0].code, "original_unreadable");
     let extracted = root.path().join("not-created/catalog");
     let (manifest, sources) = read_manifest(&pack, &extracted).expect("metadata should import");
     assert_eq!(sources, vec![PathBuf::new()]);
+    assert_eq!(manifest.images.len(), 1);
+    assert_eq!(manifest.images[0]["tags"], json!(["sky"]));
     assert!(manifest.images[0].get("path").is_none());
     assert!(manifest.images[0].get("archivePath").is_none());
     assert_eq!(
@@ -197,7 +211,7 @@ fn metadata_only_pack_creates_no_extraction_directory() {
 }
 
 #[test]
-fn metadata_only_export_rejects_unreadable_source_before_publishing() {
+fn metadata_only_export_preserves_destination_when_all_sources_are_unreadable() {
     let root = tempfile::tempdir().expect("test root should exist");
     let pack = root.path().join("metadata.taggerpack");
     let previous = b"previous export";
@@ -205,13 +219,17 @@ fn metadata_only_export_rejects_unreadable_source_before_publishing() {
     let missing = root.path().join("missing-photo.png");
     let error = write_taggerpack(
         &pack,
-        vec![json!({"imageId": FIRST_ID, "path": missing})],
+        vec![
+            json!({"imageId": FIRST_ID, "path": missing, "displayName": "missing-photo.png"}),
+            json!({"imageId": SECOND_ID, "displayName": "no-path.png"}),
+        ],
         1,
         false,
         |_| panic!("metadata export must not resolve originals"),
     )
-    .expect_err("missing source must prevent a hashless export");
-    assert!(error.contains("could not compute content hash"), "{error}");
+    .expect_err("an entirely unreadable export must not publish an empty pack");
+    assert!(error.contains("2 skipped"), "{error}");
+    assert!(error.contains("missing-photo.png"), "{error}");
     assert_eq!(
         std::fs::read(&pack).expect("destination should survive"),
         previous

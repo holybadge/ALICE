@@ -140,7 +140,11 @@ export function useDataExchange({
       const filteredSuffix = result.filteredCount && result.filteredCount > 0
         ? t("（已按分级过滤 {0} 张）", result.filteredCount)
         : "";
-      setNotice(t(includeOriginals ? "已导出 {0} 张图片的图库包与原图{1}。" : "已导出 {0} 张图片的数据{1}。", result.imageCount, filteredSuffix));
+      if (result.failedCount > 0) {
+        setNotice("已导出 {0} 张图片的数据{1}。另有 {2} 张因原图无法读取而跳过；恢复或重新关联原图后可重试。", result.imageCount, filteredSuffix, result.failedCount);
+      } else {
+        setNotice(includeOriginals ? "已导出 {0} 张图片的图库包与原图{1}。" : "已导出 {0} 张图片的数据{1}。", result.imageCount, filteredSuffix);
+      }
     } catch (reason) {
       setError("数据导出异常：{0}", reason instanceof Error ? reason.message : String(reason));
     } finally {

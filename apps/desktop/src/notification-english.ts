@@ -19,6 +19,7 @@ export const notificationEnglish = {
   "（已按分级过滤 {0} 张）": " (excluded by rating: {0})",
   "已导出 {0} 张图片的图库包与原图{1}。": "Exported collection package with originals. Image count: {0}{1}.",
   "已导出 {0} 张图片的数据{1}。": "Image records exported: {0}{1}.",
+  "已导出 {0} 张图片的数据{1}。另有 {2} 张因原图无法读取而跳过；恢复或重新关联原图后可重试。": "Image records exported: {0}{1}. Skipped {2} because their originals could not be read. Restore or relink the originals, then try again.",
   "加载语义模型列表失败，请稍后刷新。": "Could not load semantic models. Refresh the list later.",
   "保存查询格式需要更新，请重新保存": "Save the search again to update its format.",
   "保存查询关联的图库已移除，请重新选择图库": "The saved search’s collection was removed. Choose another collection.",

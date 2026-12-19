@@ -1,6 +1,7 @@
 use super::{
-    ExportPrivacyOptions, Manifest, FORMAT, MAX_ARCHIVE_BYTES, MAX_IMAGES, MAX_MANIFEST_BYTES,
-    PACK_VERSION, PACK_VERSION_V2,
+    ExchangeFailure, ExchangeResult, ExportPrivacyOptions, FailureStage, Manifest, FORMAT,
+    MAX_ARCHIVE_BYTES, MAX_FAILURE_DETAILS, MAX_IMAGES, MAX_MANIFEST_BYTES, PACK_VERSION,
+    PACK_VERSION_V2,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -119,7 +120,7 @@ pub(super) fn write_taggerpack(
     exported_at: i64,
     include_originals: bool,
     resolve: impl FnMut(&str) -> Result<PathBuf, String>,
-) -> Result<(), String> {
+) -> Result<ExchangeResult, String> {
     write_taggerpack_with_privacy(
         destination,
         images,
@@ -139,7 +140,7 @@ pub(super) fn write_taggerpack_with_privacy(
     privacy: &ExportPrivacyOptions,
     filtered_count: usize,
     mut resolve: impl FnMut(&str) -> Result<PathBuf, String>,
-) -> Result<(), String> {
+) -> Result<ExchangeResult, String> {
     if images.len() > MAX_IMAGES {
         return Err("taggerpack image limit exceeded".into());
     }
@@ -156,8 +157,10 @@ pub(super) fn write_taggerpack_with_privacy(
     let mut seen_ids = HashSet::new();
     let mut seen_hashes = HashSet::new();
     let mut output_images = Vec::with_capacity(images.len());
+    let mut failures = Vec::new();
+    let mut failed_count = 0;
 
-    for image in images {
+    for (index, image) in images.into_iter().enumerate() {
         let id = image["imageId"]
             .as_str()
             .ok_or("taggerpack image ID is missing")?
@@ -242,14 +245,29 @@ pub(super) fn write_taggerpack_with_privacy(
             entry.insert("archiveSize".into(), Value::from(size));
             entry.insert("archiveSha256".into(), Value::from(sha256));
         } else {
-            let path = image["path"].as_str().ok_or(
-                "taggerpack data-only export cannot compute content hash: source path is missing",
-            )?;
-            let content_sha256 = sha256_file(Path::new(path)).map_err(|error| {
-                format!(
-                    "taggerpack data-only export could not compute content hash for {path}: {error}"
-                )
-            })?;
+            let hash = image["path"]
+                .as_str()
+                .filter(|path| !path.is_empty())
+                .ok_or_else(|| "source path is missing".to_owned())
+                .and_then(|path| sha256_file(Path::new(path)));
+            let content_sha256 = match hash {
+                Ok(hash) => hash,
+                Err(message) => {
+                    // V3 needs a real content hash to match the original on import.
+                    // Omit only this record rather than aborting the entire export.
+                    failed_count += 1;
+                    if failures.len() < MAX_FAILURE_DETAILS {
+                        failures.push(ExchangeFailure {
+                            record_number: index + 1,
+                            display_name: image["displayName"].as_str().unwrap_or(&id).to_owned(),
+                            code: "original_unreadable".into(),
+                            stage: FailureStage::Source,
+                            message,
+                        });
+                    }
+                    continue;
+                }
+            };
             if !seen_hashes.insert(content_sha256.clone()) {
                 continue;
             }
@@ -258,6 +276,14 @@ pub(super) fn write_taggerpack_with_privacy(
         output_images.push(Value::Object(entry));
     }
 
+    let image_count = output_images.len();
+    if image_count == 0 && failed_count > 0 {
+        let first = &failures[0];
+        return Err(format!(
+            "No originals could be read ({failed_count} skipped). Restore or relink the originals and retry. First failure: {}: {}",
+            first.display_name, first.message,
+        ));
+    }
     let manifest = Manifest {
         format: FORMAT.into(),
         version: PACK_VERSION,
@@ -290,7 +316,13 @@ pub(super) fn write_taggerpack_with_privacy(
     staged
         .persist(destination)
         .map_err(|error| format!("failed to publish taggerpack: {error}"))?;
-    Ok(())
+    Ok(ExchangeResult {
+        image_count,
+        imported_count: 0,
+        failed_count,
+        filtered_count,
+        failures,
+    })
 }
 
 pub(super) fn validate_zip_directory(

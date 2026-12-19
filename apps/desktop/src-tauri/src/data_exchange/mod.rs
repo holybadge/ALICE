@@ -359,7 +359,7 @@ pub fn export_data(
                 .map_err(|error| format!("failed to finish CSV export: {error}"))?;
         }
         "taggerpack" => {
-            archive::write_taggerpack_with_privacy(
+            return archive::write_taggerpack_with_privacy(
                 destination,
                 images,
                 exported_at,
@@ -378,7 +378,7 @@ pub fn export_data(
                             .ok_or("original path response is invalid")?,
                     ))
                 },
-            )?;
+            );
         }
         _ => return Err("unsupported image exchange format".into()),
     }
