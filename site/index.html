@@ -3,12 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ALICE — Skip manual sorting, find by tags, color &amp; AI</title>
-  <meta name="description" content="Remember the image, not the filename. ALICE is a tag-driven local smart image library with OKLab color search, offline AI tagging &amp; semantic search, an agent-friendly CLI, and fast gallery browsing.">
+  <title>ALICE — Smart local library for organizing, search &amp; sharing</title>
+  <meta name="description" content="Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ALICE — Smart local library for organizing, search &amp; sharing">
+  <meta property="og:description" content="Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click.">
+  <meta property="og:image" content="https://holybadge.github.io/ALICE/assets/brand/alice-social-en.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ALICE — Smart local library for organizing, search &amp; sharing">
+  <meta name="twitter:description" content="Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click.">
+  <meta name="twitter:image" content="https://holybadge.github.io/ALICE/assets/brand/alice-social-en.png">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Noto+Serif+SC:wght@600;700&display=swap">
   <link rel="stylesheet" href="./assets/styles.css">
   <script>
     (function () {
@@ -28,10 +38,10 @@
   </script>
 </head>
 <body
-  data-title-en="ALICE — Skip manual sorting, find by tags, color & AI"
-  data-title-zh="ALICE — 告别手动归档与大海捞针，标签、色彩与 AI 秒速定位"
-  data-desc-en="Remember the image, not the filename. ALICE is a tag-driven local smart image library with OKLab color search, offline AI tagging & semantic search, an agent-friendly CLI, and fast gallery browsing."
-  data-desc-zh="记住画面就够了，不必再翻找文件名。ALICE 是一款标签导向的本地智能图库，支持多维与 OKLab 主导色检索、离线 AI 自动打标与语义搜图、Agent 友好 CLI 及高速看图整理。">
+  data-title-en="ALICE — Smart local library for organizing, search & sharing"
+  data-title-zh="ALICE — 自动化整理、查找与分享的智能本地图库"
+  data-desc-en="Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click."
+  data-desc-zh="以标签、语义与元数据驱动自动化分类整理，参考图秒速找回，精选图集一键分享。">
 
   <!-- Boxed Drafting Top Bar -->
   <header class="site-header">
@@ -40,21 +50,29 @@
         <a class="brand-link" href="./index.html">
           <img class="brand-logo" src="./assets/alice-logo.svg" alt="ALICE Logo" width="32" height="32">
           <span>ALICE</span>
-          <span class="brand-badge">v0.2.1</span>
+          <span class="brand-badge">v0.2.2</span>
         </a>
       </div>
 
       <nav class="header-nav" aria-label="Primary">
+        <a class="nav-link nav-link-hide-sm" href="#demos">
+          <span class="lang-en">Demos</span>
+          <span class="lang-zh">功能演示</span>
+        </a>
         <a class="nav-link nav-link-hide-sm" href="#features">
           <span class="lang-en">Capabilities</span>
-          <span class="lang-zh">能力特色</span>
+          <span class="lang-zh">核心能力</span>
+        </a>
+        <a class="nav-link nav-link-hide-sm" href="#gallery">
+          <span class="lang-en">Showcase</span>
+          <span class="lang-zh">实景展示</span>
         </a>
         <a class="nav-link nav-link-hide-sm" href="#tech">
           <span class="lang-en">Architecture</span>
-          <span class="lang-zh">技术特色</span>
+          <span class="lang-zh">本地架构</span>
         </a>
         <a class="nav-link" href="./docs.html">
-          <span class="lang-en">Documentation</span>
+          <span class="lang-en">User Guide</span>
           <span class="lang-zh">使用指南</span>
         </a>
         <a class="nav-link nav-link-hide-sm" href="https://github.com/holybadge/ALICE" target="_blank" rel="noopener noreferrer">
@@ -99,149 +117,123 @@
     <!-- Hero Section -->
     <section class="hero">
       <div class="hero-stage">
-        <!-- Asymmetric Sketchbook Margin Notes (Desktop Only) -->
-        <div class="hero-margin-doodles" aria-hidden="true">
-          <div class="margin-sketch margin-sketch-tl">
-            <svg width="124" height="44" viewBox="0 0 124 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-              <rect x="4" y="6" width="52" height="16" rx="2" stroke-dasharray="4 2"/>
-              <rect x="62" y="6" width="56" height="16" rx="2" stroke="#27ae60"/>
-              <rect x="18" y="26" width="84" height="14" rx="2" stroke="#3498db" stroke-dasharray="3 2"/>
-            </svg>
-            <div class="margin-sketch-caption">
-              <span class="lang-en">tag-driven · AND/OR</span>
-              <span class="lang-zh">标签导向 · 多维筛选</span>
-            </div>
-          </div>
-
-          <div class="margin-sketch margin-sketch-bl">
-            <svg width="124" height="54" viewBox="0 0 124 54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-              <rect x="6" y="6" width="112" height="42" rx="2" stroke-dasharray="5 3"/>
-              <polyline points="18 22 28 28 18 34" stroke="#e74c3c" stroke-width="2"/>
-              <line x1="36" y1="28" x2="98" y2="28" stroke="#3498db"/>
-              <line x1="36" y1="38" x2="78" y2="38" stroke-dasharray="3 3"/>
-            </svg>
-            <div class="margin-sketch-caption">
-              <span class="lang-en">CLI · agent-ready</span>
-              <span class="lang-zh">开放 CLI · Agent 友好</span>
-            </div>
-          </div>
-
-          <div class="margin-sketch margin-sketch-tr">
-            <svg width="124" height="54" viewBox="0 0 124 54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-              <circle cx="26" cy="24" r="14"/>
-              <line x1="36" y1="34" x2="48" y2="46"/>
-              <path d="M58 18 L112 18" stroke-dasharray="4 3"/>
-              <path d="M58 30 L102 30" stroke="#3498db"/>
-              <path d="M58 42 L90 42" stroke-dasharray="3 3"/>
-            </svg>
-            <div class="margin-sketch-caption">
-              <span class="lang-en">local AI · semantic</span>
-              <span class="lang-zh">本地打标 · 语义搜图</span>
-            </div>
-          </div>
-
-          <div class="margin-sketch margin-sketch-br">
-            <div class="swatch-dots">
-              <span class="swatch-dot vermilion"></span>
-              <span class="swatch-dot amber"></span>
-              <span class="swatch-dot blue"></span>
-              <span class="swatch-dot grass"></span>
-            </div>
-            <div class="margin-sketch-caption">
-              <span class="lang-en">ready in minutes</span>
-              <span class="lang-zh">开箱即用</span>
-            </div>
-          </div>
-        </div>
-
         <div class="hero-inner">
-          <div class="cross-hatch-wrap">
-            <div class="hero-logo-plate">
-              <img class="hero-logo" src="./assets/alice-logo.svg" alt="ALICE Spellbook Logo" width="68" height="68">
+          <div class="hero-logo-row">
+            <div class="cross-hatch-wrap">
+              <div class="hero-logo-plate">
+                <img class="hero-logo" src="./assets/alice-logo.svg" alt="ALICE Spellbook Logo" width="68" height="68">
+              </div>
             </div>
           </div>
 
-          <div>
-            <p></p>
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span class="lang-en">v0.2.2 | Windows &amp; Linux | Offline Local Library</span>
+            <span class="lang-zh">v0.2.2 | Windows / Linux | 开源本地图库</span>
           </div>
 
           <h1 class="hero-title">
-            <span class="lang-en">Skip manual sorting —<br>find by <span class="hero-title-accent">tags, color &amp; AI</span></span>
-            <span class="lang-zh">告别手动归档与大海捞针，<br>标签、色彩与 AI <span class="hero-title-accent">秒速定位</span></span>
+            <span class="lang-en">Smart local library for<br><span class="hero-title-accent">organizing, search &amp; sharing</span></span>
+            <span class="lang-zh">自动化整理、查找与分享的<br><span class="hero-title-accent">智能本地图库</span></span>
           </h1>
 
           <p class="hero-tagline">
             <span class="lang-en">
-              Remember the image, not the filename. Organize local collections around tags, enrich them with offline AI tagging and semantic search, and drive your catalog from scripts or agents via an open CLI.
+              Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click.
             </span>
             <span class="lang-zh">
-              记住画面就够了，不必再翻找文件名。以标签整理本地收藏，按需搭配离线 AI 自动打标与语义搜图，并通过结构化 CLI 无缝接入脚本与 Agent 工作流。
+              以标签、语义与元数据驱动自动化分类整理，参考图秒速找回，精选图集一键分享。
             </span>
           </p>
 
           <div class="hero-cta">
-            <a class="btn btn-primary" href="./docs.html#quick-start">
+            <a class="btn btn-primary" href="https://github.com/holybadge/ALICE/releases/latest" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span class="lang-en">Download v0.2.2</span>
+              <span class="lang-zh">下载 v0.2.2</span>
+            </a>
+            <a class="btn btn-secondary" href="#demos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 21 12 6 21Z"/></svg>
+              <span class="lang-en">Watch Demos</span>
+              <span class="lang-zh">观看演示</span>
+            </a>
+            <a class="btn btn-secondary" href="./docs.html#quick-start">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
               </svg>
-              <span class="lang-en">Get Started</span>
-              <span class="lang-zh">快速开始</span>
-            </a>
-            <a class="btn btn-secondary" href="#demos">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 21 12 6 21Z"/></svg>
-              <span class="lang-en">Watch demos</span>
-              <span class="lang-zh">观看演示</span>
-            </a>
-            <a class="btn btn-secondary" href="https://github.com/holybadge/ALICE" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.78 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.4-5.26 5.68.42.36.79 1.07.79 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
-              </svg>
-              <span class="lang-en">View on GitHub</span>
-              <span class="lang-zh">查看 GitHub</span>
+              <span class="lang-en">User Guide</span>
+              <span class="lang-zh">使用指南</span>
             </a>
           </div>
 
           <div class="hero-pills">
             <span class="pill">
-              <span class="lang-en">Tag-Driven Search</span>
-              <span class="lang-zh">标签导向管理</span>
+              <span class="lang-en">Tag-Driven Organization</span>
+              <span class="lang-zh">标签自动分类</span>
             </span>
             <span class="pill">
-              <span class="lang-en">Local AI &amp; Semantic</span>
-              <span class="lang-zh">本地打标与语义搜索</span>
+              <span class="lang-en">Offline Semantic Search</span>
+              <span class="lang-zh">离线语义与以图找图</span>
             </span>
             <span class="pill">
-              <span class="lang-en">Agent-Friendly CLI</span>
-              <span class="lang-zh">Agent 友好 CLI</span>
+              <span class="lang-en">Rich Image Metadata</span>
+              <span class="lang-zh">完整图像元数据</span>
             </span>
             <span class="pill">
-              <span class="lang-en">Simple Local Setup</span>
-              <span class="lang-zh">简易本地配置</span>
+              <span class="lang-en">One-Click Share &amp; CLI</span>
+              <span class="lang-zh">一键分享与受控 CLI</span>
             </span>
+          </div>
+
+          <div class="hero-shot-stage">
+            <div class="hero-shot-frame">
+              <img
+                src="./assets/brand/showcase-semantic.png"
+                alt="ALICE desktop gallery showing local semantic search results"
+                width="1320"
+                height="816"
+                loading="eager">
+            </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Interactive Demos -->
     <section class="section" id="demos" aria-labelledby="demo-title">
       <div class="container">
         <hr class="drafting-rule">
-        <h2 class="section-title" id="demo-title">
-          <span class="lang-en">ALICE in action</span>
-          <span class="lang-zh">功能演示</span>
-        </h2>
+        <div class="section-head">
+          <span class="section-kicker">
+            <span class="lang-en">Interactive Demos</span>
+            <span class="lang-zh">交互录屏</span>
+          </span>
+          <h2 class="section-title" id="demo-title">
+            <span class="lang-en">See ALICE in Action</span>
+            <span class="lang-zh">功能演示</span>
+          </h2>
+          <p class="section-desc">
+            <span class="lang-en">Switch between five real workflows recorded directly from the desktop client.</span>
+            <span class="lang-zh">点击切换五段真实桌面录屏，直观查看语义搜图、标签筛选、批量打标与详情查阅体验。</span>
+          </p>
+        </div>
+
         <div class="demo-stage">
-          <video id="demo-player" controls playsinline preload="none" aria-labelledby="demo-title"></video>
+          <video id="demo-player" controls playsinline preload="none" poster="./assets/demos/tag-search.jpg" src="./assets/demos/tag-search.mp4" aria-labelledby="tag-search"></video>
           <div class="demo-list" role="group" aria-labelledby="demo-title">
+            <button type="button" id="tag-search" aria-pressed="true">
+              <span class="lang-en">Search by tag</span><span class="lang-zh">标签搜索</span><time datetime="PT9S">0:09</time>
+            </button>
             <button type="button" id="semantic-search">
               <span class="lang-en">Search by description</span><span class="lang-zh">语义查询</span><time datetime="PT8S">0:08</time>
             </button>
             <button type="button" id="similar-images">
               <span class="lang-en">Find similar images</span><span class="lang-zh">相似图片（语义）</span><time datetime="PT7S">0:07</time>
-            </button>
-            <button type="button" id="tag-search">
-              <span class="lang-en">Search by tag</span><span class="lang-zh">标签搜索</span><time datetime="PT9S">0:09</time>
             </button>
             <button type="button" id="auto-tagging">
               <span class="lang-en">Auto-tag with AI</span><span class="lang-zh">AI 自动打标</span><time datetime="PT42S">0:42</time>
@@ -254,351 +246,275 @@
       </div>
     </section>
 
-    <!-- Core Capabilities Grid (Priority-Ordered 01 -> 06) -->
+    <!-- Core Capabilities Grid (01 -> 06) -->
     <section class="section" id="features">
       <div class="container">
         <hr class="drafting-rule">
         <div class="section-head">
           <span class="section-kicker">
             <span class="lang-en">Core Capabilities</span>
-            <span class="lang-zh">能力特色</span>
+            <span class="lang-zh">核心能力</span>
           </span>
           <h2 class="section-title">
-            <span class="lang-en">Find Any Image in Seconds, Without Folder Chores</span>
-            <span class="lang-zh">告别文件夹翻找，让每张图秒速现身</span>
+            <span class="lang-en">From Organizing to Search and Sharing</span>
+            <span class="lang-zh">从自动整理到秒速找回的本地工作流</span>
           </h2>
           <p class="section-desc">
-            <span class="lang-en">Stop digging through nested directories: organize around tags and colors, let offline AI index your library, and plug into scripts or agents via CLI.</span>
-            <span class="lang-zh">围绕标签与色彩管理整座本地图库，按需搭配离线 AI 自动打标与语义搜图，并通过开放 CLI 衔接看图整理与重复清理。</span>
+            <span class="lang-en">Keep original files in place while automating classification, multi-dimensional lookup, curation, and sharing.</span>
+            <span class="lang-zh">原图保留在磁盘原位，把耗时的分类整理、参考图检索、去重筛选与图集分享交给本地引擎。</span>
           </p>
         </div>
 
         <div class="features-grid">
-          <!-- 01. Tag-Driven Library Management -->
-          <article class="feature-card accent-amber">
-            <div class="feature-card-top">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                  <line x1="7" y1="7" x2="7.01" y2="7"/>
-                </svg>
-              </div>
-              <span class="feature-rank">01</span>
-            </div>
+          <article class="feature-card">
+            <span class="feature-num">01</span>
             <h3>
-              <span class="lang-en">Tag-Driven Library Management</span>
-              <span class="lang-zh">标签导向图库管理</span>
+              <span class="lang-en">Tag-Driven Auto-Organization</span>
+              <span class="lang-zh">标签体系与自动分类整理</span>
             </h3>
             <p>
-              <span class="lang-en">Curate collections around structured tags with AND/OR/NOT logic, a built-in 10,860-entry Chinese dictionary plus custom CSV/TSV/JSON overrides, one-click standard tag copy, saved queries, and 6-color OKLab search.</span>
-              <span class="lang-zh">围绕标签组织全部图片：支持 AND/OR/NOT 组合筛选、内置 10,860 条中文词典与自定义词典覆盖、别名联想、一键复制标准英文标签、保存查询及最多 6 色 OKLab 主导色检索。</span>
+              <span class="lang-en">Import folders without copying or renaming originals. Combine bilingual tag autocomplete, AND / OR / NOT rules, saved searches, and batch offline WD EVA02 auto-tagging to categorize thousands of references automatically.</span>
+              <span class="lang-zh">导入目录零复制、不改原名；支持中英文标签双向联想、AND / OR / NOT 逻辑组合与常用检索保存，并可搭配离线自动打标模型批量补齐角色、构图与场景标签。</span>
             </p>
-
           </article>
 
-          <!-- 02. Local AI: Auto-Tagging & Semantic Search -->
-          <article class="feature-card accent-vermilion">
-            <div class="feature-card-top">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
-                </svg>
-              </div>
-              <span class="feature-rank">02</span>
-            </div>
+          <article class="feature-card">
+            <span class="feature-num">02</span>
             <h3>
-              <span class="lang-en">Local AI: Auto-Tagging &amp; Semantic Search</span>
-              <span class="lang-zh">本地 AI：自动打标与语义搜索</span>
+              <span class="lang-en">Offline Semantic &amp; Visual Search</span>
+              <span class="lang-zh">离线语义搜图与以图找图</span>
             </h3>
             <p>
-              <span class="lang-en">Run wd-eva02-large-tagger-v3 locally for automatic tagging, and add SigLIP 2 or CLIP for bilingual natural-language, reference-image, and positive/negative seed search — fully offline on your machine.</span>
-              <span class="lang-zh">本地运行 wd-eva02-large-tagger-v3 批量自动打标，按需部署 SigLIP 2 或 CLIP 解锁中英自然语言描述、以图搜图与正负样本语义检索，全过程在本地离线完成。</span>
+              <span class="lang-en">Run SigLIP 2 or CLIP locally to describe a scene in plain language or drop any reference image to find visually similar shots in milliseconds, stackable with collection and similarity thresholds.</span>
+              <span class="lang-zh">本地运行 SigLIP 2 / CLIP 向量索引，输入一句话描述画面或拖拽参考图即可毫秒级召回相似结果，支持叠加指定图库与相似度阈值精调，全程零上传。</span>
             </p>
-
           </article>
 
-          <!-- 03. Open CLI Interface, Agent-Friendly -->
-          <article class="feature-card accent-blue">
-            <div class="feature-card-top">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="4 17 10 11 4 5"/>
-                  <line x1="12" y1="19" x2="20" y2="19"/>
-                </svg>
-              </div>
-              <span class="feature-rank">03</span>
-            </div>
+          <article class="feature-card">
+            <span class="feature-num">03</span>
             <h3>
-              <span class="lang-en">Open CLI Interface, Agent-Friendly</span>
-              <span class="lang-zh">开放 CLI 接口，Agent 友好</span>
+              <span class="lang-en">Rich Image Metadata Filtering</span>
+              <span class="lang-zh">多维图像元数据精准筛选</span>
             </h3>
             <p>
-              <span class="lang-en">Control collections, tags, metadata, and semantic queries via alice-gallery with versioned JSON and --json-lines output plus explicit confirmation gates for mutating operations.</span>
-              <span class="lang-zh">通过受控的 alice-gallery 输出版本化 JSON 与 --json-lines 流，支持图库查询、标签操作与语义检索，并为变更命令提供显式确认边界，便于脚本与 AI Agent 安全调用。</span>
+              <span class="lang-en">Automatically index resolution, aspect ratio, dominant colors, file size, container format, ratings, and AIGC generation parameters so you can isolate high-res wallpapers or exact reference specs effortlessly.</span>
+              <span class="lang-zh">自动提取并联合筛选分辨率、宽高比、主色、文件体积、容器格式、评分以及 AIGC 生成参数，快速筛出高清横屏参考图或指定规格素材。</span>
             </p>
-
           </article>
 
-          <!-- 04. Local Gallery Browsing & File Management -->
-          <article class="feature-card accent-grass">
-            <div class="feature-card-top">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                  <circle cx="8.5" cy="8.5" r="1.5"/>
-                  <polyline points="21 15 16 10 5 21"/>
-                </svg>
-              </div>
-              <span class="feature-rank">04</span>
-            </div>
+          <article class="feature-card">
+            <span class="feature-num">04</span>
             <h3>
-              <span class="lang-en">Local Gallery &amp; File Management</span>
-              <span class="lang-zh">本地图库浏览与文件管理</span>
+              <span class="lang-en">Fast Gallery &amp; Native wgpu Viewer</span>
+              <span class="lang-zh">流畅画廊与原生看图器</span>
             </h3>
             <p>
-              <span class="lang-en">Index local folders with zero-copy originals, multi-collection membership, and folder watching. Browse in masonry/grid/list or F11 fullscreen, view originals natively, and share or back up cleanly.</span>
-              <span class="lang-zh">原图零复制导入、多图库归属与目录监控；支持瀑布流/网格/列表、F11 全屏与独立原图查看器（无损缩放旋转），并内置 .taggerpack v3 隐私分享包与 .alicebackup 整库快照。</span>
+              <span class="lang-en">Browse in grid or masonry layouts with structured tag sidebars, then open originals in the dedicated Rust + wgpu viewer featuring ICC color management, animated playback controls, and mirror / grayscale view helpers.</span>
+              <span class="lang-zh">网格与瀑布流高帧率浏览，右侧集中查阅标签与元数据；双击呼出独立 Rust + wgpu 原图查看器，支持 ICC 色彩管理、动图控制以及镜像 / 灰度参考辅助。</span>
             </p>
-
           </article>
 
-          <!-- 05. Duplicate Image Review -->
-          <article class="feature-card accent-amber">
-            <div class="feature-card-top">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="8" y="8" width="12" height="12" rx="2"/>
-                  <path d="M4 16V6a2 2 0 0 1 2-2h10"/>
-                </svg>
-              </div>
-              <span class="feature-rank">05</span>
-            </div>
+          <article class="feature-card">
+            <span class="feature-num">05</span>
             <h3>
-              <span class="lang-en">Duplicate &amp; Similarity Review</span>
-              <span class="lang-zh">重复图片审核</span>
+              <span class="lang-en">One-Click Sharing &amp; Safe Migration</span>
+              <span class="lang-zh">图集一键分享与整库备份</span>
             </h3>
             <p>
-              <span class="lang-en">Compare exact SHA-256 duplicates, perceptual dHash/aHash variants, and optional L3 semantic near-duplicate clusters side by side to keep the highest-quality copy and remove clutter cleanly.</span>
-              <span class="lang-zh">在统一审核视图中并排比对 SHA-256 精确重复、dHash/aHash 视觉指纹变体及可选 L3 语义相似组，快速保留画质最佳版本并批量清理冗余文件。</span>
+              <span class="lang-en">Package curated sets into portable <code>.taggerpack</code> bundles, export LoRA <code>.txt</code> tag sidecars with conflict protection, create verified <code>.alicebackup</code> snapshots, and relink moved drives without losing metadata.</span>
+              <span class="lang-zh">将精选图集导出为便携 <code>.taggerpack</code> 分享给同好，支持带冲突保护的 LoRA <code>.txt</code> 伴随导出、SHA-256 校验 <code>.alicebackup</code> 整库快照以及换盘目录无损重链接。</span>
             </p>
-
           </article>
 
-          <!-- 06. Near Out-of-the-Box, Simple Setup -->
-          <article class="feature-card accent-grass">
-            <div class="feature-card-top">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                  <polyline points="22 4 12 14.01 9 11.01"/>
-                </svg>
-              </div>
-              <span class="feature-rank">06</span>
-            </div>
+          <article class="feature-card">
+            <span class="feature-num">06</span>
             <h3>
-              <span class="lang-en">Ready Quickly, Simple Setup</span>
-              <span class="lang-zh">简易配置</span>
+              <span class="lang-en">Controlled Local CLI &amp; Agents</span>
+              <span class="lang-zh">受控 CLI 与 Agent 联动</span>
             </h3>
             <p>
-              <span class="lang-en">Start indexing and organizing immediately after install. Windows bundles GPU acceleration out of the box, Linux ships with ready CPU inference plus one-step CUDA hookup, and AI models import right in Settings.</span>
-              <span class="lang-zh">安装完成即可建库、筛选与备份；Windows 开箱集成跨厂商 GPU 推理，Linux 内置即用 CPU 推理并支持一键接入本机 CUDA，可选 AI 模型在设置页直接导入即可使用。</span>
+              <span class="lang-en">Invoke <code>alice-gallery</code> from shell scripts or local AI agents with versioned JSON / JSONL output and zero open network ports, sharing the exact same SQLite WAL catalog as the desktop app.</span>
+              <span class="lang-zh">通过零端口一次性命令 <code>alice-gallery</code> 输出版本化 JSON / JSONL，复用与桌面端完全一致的本地服务校验与图库数据，轻松对接自动化脚本与本地 AI Agent。</span>
             </p>
-
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Workspace Sketch Showcase (Tag + AI Search & Open CLI / Native Viewer) -->
-    <section class="section" id="workflow">
+    <!-- Distraction-Free Visual Showcase -->
+    <section class="section" id="gallery">
       <div class="container">
         <hr class="drafting-rule">
         <div class="section-head">
           <span class="section-kicker">
-            <span class="lang-en">Workflow Preview</span>
-            <span class="lang-zh">工作流草图</span>
+            <span class="lang-en">Product Showcase</span>
+            <span class="lang-zh">实景展示</span>
           </span>
           <h2 class="section-title">
-            <span class="lang-en">From Mental Image to Exact File — UI or CLI</span>
-            <span class="lang-zh">记住画面就能找到原图，界面与 CLI 同样顺手</span>
+            <span class="lang-en">Calm Interface Built Around Your Images</span>
+            <span class="lang-zh">把视觉焦点完整留给画面本身</span>
           </h2>
         </div>
 
-        <div class="showcase-grid">
-          <!-- Left Showcase Frame: Tags & Local AI Search -->
-          <article class="showcase-card">
-            <div class="showcase-diagram" aria-hidden="true">
-              <svg viewBox="0 0 420 210" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="6" y="6" width="408" height="198" rx="2"/>
-                <!-- Search bar with wavy line -->
-                <circle cx="32" cy="36" r="8" stroke="#3498db"/>
-                <line x1="38" y1="42" x2="45" y2="49" stroke="#3498db"/>
-                <path d="M56 44 Q 76 39, 96 44 T 136 44 T 176 44 T 216 44 T 256 44 T 296 44 T 336 44 T 376 44" stroke="#3498db"/>
-                <!-- Tag chips -->
-                <rect x="24" y="66" width="96" height="24" rx="2" stroke-dasharray="4 3"/>
-                <line x1="36" y1="78" x2="106" y2="78"/>
-                <rect x="130" y="66" width="110" height="24" rx="2" stroke="#27ae60"/>
-                <line x1="142" y1="78" x2="226" y2="78" stroke="#27ae60"/>
-                <rect x="250" y="66" width="84" height="24" rx="2" stroke="#e74c3c" stroke-dasharray="3 2"/>
-                <line x1="262" y1="78" x2="322" y2="78" stroke="#e74c3c"/>
-                <!-- OKLab color swatches row -->
-                <circle cx="38" cy="116" r="10" stroke="#e74c3c" fill="rgba(231,76,60,0.22)"/>
-                <circle cx="68" cy="116" r="10" stroke="#f39c12" fill="rgba(243,156,18,0.25)"/>
-                <circle cx="98" cy="116" r="10" stroke="#3498db" fill="rgba(52,152,219,0.22)"/>
-                <circle cx="128" cy="116" r="10" stroke="#27ae60" fill="rgba(39,174,96,0.22)"/>
-                <line x1="154" y1="116" x2="390" y2="116" stroke-dasharray="4 4"/>
-                <!-- Ranked results strip -->
-                <rect x="24" y="140" width="114" height="48" rx="2"/>
-                <rect x="152" y="140" width="114" height="48" rx="2" stroke-dasharray="4 3"/>
-                <rect x="280" y="140" width="114" height="48" rx="2"/>
-                <path d="M36 176 L58 156 L78 170 L98 152 L124 176" stroke="#f39c12"/>
-              </svg>
+        <div class="gallery-rows">
+          <!-- Row 1: Sidebar & Metadata -->
+          <article class="gallery-row">
+            <div class="gallery-media">
+              <img src="./assets/brand/showcase-sidebar.png" alt="ALICE masonry gallery and structured image detail sidebar" width="1320" height="816" loading="lazy">
             </div>
-            <div class="showcase-meta">
-              <h3 class="showcase-title">
-                <span class="lang-en">Tags, Colors &amp; Semantic Retrieval</span>
-                <span class="lang-zh">标签、色彩与本地语义检索</span>
+            <div class="gallery-copy">
+              <span class="gallery-kicker">
+                <span class="lang-en">Gallery &amp; Metadata</span>
+                <span class="lang-zh">画廊与元数据</span>
+              </span>
+              <h3>
+                <span class="lang-en">Structured Tags &amp; File Specs at a Glance</span>
+                <span class="lang-zh">瀑布流浏览与结构化元数据侧栏</span>
               </h3>
-              <span class="keycap">AND / OR</span>
+              <p>
+                <span class="lang-en">Inspect dimensions, file size, container format, ratings, and categorized character / general / rating tags side by side without leaving your browsing flow.</span>
+                <span class="lang-zh">在瀑布流中快速浏览画作的同时，右侧详情面板清晰归类角色、常规与分级标签，并集中展示分辨率、体积、格式、收藏与星级评分。</span>
+              </p>
+              <ul class="gallery-points">
+                <li>
+                  <span class="lang-en">One-click copy for full tag prompts or manual tag review</span>
+                  <span class="lang-zh">支持一键复制完整标签，随时手动增删或审核 AI 标签</span>
+                </li>
+                <li>
+                  <span class="lang-en">Combines tag logic with resolution, aspect ratio, color, and format filters</span>
+                  <span class="lang-zh">可与分辨率、主色、体积及容器格式等元数据条件组合过滤</span>
+                </li>
+              </ul>
             </div>
-            <p class="showcase-text">
-              <span class="lang-en">Combine bilingual tag expressions, OKLab dominant colors, and offline SigLIP 2 / CLIP semantic queries in one search panel, then save frequent filters for one-click reuse.</span>
-              <span class="lang-zh">在同一检索面板组合中英文标签表达式、OKLab 主导色与本地 SigLIP 2 / CLIP 语义检索，并将常用筛选保存为快捷查询随时复用。</span>
-            </p>
           </article>
 
-          <!-- Right Showcase Frame: Open CLI & Native Gallery -->
-          <article class="showcase-card">
-            <div class="showcase-diagram" aria-hidden="true">
-              <svg viewBox="0 0 420 210" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <!-- Window frame -->
-                <rect x="6" y="6" width="408" height="198" rx="2"/>
-                <line x1="6" y1="30" x2="414" y2="30" stroke-dasharray="5 3"/>
-                <circle cx="20" cy="18" r="3.5" stroke="#e74c3c"/>
-                <circle cx="33" cy="18" r="3.5" stroke="#f39c12"/>
-                <circle cx="46" cy="18" r="3.5" stroke="#27ae60"/>
-                <!-- Left pane: Masonry gallery -->
-                <rect x="20" y="44" width="76" height="66" rx="2"/>
-                <path d="M28 96 L48 72 L64 86 L78 68 L90 96" stroke="#3498db"/>
-                <rect x="104" y="44" width="76" height="90" rx="2" stroke-dasharray="4 3"/>
-                <circle cx="142" cy="84" r="16" stroke="#f39c12"/>
-                <rect x="20" y="118" width="76" height="70" rx="2" stroke-dasharray="4 3"/>
-                <rect x="104" y="142" width="76" height="46" rx="2"/>
-                <!-- Right pane: Controlled CLI JSON terminal -->
-                <rect x="196" y="44" width="204" height="144" rx="2" stroke="#2c2c2c" stroke-width="2"/>
-                <line x1="196" y1="68" x2="400" y2="68" stroke-dasharray="4 3"/>
-                <polyline points="208 84 216 90 208 96" stroke="#e74c3c" stroke-width="2"/>
-                <line x1="224" y1="90" x2="366" y2="90" stroke="#3498db"/>
-                <line x1="210" y1="114" x2="340" y2="114" stroke-dasharray="4 3"/>
-                <line x1="222" y1="132" x2="372" y2="132" stroke="#27ae60"/>
-                <line x1="222" y1="150" x2="328" y2="150" stroke-dasharray="3 2"/>
-                <line x1="210" y1="168" x2="290" y2="168" stroke-dasharray="4 3"/>
-              </svg>
+          <!-- Row 2: Visual & Fingerprint Similarity -->
+          <article class="gallery-row is-reversed">
+            <div class="gallery-media">
+              <img src="./assets/brand/showcase-similar.png" alt="ALICE visual similarity and perceptual fingerprint search" width="1320" height="816" loading="lazy">
             </div>
-            <div class="showcase-meta">
-              <h3 class="showcase-title">
-                <span class="lang-en">Desktop Gallery &amp; Controlled CLI</span>
-                <span class="lang-zh">桌面看图与受控 CLI 联动</span>
+            <div class="gallery-copy">
+              <span class="gallery-kicker">
+                <span class="lang-en">Find &amp; Deduplicate</span>
+                <span class="lang-zh">查找与去重</span>
+              </span>
+              <h3>
+                <span class="lang-en">Semantic Similarity &amp; Duplicate Cleanup</span>
+                <span class="lang-zh">语义相似找参考，传统指纹清重复</span>
               </h3>
-              <span class="keycap">CLI</span>
+              <p>
+                <span class="lang-en">Switch seamlessly between vector-based semantic similarity for hunting related compositions and perceptual fingerprints for spotting near-duplicate saves across folders.</span>
+                <span class="lang-zh">一键切换「语义相似」与「传统指纹」两种模式：找相似构图与氛围用向量检索，清理多目录重复存图用指纹对比，均在本地毫秒级返回。</span>
+              </p>
+              <ul class="gallery-points">
+                <li>
+                  <span class="lang-en">Live minimum similarity threshold slider with instant re-ranking</span>
+                  <span class="lang-zh">拖动最低相似度滑块即时过滤结果，支持限定当前图库范围</span>
+                </li>
+                <li>
+                  <span class="lang-en">Supports SigLIP 2 Base / So400m and CLIP local embedding models</span>
+                  <span class="lang-zh">可选 SigLIP 2 Base / So400m 或 CLIP 本地向量模型按需导入</span>
+                </li>
+              </ul>
             </div>
-            <p class="showcase-text">
-              <span class="lang-en">Browse visually in the desktop app and native wgpu viewer, or query the exact same local catalog from shell scripts and local agents via structured JSON output.</span>
-              <span class="lang-zh">前台用桌面图库与原生原图查看器畅快浏览，后台可随时用命令行或本地 Agent 通过版本化 JSON 读写同一座图库。</span>
-            </p>
+          </article>
+
+          <!-- Row 3: Local GPU Batch Tagging -->
+          <article class="gallery-row">
+            <div class="gallery-media">
+              <img src="./assets/brand/showcase-tagging.png" alt="ALICE local GPU accelerated batch auto-tagging progress bar" width="1320" height="816" loading="lazy">
+            </div>
+            <div class="gallery-copy">
+              <span class="gallery-kicker">
+                <span class="lang-en">Local Acceleration</span>
+                <span class="lang-zh">本地推理加速</span>
+              </span>
+              <h3>
+                <span class="lang-en">Background Batch Tagging Without Freezing the UI</span>
+                <span class="lang-zh">后台硬件加速打标，边整理边看图</span>
+              </h3>
+              <p>
+                <span class="lang-en">Batch tagging and vector indexing run inside an isolated ONNX Runtime worker with pause and cancel controls, automatically returning 100% of GPU VRAM once idle.</span>
+                <span class="lang-zh">批量打标与语义建库在独立 ONNX Runtime 子进程中执行，支持随时暂停与取消；任务空闲后子进程自动退出，将占用的 GPU 显存完整归还系统。</span>
+              </p>
+              <ul class="gallery-points">
+                <li>
+                  <span class="lang-en">Out-of-the-box Windows ML + DirectML / TensorRT RTX acceleration on Windows</span>
+                  <span class="lang-zh">Windows 开箱支持 Windows ML / DirectML，可按需安装 TensorRT RTX 等厂商组件</span>
+                </li>
+                <li>
+                  <span class="lang-en">Zero silent downloads — models and vendor providers are always user-initiated</span>
+                  <span class="lang-zh">绝不静默联网下载，所有模型与加速组件均由用户显式导入或触发</span>
+                </li>
+              </ul>
+            </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Independent & Streamlined Technical Highlights -->
+    <!-- Local Architecture & Throughput Preview -->
     <section class="section" id="tech">
       <div class="container">
         <hr class="drafting-rule">
         <div class="section-head">
           <span class="section-kicker">
-            <span class="lang-en">Technical Highlights</span>
-            <span class="lang-zh">技术特色</span>
+            <span class="lang-en">Local Architecture</span>
+            <span class="lang-zh">本地架构</span>
           </span>
           <h2 class="section-title">
-            <span class="lang-en">Clean Local Engineering Underneath</span>
-            <span class="lang-zh">轻盈可靠的本地底层架构</span>
+            <span class="lang-en">Clean, Offline Engineering Underneath</span>
+            <span class="lang-zh">轻盈可靠的本地多进程架构</span>
           </h2>
           <p class="section-desc">
-            <span class="lang-en">Native performance, isolated GPU execution, and durable local data formats — kept intentionally simple.</span>
-            <span class="lang-zh">独立的工程底座，聚焦原生性能、显存隔离与长期可迁移的本地数据格式。</span>
+            <span class="lang-en">Your original files stay untouched on disk while a C++20 local service, single-file SQLite WAL catalog, and isolated AI worker power both the desktop UI and CLI.</span>
+            <span class="lang-zh">原图保留在磁盘原位，由 C++20 本地服务、单文件 SQLite WAL 目录库与独立推理子进程共同驱动桌面端与命令行。</span>
           </p>
         </div>
 
-        <div class="tech-strip">
-          <div class="tech-item">
-            <span class="tech-label">STACK</span>
-            <h3>
-              <span class="lang-en">Native Multi-Process</span>
-              <span class="lang-zh">原生多进程架构</span>
-            </h3>
-            <p>
-              <span class="lang-en">Tauri 2 + React UI, C++20 local catalog sidecar, and an independent Rust + wgpu original image viewer.</span>
-              <span class="lang-zh">Tauri 2 + React 桌面壳、C++20 本地服务 sidecar 与独立 Rust + wgpu 原图查看器。</span>
-            </p>
-          </div>
+        <figure class="arch-figure">
+          <img class="lang-zh" src="./assets/brand/architecture-zh.svg" alt="ALICE 本地架构图" width="960" height="392" loading="lazy">
+          <img class="lang-en" src="./assets/brand/architecture-en.svg" alt="ALICE Local Architecture Diagram" width="960" height="392" loading="lazy">
+        </figure>
 
-          <div class="tech-item">
-            <span class="tech-label">RUNTIME</span>
-            <h3>
-              <span class="lang-en">Isolated GPU Worker</span>
-              <span class="lang-zh">独立推理与释显存</span>
-            </h3>
-            <p>
-              <span class="lang-en">ONNX Runtime runs in an isolated worker with Windows ML / DirectML / CUDA support and automatic idle VRAM release.</span>
-              <span class="lang-zh">推理运行在独立子进程中，适配 Windows ML / DirectML / CUDA，空闲自动退出释放显存。</span>
-            </p>
+        <div class="bench-teaser">
+          <div class="bench-teaser-head">
+            <div>
+              <h3>
+                <span class="lang-en">Auto-Tagging Speed Reference</span>
+                <span class="lang-zh">离线自动打标速度参考</span>
+              </h3>
+              <p>
+                <span class="lang-en">Real-world 1,000-image batch estimates across flagship GPUs, mainstream GPUs, iGPUs, and CPU-only machines.</span>
+                <span class="lang-zh">基于千张真实图库批量处理口径，直观对比旗舰独显、主流独显、核显与纯 CPU 的实际耗时。</span>
+              </p>
+            </div>
+            <a class="btn btn-secondary btn-sm" href="./docs.html#hardware-benchmark">
+              <span class="lang-en">Full Benchmark &amp; Model Tips</span>
+              <span class="lang-zh">查看完整加速与选型说明</span>
+            </a>
           </div>
-
-          <div class="tech-item">
-            <span class="tech-label">DATA</span>
-            <h3>
-              <span class="lang-en">Portable Local Storage</span>
-              <span class="lang-zh">持久可迁移数据</span>
-            </h3>
-            <p>
-              <span class="lang-en">Single-file local catalog, zero-copy file links, portable .taggerpack bundles, and consistent .alicebackup snapshots.</span>
-              <span class="lang-zh">单文件本地图库索引、原图零复制关联、便携 .taggerpack 分享包与一致性 .alicebackup 快照。</span>
-            </p>
-          </div>
-
-          <div class="tech-item">
-            <span class="tech-label">OPEN</span>
-            <h3>
-              <span class="lang-en">Offline &amp; Auditable</span>
-              <span class="lang-zh">开源离线可控</span>
-            </h3>
-            <p>
-              <span class="lang-en">GPL-3.0-only open source, zero self-hosted telemetry, and fully local execution under explicit user control.</span>
-              <span class="lang-zh">GPL-3.0-only 开源协议、零自建遥测，所有数据与推理均在本地受控运行。</span>
-            </p>
+          <div class="bench-teaser-media">
+            <img class="lang-zh" src="./assets/tagger-benchmark-zh.svg" alt="ALICE 自动打标速度参考图" width="820" height="328" loading="lazy">
+            <img class="lang-en" src="./assets/tagger-benchmark-en.svg" alt="ALICE Auto-Tagging Speed Reference Chart" width="820" height="328" loading="lazy">
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Platform & Installation Section -->
-    <section class="section" id="platforms">
+    <!-- Platforms & Downloads -->
+    <section class="section" id="download">
       <div class="container">
         <hr class="drafting-rule">
         <div class="section-head">
           <span class="section-kicker">
-            <span class="lang-en">Platforms &amp; Setup</span>
-            <span class="lang-zh">平台与安装</span>
+            <span class="lang-en">Platforms</span>
+            <span class="lang-zh">支持平台</span>
           </span>
           <h2 class="section-title">
-            <span class="lang-en">Supports Windows &amp; Linux</span>
-            <span class="lang-zh">支持 Windows / Linux</span>
+            <span class="lang-en">Install on Windows or Linux</span>
+            <span class="lang-zh">跨平台原生安装包，开箱即用</span>
           </h2>
-          <p class="section-desc">
-            <span class="lang-en">Install in a few clicks and share the same local catalog, .taggerpack bundles, and .alicebackup snapshots across machines.</span>
-            <span class="lang-zh">几步完成安装，双平台共享统一的本地图库数据、.taggerpack 分享包与 .alicebackup 整库快照。</span>
-          </p>
         </div>
 
         <div class="platform-grid">
@@ -616,29 +532,26 @@
                 </div>
                 <h3>Windows</h3>
               </div>
-              <span class="platform-badge">
-                <span class="lang-en">Installer</span>
-                <span class="lang-zh">桌面安装包</span>
-              </span>
+              <span class="platform-badge">x64 | NSIS</span>
             </div>
             <ul class="platform-list">
               <li>
-                <span class="lang-en">Desktop installer for Windows 10 / 11 bundling <strong>Windows ML + DirectML</strong> for NVIDIA, AMD, and Intel GPUs out of the box.</span>
-                <span class="lang-zh">支持 Windows 10 / 11，开箱集成 <strong>Windows ML + DirectML</strong>，自动适配 NVIDIA、AMD 与 Intel 显卡。</span>
+                <span class="lang-en">Windows 10 / 11 (x64) official NSIS installer with bundled Windows ML + DirectML runtime — no separate CUDA Toolkit required.</span>
+                <span class="lang-zh">支持 Windows 10 / 11（x64），官方 NSIS 安装包内置 Windows ML + DirectML，无需手动配置 CUDA 环境。</span>
               </li>
               <li>
-                <span class="lang-en">Per-user installer with interactive Microsoft component terms review and automatic WebView2 Evergreen support.</span>
-                <span class="lang-zh">当前用户级安装，提供交互式组件条款确认与 WebView2 Evergreen 运行时自动适配。</span>
+                <span class="lang-en">Optionally install certified vendor providers (NVIDIA TensorRT RTX, Intel OpenVINO, AMD, Qualcomm QNN) inside Settings.</span>
+                <span class="lang-zh">可在设置页按需安装 NVIDIA TensorRT RTX、Intel OpenVINO 等厂商加速组件，进一步提升批处理速度。</span>
               </li>
             </ul>
             <div class="platform-actions">
-              <a class="btn btn-primary btn-sm" href="./docs.html#installation">
-                <span class="lang-en">Windows Install Guide</span>
-                <span class="lang-zh">Windows 安装说明</span>
+              <a class="btn btn-primary btn-sm" href="https://github.com/holybadge/ALICE/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span class="lang-en">Download Installer</span>
+                <span class="lang-zh">下载安装包</span>
               </a>
-              <a class="btn btn-secondary btn-sm" href="./docs.html#hardware-acceleration">
-                <span class="lang-en">Windows ML Setup</span>
-                <span class="lang-zh">Windows ML 加速</span>
+              <a class="btn btn-secondary btn-sm" href="./docs.html#installation">
+                <span class="lang-en">Install Guide</span>
+                <span class="lang-zh">安装指南</span>
               </a>
             </div>
           </div>
@@ -655,26 +568,26 @@
                 </div>
                 <h3>Linux</h3>
               </div>
-              <span class="platform-badge">Flatpak · x86_64</span>
+              <span class="platform-badge">x86_64 | Flatpak</span>
             </div>
             <ul class="platform-list">
               <li>
-                <span class="lang-en">Download the official x86_64 <code>.flatpak</code> from GitHub Releases. Flatpak uses the GNOME runtime from Flathub, not Ubuntu-specific APT libraries.</span>
-                <span class="lang-zh">从 GitHub Releases 下载官方 x86_64 <code>.flatpak</code>。它使用 Flathub 的 GNOME 运行时，不依赖特定 Ubuntu 版本的 APT 库。</span>
+                <span class="lang-en">Official <code>.flatpak</code> bundle from GitHub Releases built on the Flathub GNOME runtime — works across distributions without distro-specific APT conflicts.</span>
+                <span class="lang-zh">从 GitHub Releases 下载官方 x86_64 <code>.flatpak</code> 软件包，基于 Flathub GNOME 运行时，跨发行版稳定安装。</span>
               </li>
               <li>
-                <span class="lang-en">Includes CPU inference. Host NVIDIA CUDA import is available only with native or source builds.</span>
-                <span class="lang-zh">内置 CPU 推理运行库；导入本机 NVIDIA CUDA 运行库需使用原生包或源码构建。</span>
+                <span class="lang-en">Includes ready-to-use CPU inference (pair with ConvNeXt v3 for fast CPU tagging); host NVIDIA CUDA import is available via source builds.</span>
+                <span class="lang-zh">内置即用 CPU 推理（搭配轻量 ConvNeXt v3 速度流畅）；需要接入本机 NVIDIA CUDA 时可采用源码构建。</span>
               </li>
             </ul>
             <div class="platform-actions">
-              <a class="btn btn-primary btn-sm" href="./docs.html#installation">
-                <span class="lang-en">Linux Install Guide</span>
-                <span class="lang-zh">Linux 安装说明</span>
+              <a class="btn btn-primary btn-sm" href="https://github.com/holybadge/ALICE/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span class="lang-en">Download Flatpak</span>
+                <span class="lang-zh">下载 Flatpak</span>
               </a>
-              <a class="btn btn-secondary btn-sm" href="./docs.html#hardware-acceleration">
-                <span class="lang-en">Linux CUDA Setup</span>
-                <span class="lang-zh">Linux CUDA 配置</span>
+              <a class="btn btn-secondary btn-sm" href="./docs.html#installation">
+                <span class="lang-en">Linux Setup Guide</span>
+                <span class="lang-zh">Linux 配置指南</span>
               </a>
             </div>
           </div>
@@ -684,15 +597,15 @@
           <div class="cta-banner">
             <div>
               <h3>
-                <span class="lang-en">Ready to let <span class="sketch-highlight">ALICE</span> do the sorting?</span>
-                <span class="lang-zh">准备好用 <span class="sketch-highlight">ALICE</span> 解放双手了吗？</span>
+                <span class="lang-en">Ready to organize your collection with <span class="sketch-highlight">ALICE</span>?</span>
+                <span class="lang-zh">准备好用 <span class="sketch-highlight">ALICE</span> 接管你的本地图库了吗？</span>
               </h3>
               <p>
-                <span class="lang-en">Follow the bilingual user guide to install ALICE, import local AI models on demand, or connect scripts and agents with the CLI.</span>
-                <span class="lang-zh">前往双语使用指南，几步完成安装与建库、按需导入本地 AI 模型，或直接查阅 CLI 自动化参考。</span>
+                <span class="lang-en">Read the bilingual user guide to install ALICE, import optional AI models locally, or connect scripts with the open CLI.</span>
+                <span class="lang-zh">查阅双语使用指南，几分钟完成安装建库、按需导入离线模型，或直接接入受控本地 CLI。</span>
               </p>
             </div>
-            <a class="btn btn-primary" href="./docs.html#models">
+            <a class="btn btn-primary" href="./docs.html#quick-start">
               <span class="lang-en">Open User Guide</span>
               <span class="lang-zh">打开使用指南</span>
             </a>
@@ -705,7 +618,7 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
+      <div class="footer-brand footer-seal">
         <img src="./assets/alice-logo.svg" alt="ALICE" width="24" height="24">
         <span>ALICE</span>
       </div>

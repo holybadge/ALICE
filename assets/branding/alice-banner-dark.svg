@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" fill="none" role="img" aria-labelledby="banner-title-dark-en">
+  <title id="banner-title-dark-en">ALICE — Smart Local Library for Organizing, Search & Sharing</title>
+  <defs>
+    <pattern id="bgrid-dark-en" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#ece5d8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <pattern id="bhatch-dark-en" width="7" height="7" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#ece5d8" stroke-opacity="0.14" stroke-width="1.8"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="360" fill="#1f1d1a"/>
+  <rect width="1280" height="360" fill="url(#bgrid-dark-en)"/>
+
+  <!-- Outer Drafting Frame -->
+  <rect x="24" y="24" width="1238" height="318" rx="3" fill="#0d0c0a" fill-opacity="0.52"/>
+  <rect x="18" y="18" width="1238" height="318" rx="3" fill="#25221e" stroke="#ece5d8" stroke-width="2.2"/>
+  <path d="M30 42 L30 30 L42 30 M1244 42 L1244 30 L1232 30 M30 312 L30 324 L42 324 M1244 312 L1244 324 L1232 324" stroke="#f1bd63" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Left Focal Block -->
+  <g transform="translate(56, 48)">
+    <!-- Logo Plate -->
+    <rect x="9" y="9" width="112" height="112" rx="3" fill="url(#bhatch-dark-en)" stroke="#ece5d8" stroke-opacity="0.35" stroke-width="1.2"/>
+    <rect x="0" y="0" width="112" height="112" rx="3" fill="#2c2823" stroke="#ece5d8" stroke-width="2"/>
+    <svg x="10" y="10" width="92" height="92" viewBox="0 0 1254 1254" fill="none" overflow="visible">
+
+  
+  <defs>
+    <linearGradient id="alice-paper-back" x1="627" y1="749" x2="627" y2="438" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7EDE0"/>
+      <stop offset="1" stop-color="#F1E1CE"/>
+    </linearGradient>
+    <linearGradient id="alice-paper-middle" x1="627" y1="745" x2="627" y2="507" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FAF2E8"/>
+      <stop offset="1" stop-color="#F1E2D1"/>
+    </linearGradient>
+    <linearGradient id="alice-paper-front" x1="627" y1="748" x2="627" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFBF5"/>
+      <stop offset="1" stop-color="#FAF5EF"/>
+    </linearGradient>
+    <linearGradient id="alice-leather" x1="152" y1="569" x2="1081" y2="933" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#795039"/>
+      <stop offset="0.48" stop-color="#68412E"/>
+      <stop offset="1" stop-color="#795039"/>
+    </linearGradient>
+    <linearGradient id="alice-spine" x1="553" y1="888" x2="701" y2="888" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#704731"/>
+      <stop offset="0.48" stop-color="#7A5037"/>
+      <stop offset="1" stop-color="#68412D"/>
+    </linearGradient>
+    <linearGradient id="alice-gold" x1="626" y1="592" x2="626" y2="1033" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F9CA73"/>
+      <stop offset="0.56" stop-color="#F1BD63"/>
+      <stop offset="1" stop-color="#F7C774"/>
+    </linearGradient>
+    <linearGradient id="alice-star-gold" x1="575" y1="171" x2="687" y2="374" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFDB00"/>
+      <stop offset="1" stop-color="#FFCA00"/>
+    </linearGradient>
+    <!-- Adjacent leaves meet on one straight outer trim line:
+         (190,448) → (176,488) → (160,536) → (157,555).
+         Reflect the same geometry for the facing pages. -->
+    <path id="alice-page-block" d="M160 536
+      C333 579 493 646 570 714
+      C591 732 610 737 627 737
+      C644 737 663 732 684 714
+      C761 646 921 579 1094 536
+      L1097 555
+      C947 600 773 658 698 704
+      C689 710 689 716 679 723
+      C654 742 600 742 575 723
+      C565 716 565 710 556 704
+      C481 658 307 600 157 555Z"/>
+    <path id="alice-back-leaf" d="M627 737
+      C540 596 404 490 194 449
+      Q190 448 190 451
+      L176 488
+      C395 527 540 637 627 737Z"/>
+    <path id="alice-front-leaf" d="M627 737
+      C544 620 395 527 176 488
+      L160 536
+      C333 579 493 646 570 714
+      C591 732 610 737 627 737Z"/>
+    <path id="alice-cover-outline" d="M157 555
+      C139 549 126 560 133 585
+      L234 899
+      C238 913 244 921 261 929
+      L577 1049
+      C588 1067 605 1075 627 1075
+      C649 1075 666 1067 677 1049
+      L993 929
+      C1010 921 1016 913 1020 899
+      L1121 585
+      C1128 560 1115 549 1097 555
+      C947 600 773 658 698 704
+      C689 710 689 716 679 723
+      C654 742 600 742 575 723
+      C565 716 565 710 556 704
+      C481 658 307 600 157 555Z"/>
+    <clipPath id="alice-cover-clip">
+      <use href="#alice-cover-outline"/>
+    </clipPath>
+  </defs>
+
+  <g id="stars" fill="url(#alice-star-gold)">
+    <!-- Exactly three four-point stars, with the tall central star as the focal point. -->
+    <path id="star-center" d="M627 147
+      C650 223 660 237 736 266
+      C663 293 649 310 627 385
+      C605 310 590 291 518 266
+      C591 240 607 220 627 147Z"/>
+    <path id="star-left" d="M432 314
+      C444 354 454 365 493 379
+      C454 393 444 405 432 442
+      C420 405 411 393 372 379
+      C411 365 421 354 432 314Z"/>
+    <path id="star-right" d="M820 275
+      C834 324 846 337 889 351
+      C846 367 834 382 820 430
+      C806 382 793 367 749 351
+      C794 336 807 323 820 275Z"/>
+  </g>
+
+  <g id="pages">
+    <use href="#alice-page-block" fill="url(#alice-paper-middle)"/>
+    <g fill="url(#alice-paper-back)">
+      <use href="#alice-back-leaf"/>
+      <use href="#alice-back-leaf" transform="translate(1254 0) scale(-1 1)"/>
+    </g>
+    <g fill="url(#alice-paper-front)">
+      <use href="#alice-front-leaf"/>
+      <use href="#alice-front-leaf" transform="translate(1254 0) scale(-1 1)"/>
+    </g>
+  </g>
+
+  <g id="cover">
+    <use href="#alice-cover-outline" fill="url(#alice-leather)"/>
+    <path id="spine" clip-path="url(#alice-cover-clip)" fill="url(#alice-spine)"
+      d="M552 716 C584 748 670 748 702 716
+         L681 1050 C665 1087 589 1087 573 1050Z"/>
+    <!-- Filled frames keep their proportions when the logo is scaled. -->
+    <g id="gold-frames" fill="url(#alice-gold)" fill-rule="evenodd">
+      <path id="frame-left" d="M174 592
+        L537 724 Q540 725 540 729
+        L556 1004 Q556 1008 552 1007
+        L265 901 L170 597 Q169 593 174 592Z
+        M190 612 L276 890 L542 989 L526 734Z"/>
+      <path id="frame-right" d="M1080 592
+        L717 724 Q714 725 714 729
+        L698 1004 Q698 1008 702 1007
+        L989 901 L1084 597 Q1085 593 1080 592Z
+        M1064 612 L978 890 L712 989 L728 734Z"/>
+    </g>
+    <g id="spine-bands" fill="url(#alice-gold)">
+      <path d="M564 750 C596 773 658 773 690 750
+        L689 776 C655 797 599 797 565 776Z"/>
+      <path d="M576 991 C605 1014 649 1014 678 991
+        L678 1017 C650 1038 604 1038 576 1017Z"/>
+    </g>
+  </g>
+</svg>
+
+    <!-- Wordmark + Version -->
+    <text x="140" y="64" font-family='"Linux Libertine Display", "Gentium Book Basic", Georgia, serif' font-size="64" font-weight="700" letter-spacing="0.11em" fill="#ece5d8">ALICE</text>
+    <rect x="394" y="28" width="72" height="24" rx="2" fill="#f39c12" fill-opacity="0.20" stroke="#ece5d8" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="430" y="44" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="12" font-weight="700" fill="#ece5d8" text-anchor="middle">v0.2.2</text>
+
+    <!-- Wavy colored-pencil underline -->
+    <path d="M142 78 Q 174 73, 206 78 T 270 78 T 334 78 T 398 78" stroke="#3498db" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+    <text x="142" y="106" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="11.5" font-weight="600" letter-spacing="0.14em" fill="#b4ac9e">AI-ASSISTED LOCAL IMAGE COLLECTION EXPLORER</text>
+
+    <!-- Approved Slogan & Lead -->
+    <text x="0" y="156" font-family='"Linux Libertine Display", "Gentium Book Basic", Georgia, serif' font-size="23" font-weight="700" fill="#ece5d8">Smart Local Library for Organizing, Search & Sharing</text>
+    <text x="0" y="186" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="14.5" fill="#b4ac9e">Automate cataloging with tags, offline semantics & rich metadata</text>
+
+    <!-- 4 Feature Pills -->
+    <g transform="translate(0, 212)">
+      <rect x="0" y="0" width="130" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="16" cy="16" r="4.8" fill="#27ae60"/><text x="29" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Tag-Driven</text><rect x="142" y="0" width="134" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="158" cy="16" r="4.8" fill="#3498db"/><text x="171" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Semantic AI</text><rect x="288" y="0" width="148" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="304" cy="16" r="4.8" fill="#f39c12"/><text x="317" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Rich Metadata</text><rect x="448" y="0" width="132" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="464" cy="16" r="4.8" fill="#e74c3c"/><text x="477" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Share & CLI</text>
+    </g>
+  </g>
+
+  <!-- Vertical Drafting Divider -->
+  <line x1="762" y1="46" x2="762" y2="308" stroke="#ece5d8" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <!-- Right Editorial Graphic -->
+  <g transform="translate(796, 48)">
+    <!-- Back Card: Tags + Metadata Index -->
+    <g transform="translate(148, 6) rotate(2.4)">
+      <rect x="6" y="6" width="252" height="176" rx="2" fill="#0d0c0a" fill-opacity="0.52"/>
+      <rect x="0" y="0" width="252" height="176" rx="2" fill="#2c2823" stroke="#ece5d8" stroke-width="1.8" stroke-dasharray="6 3"/>
+      <text x="16" y="24" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="10.5" font-weight="700" fill="#b4ac9e">CATALOG // METADATA</text>
+      <line x1="16" y1="34" x2="236" y2="34" stroke="#ece5d8" stroke-opacity="0.25" stroke-width="1.2"/>
+      <rect x="16" y="48" width="76" height="22" rx="2" fill="#27ae60" fill-opacity="0.18" stroke="#27ae60" stroke-width="1.4"/>
+      <text x="54" y="63" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="10.5" font-weight="600" fill="#ece5d8" text-anchor="middle">#character</text>
+      <rect x="100" y="48" width="66" height="22" rx="2" fill="#3498db" fill-opacity="0.18" stroke="#3498db" stroke-width="1.4"/>
+      <text x="133" y="63" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="10.5" font-weight="600" fill="#ece5d8" text-anchor="middle">#scenery</text>
+      <rect x="174" y="48" width="62" height="22" rx="2" fill="#f39c12" fill-opacity="0.20" stroke="#f39c12" stroke-width="1.4"/>
+      <text x="205" y="63" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="10.5" font-weight="600" fill="#ece5d8" text-anchor="middle">PNG 4K</text>
+      <!-- Metadata spec line -->
+      <text x="16" y="96" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="10" font-weight="600" fill="#b4ac9e">3840x2160 | 4.2 MB | PNG</text>
+      <rect x="16" y="106" width="44" height="12" rx="1.5" fill="#e74c3c" stroke="#ece5d8" stroke-width="1.1"/>
+      <rect x="66" y="106" width="44" height="12" rx="1.5" fill="#f39c12" stroke="#ece5d8" stroke-width="1.1"/>
+      <rect x="116" y="106" width="44" height="12" rx="1.5" fill="#3498db" stroke="#ece5d8" stroke-width="1.1"/>
+      <rect x="166" y="106" width="44" height="12" rx="1.5" fill="#27ae60" stroke="#ece5d8" stroke-width="1.1"/>
+      <rect x="16" y="132" width="220" height="26" rx="2" fill="#ece5d8" fill-opacity="0.08" stroke="#ece5d8" stroke-opacity="0.35" stroke-width="1"/>
+      <text x="26" y="149" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="10" font-weight="600" fill="#b4ac9e">.taggerpack | alice-gallery</text>
+    </g>
+
+    <!-- Front Card: Masonry Gallery Sketch -->
+    <g transform="translate(0, 56) rotate(-1.4)">
+      <rect x="7" y="7" width="314" height="196" rx="2" fill="#0d0c0a" fill-opacity="0.52"/>
+      <rect x="0" y="0" width="314" height="196" rx="2" fill="#25221e" stroke="#ece5d8" stroke-width="2"/>
+      <line x1="0" y1="28" x2="314" y2="28" stroke="#ece5d8" stroke-opacity="0.30" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <circle cx="16" cy="14" r="3.5" fill="#e74c3c"/>
+      <circle cx="29" cy="14" r="3.5" fill="#f39c12"/>
+      <circle cx="42" cy="14" r="3.5" fill="#27ae60"/>
+      <rect x="62" y="6" width="182" height="16" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-opacity="0.45" stroke-width="1.1"/>
+      <text x="72" y="17.5" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="9.5" font-weight="600" fill="#b4ac9e">city lights at night</text>
+      <text x="300" y="17.5" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="9.5" font-weight="700" fill="#b4ac9e" text-anchor="end">41 ms</text>
+
+      <g transform="translate(14, 40)">
+        <rect x="0" y="0" width="88" height="82" rx="2" fill="#3498db" fill-opacity="0.16" stroke="#ece5d8" stroke-width="1.5"/>
+        <path d="M10 66 L32 38 L49 54 L65 32 L80 66 Z" fill="#3498db" fill-opacity="0.28" stroke="#ece5d8" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="25" cy="22" r="7" fill="#f39c12" stroke="#ece5d8" stroke-width="1.2"/>
+
+        <rect x="98" y="0" width="88" height="58" rx="2" fill="#f39c12" fill-opacity="0.16" stroke="#ece5d8" stroke-width="1.5"/>
+        <circle cx="142" cy="28" r="14" fill="#e74c3c" fill-opacity="0.28" stroke="#ece5d8" stroke-width="1.4"/>
+
+        <rect x="196" y="0" width="88" height="94" rx="2" fill="#27ae60" fill-opacity="0.15" stroke="#ece5d8" stroke-width="1.5"/>
+        <path d="M210 78 L232 44 L252 64 L272 34 L272 78 Z" fill="#27ae60" fill-opacity="0.28" stroke="#ece5d8" stroke-width="1.4" stroke-linejoin="round"/>
+
+        <rect x="0" y="92" width="88" height="52" rx="2" fill="#e74c3c" fill-opacity="0.12" stroke="#ece5d8" stroke-width="1.5" stroke-dasharray="4 2"/>
+        <rect x="98" y="68" width="88" height="76" rx="2" fill="url(#bhatch-dark-en)" stroke="#ece5d8" stroke-width="1.5"/>
+        <path d="M123 116 L142 92 L161 116 Z" fill="#f39c12" fill-opacity="0.35" stroke="#ece5d8" stroke-width="1.3"/>
+        <rect x="196" y="104" width="88" height="40" rx="2" fill="#3498db" fill-opacity="0.12" stroke="#ece5d8" stroke-width="1.5" stroke-dasharray="4 2"/>
+      </g>
+    </g>
+
+    <!-- Brand 4-point Gold Stars -->
+    <path d="M362 218 C366 232 369 235 382 240 C369 245 366 248 362 262 C358 248 355 245 342 240 C355 235 358 232 362 218 Z" fill="#FFCE00"/>
+    <path d="M394 202 C396 209 398 211 404 213 C398 215 396 217 394 224 C392 217 390 215 384 213 C390 211 392 209 394 202 Z" fill="#f1bd63"/>
+  </g>
+</svg>

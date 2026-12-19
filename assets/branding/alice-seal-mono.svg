@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none" role="img" aria-labelledby="seal-title">
+  <title id="seal-title">ALICE Monochrome Stamp Seal</title>
+  <defs>
+    <path id="seal-arc-top" d="M 46 128 A 82 82 0 1 1 210 128"/>
+    <path id="seal-arc-bottom" d="M 36 128 A 92 92 0 0 0 220 128"/>
+  </defs>
+  <g stroke="currentColor" fill="none">
+    <circle cx="128" cy="128" r="116" stroke-width="3.5"/>
+    <circle cx="128" cy="128" r="106" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <circle cx="128" cy="128" r="68" stroke-width="1.6"/>
+  </g>
+  <!-- Top & bottom curved typography -->
+  <text font-family="Georgia, serif" font-size="18" font-weight="700" letter-spacing="0.28em" fill="currentColor">
+    <textPath href="#seal-arc-top" startOffset="50%" text-anchor="middle">ALICE</textPath>
+  </text>
+  <text font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.16em" fill="currentColor">
+    <textPath href="#seal-arc-bottom" startOffset="50%" text-anchor="middle">LOCAL IMAGE EXPLORER</textPath>
+  </text>
+  <!-- Tiny registration diamonds on horizontal axis -->
+  <path d="M29 128 L34 123 L39 128 L34 133 Z" fill="currentColor"/>
+  <path d="M217 128 L222 123 L227 128 L222 133 Z" fill="currentColor"/>
+  <!-- Minimal linework open spellbook + 3 four-point stars in center -->
+  <g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Center tall star -->
+    <path d="M128 74 C131 86 133 88 144 92 C133 96 131 99 128 110 C125 99 123 96 112 92 C123 88 125 86 128 74 Z" fill="currentColor" stroke="none"/>
+    <!-- Left star -->
+    <path d="M98 94 C100 101 101 103 108 105 C101 107 100 109 98 116 C96 109 95 107 88 105 C95 103 96 101 98 94 Z" fill="currentColor" stroke="none"/>
+    <!-- Right star -->
+    <path d="M158 90 C160 98 162 100 169 102 C162 104 160 107 158 114 C156 107 154 104 147 102 C154 100 156 98 158 90 Z" fill="currentColor" stroke="none"/>
+    <!-- Open book pages & cover -->
+    <path d="M76 128 C98 134 116 142 128 152 C140 142 158 134 180 128"/>
+    <path d="M80 118 C100 123 118 134 128 150 C138 134 156 123 176 118"/>
+    <path d="M74 132 L85 166 L122 180 C125 182 131 182 134 180 L171 166 L182 132"/>
+    <line x1="128" y1="152" x2="128" y2="181"/>
+  </g>
+</svg>
