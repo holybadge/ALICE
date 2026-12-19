@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ALICE
+Comment=Local-first zero-copy smart image gallery
+Exec=alice-desktop
+Icon=io.github.tagger.desktop
+Terminal=false
+Categories=Graphics;Viewer;Photography;
+StartupNotify=true

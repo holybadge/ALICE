@@ -85,7 +85,7 @@ jobs:
 
       - name: Reject generated and external assets
         run: |
-          if git ls-files | grep -E '(^|/)(build|node_modules|\.venv|test-results|playwright-report|__pycache__)/|\.(onnx|engine|plan|deb|AppImage)$'; then
+          if git ls-files | grep -E '(^|/)(build|node_modules|\.venv|test-results|playwright-report|__pycache__)/|\.(onnx|engine|plan|deb|AppImage|flatpak)$'; then
             echo "Generated or external assets are tracked." >&2
             exit 1
           fi

@@ -13,7 +13,7 @@ For end-user installation, quick start, model import, and everyday usage in Engl
 | [API & Protocol Contracts](api-contracts.md) | Desktop NDJSON RPC allowlist, native viewer IPC, CLI JSON contract, and query schema |
 | [Inference & Models](inference-and-models.md) | Tagger and semantic embedding pipelines, model packages, Chinese tag dictionary, and execution providers |
 | [UI System](ui-system.md) | Frontend layout, virtualized views, theme tokens, native viewer window behavior, and localization |
-| [Linux Build Guide](build-linux.md) | Ubuntu/Debian dependencies, ONNX Runtime, CMake presets, Tauri build, and `.deb` packaging |
+| [Linux Build Guide](build-linux.md) | Flatpak releases, Ubuntu/Debian development, and native packaging |
 | [Windows Build Guide](build-windows.md) | MSVC/vcpkg (`x64-windows-alice`), Windows ML NuGet staging, NSIS installer packaging, and code signing |
 | [Testing & Verification](testing.md) | Automated C++, Rust, Python, CDP/WebKit UI, Windows bundle, and inference regression suites |
 | [Licensing & Compliance](licensing-and-compliance.md) | `GPL-3.0-only`, `WINDOWS-ML-EXCEPTION.txt` v1.1, dynamic FFmpeg (LGPL-2.1-or-later), notices, and corresponding source |

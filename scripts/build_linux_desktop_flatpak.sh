@@ -4,48 +4,41 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 flatpak_dir="${repo_root}/packaging/flatpak"
 staging_dir="${flatpak_dir}/.flatpak-staging"
-build_dir="${repo_root}/build-flatpak"
 repo_dir="${repo_root}/build-flatpak-repo"
+app=io.github.tagger.desktop
+flathub_repo=https://dl.flathub.org/repo/flathub.flatpakrepo
 
-for tool in flatpak flatpak-builder; do
+if [[ "$(uname -m)" != x86_64 ]]; then
+  echo 'the Linux release bundle must be built on x86_64' >&2
+  exit 1
+fi
+for tool in flatpak flatpak-builder git python3 tar; do
   command -v "${tool}" >/dev/null || {
     echo "required tool is unavailable: ${tool}" >&2
     exit 1
   }
 done
-
-"${repo_root}/scripts/stage_linux_desktop_bundle.sh"
-npm --prefix "${repo_root}/apps/desktop" run tauri -- build --no-bundle
-
-version="$(node -p 'require(process.argv[1]).version' "${repo_root}/apps/desktop/src-tauri/tauri.conf.json")"
-tauri_root="${repo_root}/apps/desktop/src-tauri"
-
-rm -rf "${staging_dir}"
-mkdir -p "${staging_dir}/runtime"
-install -m 0755 "${tauri_root}/target/release/alice-desktop" "${staging_dir}/alice-desktop"
-install -m 0755 "${tauri_root}/binaries/alice-gallery-x86_64-unknown-linux-gnu" "${staging_dir}/alice-gallery"
-install -m 0755 "${tauri_root}/binaries/tagger_inference_worker-x86_64-unknown-linux-gnu" "${staging_dir}/tagger_inference_worker"
-cp -a "${tauri_root}/resources/linux/runtime/." "${staging_dir}/runtime/"
-install -m 0644 "${tauri_root}/icons/128x128.png" "${staging_dir}/icon-128.png"
-install -m 0644 "${tauri_root}/icons/32x32.png" "${staging_dir}/icon-32.png"
-install -m 0644 "${flatpak_dir}/io.github.tagger.desktop.metainfo.xml" "${staging_dir}/io.github.tagger.desktop.metainfo.xml"
-
-cat > "${staging_dir}/io.github.tagger.desktop.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=ALICE
-Comment=Local-first zero-copy smart image gallery
-Exec=alice-desktop %U
-Icon=io.github.tagger.desktop
-Terminal=false
-Categories=Graphics;Viewer;Photography;
-StartupNotify=true
-EOF
-
-flatpak-builder --force-clean --repo="${repo_dir}" "${build_dir}" "${flatpak_dir}/io.github.tagger.desktop.yml"
+cd "${repo_root}"
+version="$(python3 -c 'import json; print(json.load(open("apps/desktop/src-tauri/tauri.conf.json"))["version"])')"
 bundle_out="${repo_root}/ALICE_${version}_x86_64.flatpak"
-flatpak build-bundle "${repo_dir}" "${bundle_out}" io.github.tagger.desktop
 
-rm -rf "${staging_dir}"
-echo "Linux Flatpak bundle built: ${bundle_out}"
+# Copy source, not host build outputs or node_modules. Include non-ignored
+# working-tree files under the build inputs so local edits can be packaged.
+rm -rf -- "${staging_dir}"
+mkdir -p -- "${staging_dir}"
+trap 'rm -rf -- "${staging_dir}"' EXIT
+git ls-files -z --cached --others --exclude-standard -- \
+  CMakeLists.txt LICENSE NOTICE WINDOWS-ML-EXCEPTION.txt cmake libs apps tools \
+  docs/schema-v\*.sql scripts/stage_frontend_notices.py packaging/flatpak \
+  | tar --create --file=- --null --files-from=- \
+  | tar --extract --file=- --directory="${staging_dir}"
+
+flatpak --user remote-add --if-not-exists flathub "${flathub_repo}"
+flatpak-builder --user --install-deps-from=flathub --arch=x86_64 --default-branch=stable \
+  --disable-rofiles-fuse --force-clean --state-dir="${repo_root}/build-flatpak-state" \
+  --repo="${repo_dir}" --jobs="${ALICE_FLATPAK_JOBS:-$(nproc)}" \
+  "${repo_root}/build-flatpak" "${flatpak_dir}/${app}.yml"
+flatpak build-bundle --arch=x86_64 --runtime-repo="${flathub_repo}" \
+  "${repo_dir}" "${bundle_out}" "${app}" stable
+printf 'Linux Flatpak bundle built: %s\n' "${bundle_out}"
 ls -lh "${bundle_out}"

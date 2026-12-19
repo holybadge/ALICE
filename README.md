@@ -47,7 +47,7 @@
 | 平台 | 安装方式 | 硬件加速 | 说明 |
 | --- | --- | --- | --- |
 | **Windows**（Windows 10 / 11） | 当前用户级桌面安装包 | 内置 Windows ML + DirectML，支持按需启用厂商 EP | 安装与升级时需交互接受 Microsoft 组件条款（安装器拒绝 `/S` 与 `/P` 静默参数） |
-| **Linux** | `.deb` 安装包（Ubuntu / Debian）或源码构建 | 内置 CPU 推理，支持启用本机 NVIDIA CUDA | 其他发行版可按指南从源码编译 |
+| **Linux**（x86_64） | 从 [GitHub Releases](https://github.com/holybadge/ALICE/releases) 下载官方 Flatpak | 内置 CPU 推理；本机 CUDA 导入仅适用于源码或原生包 | [安装、目录授权与迁移](docs/build-linux.md#5-official-linux-release-flatpak) |
 
 > **Windows 运行库隐私说明**：ALICE 自身仅在本地运行。Windows 版依赖 Microsoft Edge WebView2（默认启用 Microsoft Defender SmartScreen）与 Windows ML（可能向 Microsoft 发送使用信息）；详情与隐私链接见 [`NOTICE`](NOTICE)。
 
@@ -68,7 +68,7 @@
 | [API 与协议契约](docs/api-contracts.md) | NDJSON RPC 白名单、原生看图器 IPC、CLI 契约与查询协议 |
 | [推理与模型](docs/inference-and-models.md) | 打标与语义向量管线、模型包规范、中文词典与执行提供程序 |
 | [UI 系统](docs/ui-system.md) | 虚拟化视图、主题与对比度令牌、原生看图器界面与多语言 |
-| [Linux 构建指南](docs/build-linux.md) | 系统依赖、ONNX Runtime、CMake 预设、`npm run` 入口与 `.deb` 打包 |
+| [Linux 构建指南](docs/build-linux.md) | Flatpak 发布、本机打包、系统依赖与开发命令 |
 | [Windows 构建指南](docs/build-windows.md) | MSVC/vcpkg（`x64-windows-alice`）、Windows ML NuGet 暂存与 NSIS 打包 |
 | [测试与验证](docs/testing.md) | CTest、Cargo、Python、CDP/WebKit 界面测试与推理回归工具 |
 | [许可与合规](docs/licensing-and-compliance.md) | `GPL-3.0-only`、`WINDOWS-ML-EXCEPTION.txt` v1.1、动态 FFmpeg 与声明 |

@@ -47,7 +47,7 @@ Full bilingual guides (quick start, installation, model setup, hardware accelera
 | Platform | Distribution | Acceleration | Notes |
 | --- | --- | --- | --- |
 | **Windows** (Windows 10 / 11) | Per-user desktop installer | Built-in Windows ML + DirectML + optional vendor EPs | Interactive acceptance of Microsoft component terms is required during installation and upgrade (silent `/S` and `/P` flags are rejected) |
-| **Linux** | `.deb` package (Ubuntu / Debian) or source build | Built-in CPU inference + optional local NVIDIA CUDA | Build from source on other distributions |
+| **Linux** (x86_64) | Official Flatpak from [GitHub Releases](https://github.com/holybadge/ALICE/releases) | Built-in CPU inference; local CUDA import for source or native builds only | [Installation, folder access, and migration](docs/build-linux.md#5-official-linux-release-flatpak) |
 
 > **Windows runtime privacy note**: ALICE collects no telemetry of its own. The Windows build uses Microsoft Edge WebView2 (with Microsoft Defender SmartScreen enabled by default) and Windows ML (which may send usage diagnostics to Microsoft); see [`NOTICE`](NOTICE) for details and Microsoft privacy links.
 
@@ -68,7 +68,7 @@ ALICE decouples its desktop shell, GPU viewer, local catalog service, and infere
 | [API & Protocol Contracts](docs/api-contracts.md) | NDJSON RPC allowlist, native viewer IPC, CLI JSON contract, query schema |
 | [Inference & Models](docs/inference-and-models.md) | Tagger & embedding pipelines, model packages, tag dictionary, EPs |
 | [UI System](docs/ui-system.md) | Virtualized views, themes & contrast tokens, native viewer UI, localization |
-| [Linux Build Guide](docs/build-linux.md) | Dependencies, ONNX Runtime, CMake presets, `npm run` commands, `.deb` packaging |
+| [Linux Build Guide](docs/build-linux.md) | Flatpak releases, native packaging, dependencies, and development commands |
 | [Windows Build Guide](docs/build-windows.md) | MSVC/vcpkg (`x64-windows-alice`), Windows ML NuGet staging, NSIS packaging |
 | [Testing & Verification](docs/testing.md) | CTest, Cargo tests, Python tests, CDP/WebKit UI tests, regression tooling |
 | [Licensing & Compliance](docs/licensing-and-compliance.md) | `GPL-3.0-only`, `WINDOWS-ML-EXCEPTION.txt` v1.1, dynamic FFmpeg, notices |

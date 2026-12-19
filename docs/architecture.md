@@ -82,7 +82,7 @@ The public command is `alice-gallery` (`alice-gallery.exe` on Windows), not `ali
 
 - If a script invokes `tagger_local_backend --cli`, switch it to `alice-gallery` and drop `--cli`. The new binary still accepts the old delimiter during migration, but installers do not provide an executable with the old name. Integrations that used implicit NDJSON must add `--stdio`.
 - The rename does not change the catalog format or location, model storage, app identifier, or NDJSON framing. The inference worker keeps its internal name and is discovered next to the renamed sidecar.
-- DEB installs the command in `/usr/bin`. On Windows invoke the executable from the application directory; Flatpak usage is sandboxed (see [Linux build guide](build-linux.md)).
+- The official Linux Flatpak exposes the CLI through `flatpak run --command=alice-gallery io.github.tagger.desktop`. A local `.deb` installs the command in `/usr/bin`. On Windows, invoke the executable from the application directory.
 
 ## Data Directory Structure
 
@@ -104,5 +104,5 @@ Inside the application data directory:
 ## Platform Boundaries
 
 - **IPC & Filesystem Security**: The local backend binds no network ports. Tauri launches the packaged sidecar binary by fixed bundle path, enforces a strict RPC method allowlist, and resolves original image paths inside Rust/C++ using image UUIDs. All CLI `--database`, `--model-repository`, and import paths must be absolute, regular, non-symlink paths.
-- **Linux Runtime**: Official `.deb` packages bundle a private CPU `libonnxruntime.so.1` under `runtime/lib/` and set a private `LD_LIBRARY_PATH` for the sidecar. System libraries (OpenCV 4, SQLite3, JsonCpp, OpenSSL, WebKitGTK 4.1) come from Debian package dependencies. Before creating the WebKitGTK WebView, Tauri sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` for stable live window resizing. Optional NVIDIA CUDA runtimes are installed into a user-managed directory via Settings.
+- **Linux Runtime**: The official Flatpak is built against the GNOME SDK. It gets GTK/WebKitGTK, SQLite and OpenSSL from the GNOME runtime, and bundles JsonCpp, OpenCV, FFmpeg and a private CPU `libonnxruntime.so.1`. Local `.deb` builds get their system libraries through APT and also bundle CPU ONNX Runtime. Before creating the WebKitGTK WebView, Tauri sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` for stable live window resizing. Native builds support importing local NVIDIA CUDA runtimes in Settings; the Flatpak does not support host CUDA inference.
 - **Windows Runtime**: Official Windows builds statically link C++ dependencies with `/MT` via the `x64-windows-alice` vcpkg triplet while dynamically linking FFmpeg (5 DLLs) for LGPL-2.1-or-later compliance. The bundle places `Microsoft.Windows.AI.MachineLearning.dll`, `onnxruntime.dll`, `DirectML.dll`, and the 4 app-local MSVC CRT DLLs alongside the sidecar executables so Windows resolves app-local binaries directly.

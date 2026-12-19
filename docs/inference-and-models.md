@@ -12,6 +12,8 @@ The built-in tagger profile targets `wd-eva02-large-tagger-v3` and compatible Wa
 - **Vocabulary (`selected_tags.csv`)**: Strict 4-column CSV (`tag_id,name,category,count`) matching model output column order. Categories map to `0` (`general`: threshold `0.35`, candidate limit `64`, display limit `8`), `4` (`character`: threshold `0.85`, candidate limit `32`, display limit `8`), and `9` (`rating`: 4 classes, `argmax`).
 - **Batching & Persistence**: Fixed-batch ONNX models run at batch size `1`; dynamic ONNX models run up to batch size `4`. Predictions are persisted per image with `persistSuccessfulInference`, atomically updating `inference_runs`, `tag_observations`, `active_inference_run_id`, and `effective_image_tags`.
 
+Version 2 supports `containSquare` with centered padding and bicubic resizing, `centerCrop` with no padding and bicubic resizing, or `stretch` with no padding and either bicubic or bilinear resizing. The runtime and package tool reject other combinations rather than silently using a different preprocessing pipeline.
+
 ### Tagger Model Package Layout
 
 Installed tagger packages live under `MODEL_ROOT/<model-id>/<semantic-sha256>/`:
@@ -60,7 +62,7 @@ The `health` RPC reports runtime-probed `inferenceBackends[]` entries (`{id, nam
 | Platform | Default Acceleration | Optional Acceleration | Notes |
 | --- | --- | --- | --- |
 | **Windows (x64)** | **Windows ML + DirectML** (`windowsMl` / `onnxDirectml`) | On-demand vendor Execution Providers (e.g., NVIDIA TensorRT RTX) via Settings (`inference.windowsMl.installProviders`) | Bundles `Microsoft.Windows.AI.MachineLearning.dll`, `onnxruntime.dll`, and `DirectML.dll` app-locally; works across NVIDIA, AMD, Intel, and Qualcomm GPUs/NPUs |
-| **Linux (x64)** | **CPU** (`onnxCpu`) | User-installed local **NVIDIA CUDA** (`onnxCuda`) configured in Settings (`install_cuda_runtime` / `use_bundled_inference_runtime`) | Official `.deb` bundles private CPU `libonnxruntime.so.1`; standalone TensorRT 11 (`linux-release-trt` preset) is available for CLI benchmarking tools (`tagger_model_infer`, `tagger_tensorrt_cache_publish`) |
+| **Linux (x64)** | **CPU** (`onnxCpu`) | Native/source builds can import local **NVIDIA CUDA** (`onnxCuda`) in Settings (`install_cuda_runtime` / `use_bundled_inference_runtime`) | The official Flatpak bundles CPU `libonnxruntime.so.1`; host CUDA inference is not supported in the Flatpak. The `linux-release-trt` preset still builds the standalone TensorRT 11 CLI benchmark tools. |
 
 ### VRAM Lifecycle
 

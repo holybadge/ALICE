@@ -2,7 +2,7 @@
 
 > **Document Type**: Living Technical Reference
 
-This guide covers setting up a Linux development environment (Ubuntu 24.04+ / Debian x64), building the C++20 backend and Tauri desktop client, and packaging `.deb` installers.
+To install the official Linux download, see [Flatpak installation](#5-official-linux-release-flatpak). The development instructions below cover building the C++20 backend and Tauri desktop client on Ubuntu/Debian x86_64.
 
 ## Prerequisites
 
@@ -80,27 +80,54 @@ Root [`package.json`](../package.json) wraps [`scripts/dev.mjs`](../scripts/dev.
 | `npm run check:fast` | Run version sync, frontend build, and `cargo fmt` / `cargo check` |
 | `npm run check` | Run full pre-submission verification (version sync, C++ CTest, frontend tests, Rust fmt/test) |
 
-## 5. `.deb` Packaging & Release Audit
+## 5. Official Linux Release (Flatpak)
 
-Official Linux desktop packages bundle a private CPU `libonnxruntime.so.1` (users opt into local NVIDIA CUDA runtimes at runtime via Settings).
+The official Linux x86_64 download on [GitHub Releases](https://github.com/holybadge/ALICE/releases) is `ALICE_<version>_x86_64.flatpak`. ALICE itself is installed from that file, not from Flathub. The GNOME runtime comes from Flathub. The bundle includes CPU ONNX Runtime; host NVIDIA CUDA inference is not supported in the Flatpak.
+
+After installing Flatpak for your distribution, replace `VERSION` with the GitHub release version:
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user --bundle ./ALICE_VERSION_x86_64.flatpak
+flatpak run io.github.tagger.desktop
+```
+
+For an upgrade, close ALICE and install the newer GitHub bundle with the same command. `flatpak update` can update the Flathub runtime; it does not fetch new ALICE bundles from GitHub.
+
+The sandbox can access your XDG Pictures folder read/write and Downloads read-only. For long-lived indexing or watching outside those folders, authorize just the directory you need and restart ALICE. Use `:rw` instead of `:ro` only if you need operations such as writing tag sidecars.
+
+```bash
+flatpak override --user --filesystem=/absolute/path/to/images:ro io.github.tagger.desktop
+```
+
+**Migrating from `.deb`, AppImage, or a native build:** Flatpak uses separate data under `~/.var/app/io.github.tagger.desktop/`. In the old app, export an `.alicebackup` using **Settings → Data & migration**, save it in Pictures or another accessible folder, then close the old app. Grant the Flatpak access to the original image roots and restore the backup in the Flatpak. Backups do not include the source images or installed AI models; keep the images at the same paths (or relink moved roots) and reinstall or reimport models as needed. Re-add watched directories in **Settings → Folders & watching**: watcher settings are stored separately and are not restored from the backup. Keep the old installation until you verify the restore.
+
+The Flatpak cannot move files to the host system Trash. Use **Remove from index** to keep the originals, or delete them with the host file manager if you want the option to restore them from Trash. Permanent deletion in ALICE still requires explicit confirmation.
+
+The Flatpak does not install a host `alice-gallery` command. Run it inside the sandbox; use absolute paths that the sandbox can access:
+
+```bash
+flatpak run --command=alice-gallery io.github.tagger.desktop --help
+flatpak run --command=alice-gallery io.github.tagger.desktop \
+  --database "$HOME/.var/app/io.github.tagger.desktop/data/io.github.tagger.desktop/catalog.sqlite3" health
+```
+
+### Building the release bundle
+
+Install `flatpak` and `flatpak-builder` on a Linux x86_64 host, then run `npm run package -- --flatpak` (or `bash scripts/build_linux_desktop_flatpak.sh` without host Node.js). This builds in the GNOME SDK, not against host libraries; allow network access and storage for the SDK/runtime, dependency downloads and build outputs. Release CI installs the exact bundle and runs an installed-app smoke test for the desktop, CLI, CPU runtime, and inference worker.
+
+## 6. Local Native Packages
+
+Native `.deb` and AppImage remain available for local builds; they are not official Linux Release downloads. Native builds support opt-in CUDA import via Settings. Build a `.deb` on the target distribution to match its library ABIs:
 
 ```bash
 TAGGER_LINUX_ORT_ROOT=~/.local/share/ALICE-deps/onnxruntime-1.22.0 npm run package
+sudo apt install ./ALICE_VERSION_amd64.deb
 ```
 
-Additional packaging options:
-- `npm run package -- --appimage` — Build an AppImage bundle
-- `npm run package -- --stage-only` — Stage the Release sidecar, worker, private ORT, and notices without building `.deb`
-
-`scripts/build_linux_desktop_deb.sh` orchestrates:
-
-1. `scripts/stage_linux_desktop_bundle.sh`: builds and strips `alice-gallery` and `tagger_inference_worker`, stages `runtime/lib/libonnxruntime.so.1`, generates the SHA-256/ELF/`ldd`/health manifest, and collects `runtime/notices/` (requiring `LICENSE`, `ThirdPartyNotices.txt`, and `VERSION_NUMBER` in the ORT SDK root).
-2. Tauri `.deb` build (output in `apps/desktop/src-tauri/target/release/bundle/deb/`).
-3. `scripts/patch_linux_desktop_deb.py` and `scripts/audit_linux_desktop_deb.py`: computes Debian `Depends` via `dpkg-shlibdeps` across all three binaries and the private ORT library, verifies package metadata and notice digests, and confirms clean CPU-only ELF linkage.
-
-Build release `.deb` packages on the target baseline distribution so Debian soname dependencies match the target OS. The package audit runs the installed CLI's help, health, and an image query without Tauri's library-path setup.
-
-DEB installs `/usr/bin/alice-gallery`. With Flatpak, run `flatpak run --command=alice-gallery io.github.tagger.desktop --help`; for catalog commands, use an absolute path visible in the sandbox (typically `$HOME/.var/app/io.github.tagger.desktop/data/io.github.tagger.desktop/catalog.sqlite3` for the desktop catalog).
+- `npm run package -- --appimage` builds an AppImage.
+- `npm run package -- --stage-only` stages the sidecar, worker, private ONNX Runtime, and notices without creating a package.
+- `scripts/build_linux_desktop_deb.sh` builds through Tauri, derives package dependencies with `dpkg-shlibdeps`, and audits the staged binaries, CPU runtime, notices, and installed CLI. The `.deb` installs `alice-gallery` in `/usr/bin`.
 
 ## Optional Tooling
 

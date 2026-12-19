@@ -382,8 +382,8 @@
               <tr>
                 <td><strong>Linux x64</strong></td>
                 <td>
-                  <span class="lang-en"><code>.deb</code> package built for the matching distribution (Ubuntu x64 baseline); build from source for other distributions.</span>
-                  <span class="lang-zh">匹配当前发行版的 <code>.deb</code> 安装包（默认基线为 Ubuntu x64，其他发行版可从源码构建）。</span>
+                  <span class="lang-en">Official x86_64 Flatpak bundle from GitHub Releases; requires Flatpak and the GNOME runtime from Flathub.</span>
+                  <span class="lang-zh">从 GitHub Releases 获取官方 x86_64 Flatpak；需要 Flatpak 及 Flathub 提供的 GNOME 运行时。</span>
                 </td>
               </tr>
               <tr>
@@ -396,8 +396,8 @@
               <tr>
                 <td><span class="lang-en"><strong>GPU AI Acceleration</strong></span><span class="lang-zh"><strong>GPU 推理加速</strong></span></td>
                 <td>
-                  <span class="lang-en">Windows bundles <strong>Windows ML + DirectML</strong> (AMD / Intel / NVIDIA ready out of the box, with on-demand vendor EPs such as NVIDIA TensorRT RTX). Linux includes CPU inference by default and supports importing local NVIDIA CUDA runtimes in Settings.</span>
-                  <span class="lang-zh">Windows 默认随包集成 <strong>Windows ML + DirectML</strong>（AMD / Intel / NVIDIA 显卡开箱可用，支持按需安装 NVIDIA TensorRT RTX 等厂商提供程序）；Linux 默认 CPU 运行库，可在设置页导入本机 NVIDIA CUDA 运行库。</span>
+                  <span class="lang-en">Windows bundles <strong>Windows ML + DirectML</strong> (AMD / Intel / NVIDIA ready out of the box, with on-demand vendor EPs such as NVIDIA TensorRT RTX). The Linux Flatpak includes CPU inference; local NVIDIA CUDA import requires a native or source build.</span>
+                  <span class="lang-zh">Windows 默认随包集成 <strong>Windows ML + DirectML</strong>（AMD / Intel / NVIDIA 显卡开箱可用，支持按需安装 NVIDIA TensorRT RTX 等厂商提供程序）；Linux Flatpak 内置 CPU 推理；导入本机 NVIDIA CUDA 运行库需使用原生包或源码构建。</span>
                 </td>
               </tr>
               <tr>
@@ -447,20 +447,26 @@
         </div>
 
         <h3>
-          <span class="lang-en">Linux Installation (.deb)</span>
-          <span class="lang-zh">Linux 安装（.deb）</span>
+          <span class="lang-en">Linux Installation (Flatpak)</span>
+          <span class="lang-zh">Linux 安装（Flatpak）</span>
         </h3>
         <p>
-          <span class="lang-en">Install the <code>.deb</code> package via your software installer or APT so system dependencies are resolved automatically:</span>
-          <span class="lang-zh">通过系统软件安装器或终端 APT 安装对应发行版与架构的 <code>.deb</code> 包，APT 会自动补齐系统依赖：</span>
+          <span class="lang-en">Install Flatpak for your distribution and download the x86_64 bundle from GitHub Releases. Replace <code>VERSION</code> below with the release version. Flathub supplies the runtime, not ALICE.</span>
+          <span class="lang-zh">先安装系统的 Flatpak，再从 GitHub Releases 下载 x86_64 安装包。将下方 <code>VERSION</code> 换成发布版本号。Flathub 仅提供运行时。</span>
         </p>
         <div class="code-block">
           <div class="code-block-header">
             <span>bash</span>
             <button type="button" class="copy-btn">Copy</button>
           </div>
-          <pre><code>sudo dpkg -i ./ALICE_&lt;version&gt;_amd64.deb</code></pre>
+          <pre><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user --bundle ./ALICE_VERSION_x86_64.flatpak
+flatpak run io.github.tagger.desktop</code></pre>
         </div>
+        <p>
+          <span class="lang-en">To update ALICE, close it and install the newer GitHub bundle. The sandbox can write to Pictures and read Downloads. For other image folders, grant access to those paths. If switching from a native build, export and restore an <code>.alicebackup</code>; Flatpak uses a separate catalog. See the <a href="https://github.com/holybadge/ALICE/blob/main/docs/build-linux.md#5-official-linux-release-flatpak">Linux guide</a> for folder permissions and migration.</span>
+          <span class="lang-zh">更新时先关闭 ALICE，再安装 GitHub 上的新安装包。沙箱默认可读写「图片」、只读「下载」；其他目录需单独授权。从原生包切换时，请导出并恢复 <code>.alicebackup</code>；Flatpak 使用独立图库。目录授权和迁移步骤见 <a href="https://github.com/holybadge/ALICE/blob/main/docs/build-linux.md#5-official-linux-release-flatpak">Linux 指南</a>。</span>
+        </p>
 
         <h3>
           <span class="lang-en">Data &amp; Model Directory Paths</span>
@@ -486,7 +492,12 @@
                 <td><code>%LOCALAPPDATA%\Tagger\models</code><br><span class="lang-en">(semantic models in <code>embeddings\</code>)</span><span class="lang-zh">（语义模型位于 <code>embeddings\</code> 子目录）</span></td>
               </tr>
               <tr>
-                <td><strong>Linux</strong></td>
+                <td><strong>Linux Flatpak</strong></td>
+                <td><code>~/.var/app/io.github.tagger.desktop/data/io.github.tagger.desktop</code></td>
+                <td><code>~/.var/app/io.github.tagger.desktop/data/tagger/models</code></td>
+              </tr>
+              <tr>
+                <td><span class="lang-en"><strong>Linux native</strong></span><span class="lang-zh"><strong>Linux 原生包</strong></span></td>
                 <td><code>${XDG_DATA_HOME:-$HOME/.local/share}/io.github.tagger.desktop</code></td>
                 <td><code>${XDG_DATA_HOME:-$HOME/.local/share}/tagger/models</code><br><span class="lang-en">(semantic models in <code>embeddings/</code>)</span><span class="lang-zh">（语义模型位于 <code>embeddings/</code> 子目录）</span></td>
               </tr>
@@ -788,8 +799,8 @@
             <span class="lang-zh"><strong>厂商执行提供程序（Windows 可选优化）：</strong>针对特定芯片深度优化的专用后端，例如 <a href="https://developer.nvidia.com/tensorrt" target="_blank" rel="noopener noreferrer">NVIDIA TensorRT RTX</a>、<a href="https://www.intel.com/content/www/us/en/developer/tools/openvino-toolkit/overview.html" target="_blank" rel="noopener noreferrer">Intel OpenVINO</a>、AMD 及 <a href="https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">Qualcomm QNN</a>；它们可针对本机硬件编译优化计算图，在大型图库批处理中通常比通用 DirectML 更快。</span>
           </li>
           <li>
-            <span class="lang-en"><strong><a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer">CUDA</a> &amp; <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">ONNX Runtime CUDA EP</a> (Linux):</strong> NVIDIA's GPU compute platform and deep-learning library (<a href="https://developer.nvidia.com/cudnn" target="_blank" rel="noopener noreferrer">cuDNN</a>). On Linux, ALICE ships with a self-contained CPU runtime by default and lets you import a matching GPU C/C++ ONNX Runtime build to activate CUDA acceleration.</span>
-            <span class="lang-zh"><strong><a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer">CUDA</a> 与 <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">ONNX Runtime CUDA EP</a>（Linux）：</strong>NVIDIA 的 GPU 并行计算平台与深度学习加速库（<a href="https://developer.nvidia.com/cudnn" target="_blank" rel="noopener noreferrer">cuDNN</a>）。Linux 官方包默认内置开箱即用的 CPU 运行库，NVIDIA 显卡用户可按需导入匹配版本的 GPU C/C++ ONNX Runtime 启用 CUDA 加速。</span>
+            <span class="lang-en"><strong><a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer">CUDA</a> &amp; <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">ONNX Runtime CUDA EP</a> (Linux):</strong> NVIDIA's GPU compute platform and deep-learning library (<a href="https://developer.nvidia.com/cudnn" target="_blank" rel="noopener noreferrer">cuDNN</a>). On native Linux builds, you can import a matching GPU C/C++ ONNX Runtime build. The official Flatpak only supports CPU inference.</span>
+            <span class="lang-zh"><strong><a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer">CUDA</a> 与 <a href="https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html" target="_blank" rel="noopener noreferrer">ONNX Runtime CUDA EP</a>（Linux）：</strong>NVIDIA 的 GPU 并行计算平台与深度学习加速库（<a href="https://developer.nvidia.com/cudnn" target="_blank" rel="noopener noreferrer">cuDNN</a>）。Linux 原生构建可导入匹配版本的 GPU C/C++ ONNX Runtime；官方 Flatpak 仅支持 CPU 推理。</span>
           </li>
         </ul>
 
@@ -818,7 +829,7 @@
                 <td><strong>Linux x64</strong></td>
                 <td><span class="lang-en"><strong>CPU</strong> (<code>onnxCpu</code>, bundled)</span><span class="lang-zh"><strong>CPU</strong>（<code>onnxCpu</code>，随包内置）</span></td>
                 <td><span class="lang-en">Import local GPU ONNX Runtime (<code>onnxCuda</code>) in Settings</span><span class="lang-zh">设置页导入本机 GPU 版 ONNX Runtime（<code>onnxCuda</code>）</span></td>
-                <td><span class="lang-en">Any x64 CPU; NVIDIA GPUs when CUDA runtime is imported</span><span class="lang-zh">任意 x64 CPU；导入 CUDA 运行库后支持 NVIDIA 显卡</span></td>
+                <td><span class="lang-en">Any x64 CPU; NVIDIA GPUs with native builds and a compatible CUDA runtime</span><span class="lang-zh">任意 x64 CPU；原生构建导入兼容的 CUDA 运行库后支持 NVIDIA 显卡</span></td>
               </tr>
             </tbody>
           </table>
@@ -826,8 +837,8 @@
 
         <ul>
           <li>
-            <span class="lang-en"><strong>Auto Mode (Recommended):</strong> Automatically selects the best available accelerator (<strong>Windows ML</strong> on Windows, <strong>CUDA</strong> on Linux) and falls back cleanly to CPU if a GPU or model operator is unavailable.</span>
-            <span class="lang-zh"><strong>自动模式（推荐）：</strong>优先选用当前设备与模型均支持的本地加速后端（Windows 优先 <strong>Windows ML</strong>，Linux 优先 <strong>CUDA</strong>），不可用时自动平滑回退至 CPU，兼顾速度与稳定性。</span>
+            <span class="lang-en"><strong>Auto Mode (Recommended):</strong> Automatically selects the best available accelerator (<strong>Windows ML</strong> on Windows, <strong>CUDA</strong> on native Linux builds) and falls back cleanly to CPU if a GPU or model operator is unavailable.</span>
+            <span class="lang-zh"><strong>自动模式（推荐）：</strong>优先选用当前设备与模型均支持的本地加速后端（Windows 优先 <strong>Windows ML</strong>，Linux 原生构建优先 <strong>CUDA</strong>），不可用时自动平滑回退至 CPU，兼顾速度与稳定性。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Explicit Windows ML / CUDA Mode:</strong> Strictly requires the chosen GPU backend and surfaces an actionable error immediately instead of silently falling back to CPU—useful when benchmarking or troubleshooting GPU setup.</span>
@@ -874,8 +885,8 @@
         </div>
 
         <h3>
-          <span class="lang-en">Linux x64 — CPU Default &amp; Optional NVIDIA CUDA Import</span>
-          <span class="lang-zh">Linux x64 — 默认 CPU 与按需导入 NVIDIA CUDA</span>
+          <span class="lang-en">Linux x64 — Optional NVIDIA CUDA Import (Native Builds Only)</span>
+          <span class="lang-zh">Linux x64 — 按需导入 NVIDIA CUDA（仅原生构建）</span>
         </h3>
         <ol>
           <li>
@@ -944,6 +955,10 @@ alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]<
         <p>
           <span class="lang-en"><code>--help</code> prints text. Use <code>alice-gallery help</code> for JSON help. Neither opens the catalog.</span>
           <span class="lang-zh"><code>--help</code> 输出文本帮助，<code>alice-gallery help</code> 输出 JSON 帮助。两者都不会打开图库。</span>
+        </p>
+        <p>
+          <span class="lang-en">With Flatpak, use <code>flatpak run --command=alice-gallery io.github.tagger.desktop --help</code>. The database and other file arguments must be visible in the sandbox.</span>
+          <span class="lang-zh">Flatpak 版使用 <code>flatpak run --command=alice-gallery io.github.tagger.desktop --help</code>；数据库和其他路径参数必须位于沙箱可访问的位置。</span>
         </p>
 
         <h3>
@@ -1145,8 +1160,8 @@ alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]<
             <span class="lang-zh"><strong>Windows 升级后报 <code>ONNX Runtime CUDA execution provider is unavailable</code>：</strong>若旧版曾保存独立 CUDA 选项，请打开 <strong>设置 &rarr; AI 加速与模型 &rarr; 推理模式</strong> 切回 <strong>自动</strong>，关闭失败任务后重新发起 <strong>增量更新索引</strong> 或 <strong>运行推理</strong>（重试旧任务会沿用旧后端），无需删除已有索引或重装模型。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Linux CUDA unavailable or library load error:</strong> Confirm <code>nvidia-smi</code> works, verify you imported the Linux x64 GPU C/C++ ONNX Runtime build matching your system CUDA/cuDNN major versions, and ensure dynamic library paths are visible to your desktop session.</span>
-            <span class="lang-zh"><strong>Linux CUDA 灰显或共享库加载失败：</strong>确认 <code>nvidia-smi</code> 正常、导入的是 Linux x64 GPU C/C++ 版 ONNX Runtime 且与系统 CUDA/cuDNN 主版本一致，并确保桌面会话可找到对应动态库。</span>
+            <span class="lang-en"><strong>Native Linux build: CUDA unavailable or library load error:</strong> Confirm <code>nvidia-smi</code> works, verify you imported the Linux x64 GPU C/C++ ONNX Runtime build matching your system CUDA/cuDNN major versions, and ensure dynamic library paths are visible to your desktop session.</span>
+            <span class="lang-zh"><strong>Linux 原生构建：CUDA 灰显或共享库加载失败：</strong>确认 <code>nvidia-smi</code> 正常、导入的是 Linux x64 GPU C/C++ 版 ONNX Runtime 且与系统 CUDA/cuDNN 主版本一致，并确保桌面会话可找到对应动态库。</span>
           </li>
           <li>
             <span class="lang-en"><strong>Backup recovery &amp; diagnostics:</strong> Use <code>.alicebackup</code> (<strong>Settings &rarr; Data &amp; migration</strong>) for full-library rollback and migration; use <code>.taggerpack</code> v3 for lightweight sharing with <code>contentSha256</code> matching. For bug reports, attach the diagnostic summary from <strong>Settings &rarr; System &amp; about</strong> along with reproduction steps.</span>

@@ -52,7 +52,7 @@ Covers sidecar process lifecycle and stderr diagnostics, `tagger-asset://` route
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Covers Linux `.deb` and bundle audits (`test_linux_bundle_audit.py`, `test_linux_desktop_deb_audit.py`), Windows terms and corresponding-source assembly (`test_windows_terms.py`, `test_windows_source.py`), model/embedding package preparation (`test_prepare_model_package.py`, `test_prepare_embedding_model.py`), regression samples, semantic relevance helpers, and benchmark utilities.
+The Python suite covers Linux `.deb` and bundle audits (`test_linux_bundle_audit.py`, `test_linux_desktop_deb_audit.py`), Windows terms and corresponding-source assembly (`test_windows_terms.py`, `test_windows_source.py`), model/embedding package preparation (`test_prepare_model_package.py`, `test_prepare_embedding_model.py`), regression samples, semantic relevance helpers, and benchmark utilities.
 
 ### 4. Frontend Interaction & Linux WebKit E2E
 
@@ -61,7 +61,11 @@ Covers Linux `.deb` and bundle audits (`test_linux_bundle_audit.py`, `test_linux
 - **Gallery Benchmark**: `npm run desktop:benchmark` (`scripts/benchmark_gallery.mjs`)
 - **Linux WebKit E2E**: `python3 scripts/test_desktop_webkit.py` exercises the real WebKitGTK desktop application end to end.
 
-### 5. Windows Sidecar, Bundle & Installer Terms Tests
+### 5. Linux Flatpak Release Smoke Test
+
+The Linux release job installs the built Flatpak, verifies the sidecar connection from the real desktop on Xvfb, then runs CLI checks and requires an isolated CPU worker to persist the expected tag from a synthetic ONNX model (`scripts/smoke_linux_desktop_flatpak.sh`). To repeat the test locally, install the bundle with `flatpak install --user --bundle`, then run `dbus-run-session -- bash scripts/smoke_linux_desktop_flatpak.sh` with Xvfb and xauth installed. It uses a disposable catalog.
+
+### 6. Windows Sidecar, Bundle & Installer Terms Tests
 
 Run in PowerShell 7 on Windows:
 
@@ -82,7 +86,7 @@ pwsh -NoProfile -File scripts/test_windows_bundle.ps1 -ApplicationDirectory $unp
 python scripts/check_windows_terms.py $unpacked --unpacked-online
 ```
 
-### 6. Inference & Semantic Regression Tooling
+### 7. Inference & Semantic Regression Tooling
 
 - **Decoder & Sample Manifests**: `python3 scripts/regression_samples.py --verify-decoder` validates fixtures under `tests/regression/`.
 - **Tagger Accuracy Regression**: `python3 scripts/run_inference_regression.py` runs `tagger_model_compare` against policy files (`tests/regression/eva02-fp16-policy-v1.json`, `bounded-preprocess-policy-v1.json`, `eva02-tensorrt11-fp16-policy-v1.json`).

@@ -16,7 +16,9 @@ See also: [Windows Build Guide](../docs/build-windows.md), [Linux Build Guide](.
 ## Linux Packaging & Audit
 
 - `stage_linux_desktop_bundle.sh`: Stages the Linux Tauri sidecar, inference worker, and runtime resources.
-- `build_linux_desktop_deb.sh`: Builds and patches the Linux `.deb` package.
+- `build_linux_desktop_flatpak.sh`: Builds the official Linux x86_64 Flatpak inside the GNOME SDK.
+- `smoke_linux_desktop_flatpak.sh`: Checks the installed Flatpak desktop, CLI, CPU inference runtime, and worker.
+- `build_linux_desktop_deb.sh`: Builds and patches a local Linux `.deb` package.
 - `patch_linux_desktop_deb.py`: Patches staged metadata and paths in the generated Linux `.deb` package.
 - `audit_linux_desktop_deb.py`: Audits `.deb` contents, dependencies, and runtime layout.
 - `linux_bundle_audit.py`: Verifies Linux desktop bundle binaries and shared-library closure.

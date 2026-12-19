@@ -1,7 +1,10 @@
 id: io.github.tagger.desktop
 runtime: org.gnome.Platform
-runtime-version: "47"
+runtime-version: "51"
 sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node22
+  - org.freedesktop.Sdk.Extension.rust-stable
 command: alice-desktop
 
 finish-args:
@@ -9,27 +12,92 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  # Optional explicit network actions only (manual update check & user-triggered model downloads).
+  # Manual update checks and user-triggered model downloads.
   - --share=network
-  # In-place indexing of user image folders without copying originals into a managed vault.
+  # In-place indexing; grant additional directories explicitly as needed.
   - --filesystem=xdg-pictures:rw
   - --filesystem=xdg-download:ro
   - --talk-name=org.freedesktop.FileManager1
 
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /lib/*.a
+  - /share/man
+  - /share/opencv4
+
 modules:
-  - name: alice-desktop-bundle
+  - name: jsoncpp
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBUILD_STATIC_LIBS=OFF
+      - -DJSONCPP_WITH_TESTS=OFF
+      - -DJSONCPP_WITH_POST_BUILD_UNITTEST=OFF
+    post-install:
+      - install -Dm644 LICENSE /app/share/licenses/jsoncpp/LICENSE
+    sources:
+      - type: archive
+        url: https://codeload.github.com/open-source-parsers/jsoncpp/tar.gz/refs/tags/1.9.8
+        sha256: 51828cf3574281d2b79ec2a1c56a9e4c20cc1103711321ea96384cffb8d2d904
+        archive-type: tar-gzip
+
+  - name: ffmpeg
     buildsystem: simple
     build-commands:
-      - install -Dm755 alice-desktop /app/bin/alice-desktop
-      - install -Dm755 alice-gallery /app/bin/alice-gallery
-      - install -Dm755 tagger_inference_worker /app/bin/tagger_inference_worker
-      - mkdir -p /app/lib/ALICE/runtime/lib /app/lib/ALICE/runtime/notices
-      - cp -a runtime/lib/. /app/lib/ALICE/runtime/lib/
-      - cp -a runtime/notices/. /app/lib/ALICE/runtime/notices/
-      - install -Dm644 io.github.tagger.desktop.desktop /app/share/applications/io.github.tagger.desktop.desktop
-      - install -Dm644 io.github.tagger.desktop.metainfo.xml /app/share/metainfo/io.github.tagger.desktop.metainfo.xml
-      - install -Dm644 icon-128.png /app/share/icons/hicolor/128x128/apps/io.github.tagger.desktop.png
-      - install -Dm644 icon-32.png /app/share/icons/hicolor/32x32/apps/io.github.tagger.desktop.png
+      - |
+        set --
+        if ! command -v nasm >/dev/null; then set -- --disable-x86asm; fi
+        ./configure --prefix=/app --enable-shared --disable-static --enable-rpath \
+          --disable-programs --disable-doc --disable-autodetect --disable-network \
+          --disable-avdevice --disable-encoders --disable-muxers "$@"
+      - make -j"${FLATPAK_BUILDER_N_JOBS}"
+      - make install
+      - install -Dm644 COPYING.LGPLv2.1 /app/share/licenses/ffmpeg/COPYING.LGPLv2.1
+    sources:
+      - type: archive
+        url: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+        sha256: 8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac
+
+  - name: opencv
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_LIST=core,imgproc,imgcodecs,videoio
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBUILD_TESTS=OFF
+      - -DBUILD_PERF_TESTS=OFF
+      - -DBUILD_opencv_apps=OFF
+      - -DWITH_FFMPEG=ON
+      - -DWITH_GSTREAMER=OFF
+      - -DWITH_IPP=OFF
+      - -DWITH_ITT=OFF
+      - -DWITH_OPENCL=OFF
+      - -DCMAKE_INSTALL_RPATH=/app/lib
+    post-install:
+      - install -Dm644 LICENSE /app/share/licenses/opencv/LICENSE
+      - |  # OpenCV otherwise builds successfully even if it did not find FFmpeg.
+        readelf -d /app/lib/libopencv_videoio.so | grep -q 'Shared library: \[libavcodec\.so\.'
+    sources:
+      - type: git
+        url: https://github.com/opencv/opencv.git
+        tag: 4.13.0
+        commit: fe38fc608f6acb8b68953438a62305d8318f4fcd
+
+  - name: alice
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
+      # GitHub Release build, not a Flathub submission. npm and Cargo resolve locked inputs.
+      build-args:
+        - --share=network
+    build-commands:
+      - bash alice/packaging/flatpak/build-in-sdk.sh "$PWD/onnxruntime"
     sources:
       - type: dir
         path: .flatpak-staging
+        dest: alice
+      - type: archive
+        url: https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz
+        sha256: 8344d55f93d5bc5021ce342db50f62079daf39aaafb5d311a451846228be49b3
+        dest: onnxruntime

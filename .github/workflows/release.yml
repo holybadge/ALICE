@@ -143,62 +143,35 @@ jobs:
           if-no-files-found: ignore
 
   build-linux:
-    name: Linux amd64 Debian Package
+    name: Linux x86_64 Flatpak
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      ORT_VERSION: 1.22.0
-      ORT_ROOT: ${{ github.workspace }}/.ci/onnxruntime
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Linux build and Tauri dependencies
+      - name: Install Flatpak build and smoke-test tools
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            cmake ninja-build pkg-config libssl-dev libjsoncpp-dev \
-            libsqlite3-dev libopencv-dev \
-            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
-            dpkg-dev fakeroot file xz-utils
+            flatpak flatpak-builder dbus-user-session xvfb xauth
 
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Build Linux bundle in the Flatpak SDK
+        run: bash scripts/build_linux_desktop_flatpak.sh
 
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
-
-      - name: Install ONNX Runtime CPU
+      - name: Install and smoke-test the published bundle
         run: |
-          mkdir -p "${ORT_ROOT}"
-          curl --fail --location --retry 3 \
-            "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz" \
-            --output /tmp/onnxruntime.tgz
-          tar --extract --gzip --file /tmp/onnxruntime.tgz \
-            --strip-components=1 --directory "${ORT_ROOT}"
-
-      - name: Install desktop frontend dependencies
-        run: npm ci --prefix apps/desktop
-
-      - name: Build and audit Linux amd64 .deb package
-        run: bash scripts/build_linux_desktop_deb.sh
-
-      - name: Collect Linux release artifacts
-        run: |
+          version="$(python3 -c 'import json; print(json.load(open("apps/desktop/src-tauri/tauri.conf.json"))["version"])')"
+          bundle="ALICE_${version}_x86_64.flatpak"
+          flatpak --user install --noninteractive -y --bundle "./${bundle}"
+          dbus-run-session -- bash scripts/smoke_linux_desktop_flatpak.sh
           mkdir -p .ci/release-linux
-          cp apps/desktop/src-tauri/target/release/bundle/deb/ALICE_*_amd64.deb .ci/release-linux/
-          ls -lh .ci/release-linux/
+          cp "${bundle}" .ci/release-linux/
 
-      - name: Upload Linux release artifacts
+      - name: Upload Linux release artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-linux
-          path: .ci/release-linux/*
+          path: .ci/release-linux/*.flatpak
           if-no-files-found: error
 
   draft-release:

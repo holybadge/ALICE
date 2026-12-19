@@ -92,6 +92,8 @@ One-shot commands do not start or wake desktop workers. If an indexing job remai
 
 RPC methods `images.deleteOriginals`, `images.removeFromIndex`, `collections.delete`, `embeddings.deleteModel`, and `savedQueries.delete` require `--confirm-destructive`. So does `catalog.relinkPrefix` when `dryRun` is `false`. Omitting confirmation exits with code `2` and `destructive_confirmation_required`. With the dedicated `catalog relink` command, previews are the default and `--apply` confirms the change.
 
+`images.removeFromIndex` accepts `dryRun: true` to check for blocking jobs without mutating the catalog. A successful preflight does not reserve those records. `tags.sidecar.export` preserves existing `.txt` captions by default; explicit `overwrite: true` replaces a regular file only when the new caption is nonempty. Multiple selected images resolving to one caption path in the same request are reported as `ambiguous_target` instead of writing it.
+
 ## 4. Query & Semantic Search Schema
 
 ### Deterministic Filter (`images.query`)

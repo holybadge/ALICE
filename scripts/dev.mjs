@@ -556,6 +556,14 @@ function cmdCheck(argv) {
 
 function cmdPackage(argv) {
   const { flags, extra } = parseFlags(argv);
+  if (flags.has("--flatpak")) {
+    if (process.platform !== "linux") throw new Error("Flatpak packaging requires Linux");
+    if (flags.has("--appimage") || flags.has("--stage-only")) {
+      throw new Error("--flatpak cannot be combined with --appimage or --stage-only");
+    }
+    run("bash", [path.join(repoRoot, "scripts", "build_linux_desktop_flatpak.sh")]);
+    return;
+  }
   ensureDesktopDeps();
   if (isWin) {
     if (flags.has("--stage-only")) {
@@ -594,7 +602,7 @@ Commands:
   test-python  Run repository Python unittest suite
   test         Run C++, Python, frontend, and Rust tests
   check        Full local gate (version sync + C++ + frontend + Rust; --fast for quick check)
-  package      Build release package (Linux .deb/--appimage/--stage-only; Windows installer args)
+  package      Build package (Linux defaults to .deb; --flatpak/--appimage/--stage-only; Windows installer args)
 `);
 }
 
