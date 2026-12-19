@@ -2,6 +2,7 @@ add_executable(alice-gallery
     main.cpp
     cli_runner.cpp
 )
+target_compile_definitions(alice-gallery PRIVATE ALICE_CLI_VERSION="${PROJECT_VERSION}")
 if(WIN32)
   target_sources(alice-gallery PRIVATE windows.manifest)
 endif()

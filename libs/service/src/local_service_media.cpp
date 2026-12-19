@@ -1115,6 +1115,67 @@ std::string LocalService::resolveThumbnailJson(
   return writeJson(envelope(std::move(response)));
 }
 
+std::string LocalService::prepareThumbnailPathsJson(
+    std::string_view requestJson) const {
+  if (!thumbnailCache_) throw std::runtime_error("thumbnail cache is unavailable");
+  constexpr std::string_view role = "prepare thumbnail paths request";
+  const auto root = parseJson(requestJson, role);
+  requireObjectMembers(root, {"schemaVersion", "imageIds", "profile"},
+                       {"schemaVersion", "imageIds", "profile"}, role);
+  requireSchemaVersion(root, role);
+  const auto imageIds = stringArray(root, "imageIds", role);
+  const auto profile = thumbnailProfileFromName(requiredString(root, "profile", role));
+  if (imageIds.empty() || imageIds.size() > 24) {
+    throw std::invalid_argument("prepare thumbnail paths requires 1 to 24 image IDs");
+  }
+  std::unordered_set<std::string> unique;
+  for (const auto& imageId : imageIds) {
+    core::requireUuidV7(imageId, "thumbnail image ID");
+    if (!unique.insert(imageId).second) {
+      throw std::invalid_argument("thumbnail image IDs must be unique");
+    }
+  }
+
+  Json::Value items(Json::arrayValue);
+  for (const auto& imageId : imageIds) {
+    std::optional<CachedThumbnailPath> preview;
+    const char* code = nullptr;
+    const auto asset = database_.findDesktopImageAsset(imageId);
+    if (!asset) {
+      code = "no_desktop_asset";
+    } else if (!desktopAssetMatchesCurrentFile(*asset)) {
+      code = "source_unavailable_or_changed";
+    } else {
+      try {
+        preview = thumbnailCache_->resolvePath(*asset, profile);
+        if (!preview) {
+          thumbnailCache_->create(*asset, profile);
+          if (desktopAssetMatchesCurrentFile(*asset)) {
+            preview = thumbnailCache_->resolvePath(*asset, profile);
+          } else {
+            code = "source_unavailable_or_changed";
+          }
+        }
+        if (!preview && !code) code = "thumbnail_unavailable";
+      } catch (const std::exception&) {
+        code = "thumbnail_generation_failed";
+      }
+    }
+    Json::Value item(Json::objectValue);
+    item["imageId"] = imageId;
+    item["profile"] = std::string(thumbnailProfileName(profile));
+    item["ready"] = preview.has_value();
+    item["path"] = preview ? Json::Value(core::pathToPortableUtf8(preview->path))
+                           : Json::Value();
+    item["mimeType"] = preview ? Json::Value(preview->mimeType) : Json::Value();
+    item["code"] = code ? Json::Value(code) : Json::Value();
+    items.append(std::move(item));
+  }
+  Json::Value response(Json::objectValue);
+  response["items"] = std::move(items);
+  return writeJson(envelope(std::move(response)));
+}
+
 std::string LocalService::fetchImagePreviewJson(
     std::string_view requestJson) const {
   if (!thumbnailCache_) throw std::runtime_error("image preview is unavailable");

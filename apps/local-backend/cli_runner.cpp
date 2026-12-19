@@ -1,6 +1,7 @@
 #include "cli_runner.hpp"
 
 #include "tagger/core/portable_path.hpp"
+#include "tagger/core/uuid.hpp"
 #include "tagger/transport/ndjson_rpc.hpp"
 
 #include <json/json.h>
@@ -20,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -132,15 +134,17 @@ constexpr std::string_view kCliCommands[] = {
       "[--has-note true|false] [--has-generation-metadata true|false] [--generator NAME] "
       "[--tag-all ID]... [--tag-any ID]... [--tag-none ID]... "
       "[--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] "
-      "[--cursor TOKEN] [--limit N] [--json-lines]",
+      "[--cursor TOKEN] [--limit N] [--compact] [--json-lines]",
     "images tags <image-id>",
+    "images tags-batch <image-id>... [--json-lines]",
+    "images previews <image-id>... [--profile economy|balanced|quality] [--json-lines]",
     "embeddings models [--json-lines]",
     "embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]",
     "embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] "
       "[--like IMAGE_ID]... [--dislike IMAGE_ID]... "
       "[--negative-weight W] [--vector JSON_ARRAY] [--collection ID] [--tag-all ID]... "
       "[--orientation landscape|portrait|square] [--min-score S] [--include-seeds] "
-      "[--limit N] [--json-lines]",
+      "[--limit N] [--compact] [--json-lines]",
     "embeddings clusters --model ID --revision REV [--collection ID] "
       "[--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]",
     "embeddings index --model ID --revision REV [--collection ID] "
@@ -156,6 +160,9 @@ constexpr std::string_view kCliNotes[] = {
     "--json-lines writes one array entry per line without envelope or pagination metadata; "
     "errors still use a JSON envelope.",
     "Use the JSON envelope's nextCursor with images query --cursor to continue a page.",
+    "--compact gives both searches the same item fields; semantic scores are preserved.",
+    "images tags-batch accepts up to 100 unique IDs; images previews accepts up to 24 "
+    "and returns local cache paths, generating missing thumbnails without a worker.",
     "Image sort fields: importedAt (default, desc), modifiedAt, filename, width, height, "
     "fileSize, hue, lightness, random.",
     "catalog relink previews by default. --apply writes changes; --no-verify skips disk checks.",
@@ -195,6 +202,24 @@ Json::Value helpResultJson() {
   for (const auto method : kDestructiveRpcMethods) destructive.append(std::string(method));
   root["destructiveMethodsRequiringConfirmation"] = std::move(destructive);
   return root;
+}
+
+Json::Value compactSearchResult(Json::Value result, bool semantic) {
+  const auto& source = std::as_const(result)[semantic ? "hits" : "items"];
+  Json::Value items(Json::arrayValue);
+  for (const auto& entry : source) {
+    const auto& image = semantic ? entry["image"] : entry;
+    Json::Value item(Json::objectValue);
+    for (const auto* field : {"imageId", "displayName", "path", "width", "height",
+                              "availability"}) {
+      item[field] = image[field];
+    }
+    item["score"] = semantic ? entry["score"] : Json::Value();
+    items.append(std::move(item));
+  }
+  if (semantic) result.removeMember("hits");
+  result["items"] = std::move(items);
+  return result;
 }
 
 void emitSuccess(std::string_view command, const Json::Value& result,
@@ -277,6 +302,8 @@ void printBackendHelp() {
   std::cout << "ALICE local catalog CLI and desktop sidecar\n\nUsage:\n  " << kCliUsage
             << "\n  alice-gallery help     (versioned JSON help)"
             << "\n  alice-gallery [--help] (text help, also -h)"
+            << "\n  alice-gallery --version (also -V)"
+            << "\n  Startup paths accept --option=PATH; -- ends startup option parsing."
             << "\n\nFor desktop integrations only (NDJSON over stdin/stdout):\n"
             << "  alice-gallery --stdio --database /absolute/path/catalog.sqlite3 "
                "[--model-repository /absolute/path/repository]\n\nCommands:\n";
@@ -381,7 +408,7 @@ int runAgentCli(service::LocalService& service,
     if (group == "images") {
       if (args.size() < 2) {
         throw CliUsageError("unknown_command",
-                            "usage: images <query|tags> [options]");
+                            "usage: images <query|tags|tags-batch|previews> [options]");
       }
       const std::string& sub = args[1];
       if (sub == "tags") {
@@ -397,6 +424,46 @@ int runAgentCli(service::LocalService& service,
         emitSuccess(commandName, res, false, nullptr);
         return 0;
       }
+      if (sub == "tags-batch" || sub == "previews") {
+        commandName = "images " + sub;
+        const bool previews = sub == "previews";
+        const Json::ArrayIndex maxIds = previews ? 24 : 100;
+        Json::Value ids(Json::arrayValue);
+        std::unordered_set<std::string> seen;
+        std::string profile = "balanced";
+        bool jsonLines = false;
+        for (std::size_t i = 2; i < args.size(); ++i) {
+          const auto& arg = args[i];
+          if (arg == "--json-lines") {
+            jsonLines = true;
+          } else if (previews && arg == "--profile") {
+            profile = requireNextArg(args, i, arg);
+          } else if (arg.starts_with('-')) {
+            throw CliUsageError("invalid_argument", "unknown option: " + arg);
+          } else if (seen.insert(arg).second) {
+            core::requireUuidV7(arg, "image ID");
+            ids.append(arg);
+            if (ids.size() > maxIds) {
+              throw CliUsageError("invalid_argument", commandName + " accepts at most " +
+                                  std::to_string(maxIds) + " unique image IDs");
+            }
+          }
+        }
+        if (ids.empty()) {
+          throw CliUsageError("missing_argument", commandName + " requires image IDs");
+        }
+        Json::Value req(Json::objectValue);
+        req["schemaVersion"] = 1;
+        req["imageIds"] = std::move(ids);
+        if (previews) req["profile"] = profile;
+        const auto payload = writeCompactJson(req);
+        const auto res = parseJsonStrict(
+            previews ? service.prepareThumbnailPathsJson(payload)
+                     : service.getImageTagsBatchJson(payload),
+            commandName);
+        emitSuccess(commandName, res, jsonLines, "items");
+        return 0;
+      }
       if (sub == "query") {
         commandName = "images query";
         Json::Value query(Json::objectValue);
@@ -409,6 +476,7 @@ int runAgentCli(service::LocalService& service,
         std::string sortField = "importedAt";
         std::string sortDirection = "desc";
         std::uint64_t limit = 50;
+        bool compact = false;
         bool jsonLines = false;
 
         for (std::size_t i = 2; i < args.size(); ++i) {
@@ -452,6 +520,8 @@ int runAgentCli(service::LocalService& service,
             cursorToken = requireNextArg(args, i, flag);
           } else if (flag == "--limit") {
             limit = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--compact") {
+            compact = true;
           } else if (flag == "--json-lines") {
             jsonLines = true;
           } else {
@@ -488,8 +558,9 @@ int runAgentCli(service::LocalService& service,
         if (cursorToken) {
           req["cursor"] = *cursorToken;
         }
-        const auto res = parseJsonStrict(
+        auto res = parseJsonStrict(
             service.queryImagesJson(writeCompactJson(req)), "images.query");
+        if (compact) res = compactSearchResult(std::move(res), false);
         emitSuccess(commandName, res, jsonLines, "items");
         return 0;
       }
@@ -572,6 +643,7 @@ int runAgentCli(service::LocalService& service,
         std::optional<double> minScore;
         bool includeSeeds = false;
         std::uint64_t limit = 50;
+        bool compact = false;
         bool jsonLines = false;
         bool hasFilter = false;
 
@@ -608,6 +680,8 @@ int runAgentCli(service::LocalService& service,
             includeSeeds = true;
           } else if (flag == "--limit") {
             limit = parseUnsignedFlag(requireNextArg(args, i, flag), flag);
+          } else if (flag == "--compact") {
+            compact = true;
           } else if (flag == "--json-lines") {
             jsonLines = true;
           } else {
@@ -641,10 +715,11 @@ int runAgentCli(service::LocalService& service,
         if (hasFilter) req["filter"] = std::move(filter);
         req["limit"] = Json::UInt64(limit);
 
-        const auto res = parseJsonStrict(
+        auto res = parseJsonStrict(
             service.searchSemanticEmbeddingsJson(writeCompactJson(req)),
             "embeddings.search");
-        emitSuccess(commandName, res, jsonLines, "hits");
+        if (compact) res = compactSearchResult(std::move(res), true);
+        emitSuccess(commandName, res, jsonLines, compact ? "items" : "hits");
         return 0;
       }
       if (sub == "clusters") {

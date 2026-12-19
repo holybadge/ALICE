@@ -41,6 +41,7 @@ struct StartupOptions {
   std::filesystem::path databasePath;
   std::filesystem::path modelRepository;
   bool showHelp = false;
+  bool showVersion = false;
   bool stdioMode = false;
   std::vector<std::string> cliArgs;
 };
@@ -55,6 +56,13 @@ template <typename Character>
 StartupOptions parseOptions(int argc, Character** argv) {
   StartupOptions options;
   options.showHelp = argc == 1;
+  if (argc == 2) {
+    const std::filesystem::path flag(argv[1]);
+    if (flag == "--version" || flag == "-V") {
+      options.showVersion = true;
+      return options;
+    }
+  }
   for (int index = 1; index < argc; ++index) {
     const auto option = std::basic_string_view<Character>(argv[index]);
     const auto is = [&](const char* name) {
@@ -74,16 +82,28 @@ StartupOptions parseOptions(int argc, Character** argv) {
       options.stdioMode = true;
       continue;
     }
-    if (is("--database") || is("--model-repository")) {
-      auto& destination = is("--database") ? options.databasePath
-                                            : options.modelRepository;
+    if (is("--version") || is("-V")) {
+      throw std::invalid_argument("--version must be used on its own");
+    }
+    const auto databasePrefix = std::filesystem::path("--database=").native();
+    const auto modelPrefix = std::filesystem::path("--model-repository=").native();
+    const bool isDatabase = is("--database") || option.starts_with(databasePrefix);
+    const bool isRepository = is("--model-repository") || option.starts_with(modelPrefix);
+    if (isDatabase || isRepository) {
+      auto& destination = isDatabase ? options.databasePath : options.modelRepository;
       if (!destination.empty()) {
         throw std::invalid_argument("startup option must not be repeated");
       }
-      if (++index >= argc) {
-        throw std::invalid_argument("startup option requires an absolute path");
+      const auto& prefix = isDatabase ? databasePrefix : modelPrefix;
+      std::filesystem::path path;
+      if (option.starts_with(prefix)) {
+        path = std::filesystem::path(option.substr(prefix.size()));
+      } else {
+        if (++index >= argc) {
+          throw std::invalid_argument("startup option requires an absolute path");
+        }
+        path = std::filesystem::path(argv[index]);
       }
-      std::filesystem::path path(argv[index]);
       if (!path.is_absolute()) {
         throw std::invalid_argument("startup paths must be absolute");
       }
@@ -95,10 +115,15 @@ StartupOptions parseOptions(int argc, Character** argv) {
     }
     // Temporarily accept the old CLI delimiter on the renamed executable.
     const bool legacyCli = is("--cli");
-    if (!legacyCli && option.starts_with(std::filesystem::path("-").native())) {
+    const bool endOfOptions = is("--");
+    if (!legacyCli && !endOfOptions &&
+        option.starts_with(std::filesystem::path("-").native())) {
       throw std::invalid_argument("unknown startup option; see --help");
     }
-    for (int rest = index + (legacyCli ? 1 : 0); rest < argc; ++rest) {
+    if (endOfOptions && index + 1 == argc) {
+      throw std::invalid_argument("a CLI command is required after --");
+    }
+    for (int rest = index + ((legacyCli || endOfOptions) ? 1 : 0); rest < argc; ++rest) {
       options.cliArgs.push_back(
           toUtf8Option(std::basic_string_view<Character>(argv[rest])));
     }
@@ -292,6 +317,10 @@ int run(int argc, Character** argv) {
 #endif
   try {
     const StartupOptions options = parseOptions(argc, argv);
+    if (options.showVersion) {
+      std::cout << "alice-gallery " << ALICE_CLI_VERSION << '\n';
+      return 0;
+    }
     if (options.showHelp) {
       tagger::backend::printBackendHelp();
       return 0;

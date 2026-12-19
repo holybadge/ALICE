@@ -160,6 +160,9 @@ class LocalService {
       std::string_view requestJson) const;
   [[nodiscard]] std::string resolveThumbnailJson(
       std::string_view requestJson) const;
+  // One-shot CLI: resolve or generate bounded previews without a job worker.
+  [[nodiscard]] std::string prepareThumbnailPathsJson(
+      std::string_view requestJson) const;
   [[nodiscard]] std::string fetchImagePreviewJson(
       std::string_view requestJson) const;
   [[nodiscard]] std::string resolveImageOriginalJson(

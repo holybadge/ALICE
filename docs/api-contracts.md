@@ -53,9 +53,9 @@ The host resolves original file paths and expected byte sizes for the active ite
 
 ## 3. Controlled Local CLI (`alice-gallery`)
 
-`alice-gallery --database /abs/path/to/catalog.sqlite3 <command> [options]` provides a script- and agent-friendly interface backed by `LocalService` (`apps/local-backend/cli_runner.cpp`). Startup paths must be absolute. `--model-repository` imports a model repository; it does not just select a directory for the duration of the command.
+`alice-gallery --database /abs/path/to/catalog.sqlite3 <command> [options]` provides a script- and agent-friendly interface backed by `LocalService` (`apps/local-backend/cli_runner.cpp`). The standalone [ALICE CLI Skill](../skills/alice-cli/SKILL.md) provides agent-facing usage examples. Startup paths must be absolute. `--model-repository` imports a model repository; it does not just select a directory for the duration of the command.
 
-Run `alice-gallery` or `alice-gallery --help` for text help or `alice-gallery help` for versioned JSON help. Neither opens a catalog or initializes the model repository. Other commands open the catalog normally, which can create or migrate it.
+Run `alice-gallery --help` (`-h`, or no arguments) for text help, `alice-gallery --version` (`-V`) for a plain-text version, or `alice-gallery help` for versioned JSON help. None opens a catalog or initializes the model repository. Use version flags on their own. Other commands open the catalog normally, which can create or migrate it and register installed model metadata. They are not strictly read-only. Startup path options accept space-separated or `--option=/absolute/path` syntax. A standalone `--` before the command ends startup option parsing; it is not used in `--stdio` mode.
 
 ### Output & Exit Codes
 
@@ -76,11 +76,13 @@ Run `alice-gallery` or `alice-gallery --help` for text help or `alice-gallery he
 | `collections list [--json-lines]` | List collections |
 | `models list [--json-lines]` | List installed tagger models |
 | `tags search <query> [--limit N] [--json-lines]` | Search vocabulary tags |
-| `images query [filters...] [--sort FIELD] [--direction asc\|desc] [--limit N] [--json-lines]` | Run deterministic catalog query |
+| `images query [filters...] [--sort FIELD] [--direction asc\|desc] [--limit N] [--compact] [--json-lines]` | Run deterministic catalog query |
 | `images tags <image-id>` | Fetch effective tags and manual decisions for one image |
+| `images tags-batch <image-id>... [--json-lines]` | Fetch effective tags and manual decisions for up to 100 unique images |
+| `images previews <image-id>... [--profile economy\|balanced\|quality] [--json-lines]` | Resolve or generate local preview files for up to 24 unique images |
 | `embeddings models [--json-lines]` | List installed and indexed semantic models |
 | `embeddings missing --model ID --revision REV [--collection ID] [--limit N] [--json-lines]` | List unindexed available images |
-| `embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like ID]... [--dislike ID]... [--negative-weight W] [--vector JSON] [filters...] [--min-score S] [--limit N] [--json-lines]` | Run multimodal semantic search with optional deterministic filters |
+| `embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like ID]... [--dislike ID]... [--negative-weight W] [--vector JSON] [filters...] [--min-score S] [--limit N] [--compact] [--json-lines]` | Run multimodal semantic search with optional deterministic filters |
 | `embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--max-group-size N] [--limit N] [--json-lines]` | Run L3 semantic similarity clustering |
 | `embeddings index --model ID --revision REV [options] [--wait]` | Enqueue a recoverable background embedding job and optionally wait |
 | `jobs list [--status STATUS] [--limit N] [--json-lines]` | List background jobs |
@@ -93,6 +95,12 @@ One-shot commands do not start or wake desktop workers. If an indexing job remai
 RPC methods `images.deleteOriginals`, `images.removeFromIndex`, `collections.delete`, `embeddings.deleteModel`, and `savedQueries.delete` require `--confirm-destructive`. So does `catalog.relinkPrefix` when `dryRun` is `false`. Omitting confirmation exits with code `2` and `destructive_confirmation_required`. With the dedicated `catalog relink` command, previews are the default and `--apply` confirms the change.
 
 `images.removeFromIndex` accepts `dryRun: true` to check for blocking jobs without mutating the catalog. A successful preflight does not reserve those records. `tags.sidecar.export` preserves existing `.txt` captions by default; explicit `overwrite: true` replaces a regular file only when the new caption is nonempty. Multiple selected images resolving to one caption path in the same request are reported as `ambiguous_target` instead of writing it.
+
+### Agent Search & Preview Workflow
+
+1. Use `images query --compact` or `embeddings search … --compact` to retrieve candidates. Both return `result.items[]` entries with `imageId`, `displayName`, `path`, `width`, `height`, `availability`, and `score` (`null` for deterministic queries). Ordering, pagination for queries, and semantic model metadata are preserved in the normal envelope. Without `--compact`, both commands retain their original shape, including `result.hits[].image` for semantic search.
+2. Use `images tags-batch` to inspect candidates' `effectiveTags` and `manualDecisions` in one call. Both batch commands require UUIDv7 image IDs, deduplicate them in first-seen order, and return `result.items[]`. An unknown ID fails the tag batch.
+3. Use `images previews` for shortlisted IDs only. It reuses the local thumbnail cache or generates a preview synchronously without starting a worker. Each item includes `imageId`, `profile` (default `balanced`), `ready`, `path`, `mimeType`, and `code`. A successful call can contain unavailable items (`ready: false`, `path: null`), with reason `no_desktop_asset`, `source_unavailable_or_changed`, `thumbnail_unavailable`, or `thumbnail_generation_failed`. Check each item before use. Paths are local cache paths, not image payloads; no Base64 is returned. Do not treat them as durable delivery URLs.
 
 ## 4. Query & Semantic Search Schema
 

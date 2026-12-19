@@ -207,6 +207,28 @@ int main() {
                   searchJson["result"]["hits"][0]["image"]["imageId"].asString() == uuid(102),
               "embeddings search should find beta.png");
 
+      const auto compactSearch = invokeCli(
+          service, {"embeddings", "search", "--model", modelId, "--revision", rev,
+                    "--like", uuid(101), "--collection", colA, "--limit", "5",
+                    "--compact"});
+      const auto compactSemantic = parseJson(compactSearch.stdoutText)["result"];
+      const auto& compactHit = compactSemantic["items"][0];
+      require(compactSearch.exitCode == 0 && compactSemantic["items"].size() == 1 &&
+                  !compactSemantic.isMember("hits") &&
+                  compactHit["imageId"].asString() == uuid(102) &&
+                  compactHit["score"] == searchJson["result"]["hits"][0]["score"] &&
+                  compactSemantic["candidateCount"] ==
+                      searchJson["result"]["candidateCount"] &&
+                  !compactHit.isMember("note") && !compactHit.isMember("image"),
+              "compact semantic search must preserve ranking and score");
+      const auto compactLines = invokeCli(
+          service, {"embeddings", "search", "--model", modelId, "--revision", rev,
+                    "--like", uuid(101), "--collection", colA, "--limit", "5",
+                    "--compact", "--json-lines"});
+      require(compactLines.exitCode == 0 &&
+                  parseJson(compactLines.stdoutText) == compactHit,
+              "compact semantic JSONL must emit the same item");
+
       const auto clusters = invokeCli(
           service, {"embeddings", "clusters", "--model", modelId, "--revision", rev,
                     "--min-similarity", "0.95"});
@@ -298,6 +320,18 @@ int main() {
       require(page2.exitCode == 0 &&
                   parseJson(page2.stdoutText)["result"]["items"].size() == 1,
               "images query --cursor page 2 failed");
+
+      const auto compactPage = invokeCli(
+          service, {"images", "query", "--limit", "2", "--sort", "importedAt",
+                    "--direction", "desc", "--compact"});
+      const auto compactQuery = parseJson(compactPage.stdoutText)["result"];
+      const auto& compactImage = compactQuery["items"][0];
+      require(compactPage.exitCode == 0 && compactQuery["items"].size() == 2 &&
+                  compactQuery["nextCursor"] == page1Json["result"]["nextCursor"] &&
+                  compactImage["imageId"] == page1Json["result"]["items"][0]["imageId"] &&
+                  compactImage["score"].isNull() &&
+                  compactImage.getMemberNames() == compactHit.getMemberNames(),
+              "compact images query must preserve pagination and share search fields");
 
       const auto textQueryCmd = invokeCli(
           service, {"images", "query", "--text", "专属备注", "--favorite", "true",
