@@ -153,7 +153,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            flatpak flatpak-builder dbus-user-session xvfb xauth
+            flatpak flatpak-builder elfutils binutils patch xz-utils zstd \
+            dbus-user-session xvfb xauth
 
       - name: Build Linux bundle in the Flatpak SDK
         run: bash scripts/build_linux_desktop_flatpak.sh

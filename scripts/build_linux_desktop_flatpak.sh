@@ -12,7 +12,7 @@ if [[ "$(uname -m)" != x86_64 ]]; then
   echo 'the Linux release bundle must be built on x86_64' >&2
   exit 1
 fi
-for tool in flatpak flatpak-builder git python3 tar; do
+for tool in flatpak flatpak-builder eu-strip git python3 tar; do
   command -v "${tool}" >/dev/null || {
     echo "required tool is unavailable: ${tool}" >&2
     exit 1
