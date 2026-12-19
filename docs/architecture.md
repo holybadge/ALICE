@@ -2,7 +2,7 @@
 
 > **Document Type**: Living Technical Reference
 
-ALICE (`0.2.1`) uses a local-first, multi-process desktop architecture where storage, image decoding, and AI inference execute directly on the user's machine.
+ALICE (`0.2.2`) uses a local-first, multi-process desktop architecture where storage, image decoding, and AI inference execute directly on the user's machine.
 
 ## Process Topology
 
@@ -58,7 +58,7 @@ flowchart LR
 | `apps/local-backend/` | `alice-gallery` sidecar and CLI runner |
 | `apps/inference-worker/` | `tagger_inference_worker` isolated inference subprocess |
 | `libs/core/` | Shared primitives, RFC 9562 UUIDv7 generation/validation, hashing, filesystem helpers |
-| `libs/catalog/` | SQLite `CatalogDatabase`, embedded schema migrations (`v1`..`v8`), repositories, query builder, SIMD semantic cache |
+| `libs/catalog/` | SQLite `CatalogDatabase`, embedded schema migrations (`v1`..`v10`), repositories, query builder, SIMD semantic cache |
 | `libs/inference/` | Tagger and embedding model registries, preprocessing, ONNX Runtime / Windows ML / optional TensorRT engines |
 | `libs/service/` | Transport-neutral `LocalService` JSON facade, strict DTO validation, query-bound cursors, background workers |
 | `libs/transport/` | 1 MiB bounded NDJSON RPC v1 framing, method dispatch, and structured error mapping |
@@ -95,7 +95,7 @@ Inside the application data directory:
 
 ```text
 <app-data-dir>/
-├── catalog.sqlite3            # SQLite WAL database (schema v8)
+├── catalog.sqlite3            # SQLite WAL database (schema v10)
 ├── thumbnails/v6/             # Content-keyed JPEG thumbnail cache (economy/balanced/quality)
 ├── imported-assets/<uuid>/    # Extracted originals from .taggerpack imports
 └── tag-translations-custom.json # Optional user-imported tag dictionary overrides

@@ -104,6 +104,7 @@ const markdownFiles = [
   resolve(repoRoot, "apps/desktop/README.md"),
   resolve(repoRoot, "assets/branding/README.md"),
   resolve(repoRoot, "scripts/README.md"),
+  resolve(repoRoot, "skills/alice-cli/SKILL.md"),
   ...walkMarkdown(docsRoot),
 ].filter((p) => existsSync(p));
 

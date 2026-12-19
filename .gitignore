@@ -59,6 +59,7 @@ htmlcov/
 /TEMP_HANDOFF.md
 /tests.txt
 /.local-backup/
+/.local-docs/
 
 .venv/
 node_modules/

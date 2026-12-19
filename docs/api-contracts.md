@@ -23,12 +23,12 @@ Transport error codes: `invalid_request`, `invalid_params`, `frame_too_large`, `
 
 | Domain | Allowed Methods |
 | --- | --- |
-| System & Runtime | `health`, `catalog.backup`, `inference.windowsMl.status`, `inference.windowsMl.installProviders` |
+| System & Runtime | `health`, `catalog.backup`, `catalog.relinkPrefix`, `inference.windowsMl.status`, `inference.windowsMl.installProviders` |
 | Collections | `collections.list`, `collections.create`, `collections.rename`, `collections.cover.set`, `collections.delete`, `collections.images.add`, `collections.images.remove` |
-| Images & Files | `images.query`, `images.summaries`, `images.attributes.update`, `images.availability.check`, `images.importFiles`, `images.files.copy`, `images.removeFromIndex`, `images.deleteOriginals`, `images.preview.fetch`, `directories.scan` |
+| Images & Files | `images.query`, `images.summaries`, `images.attributes.update`, `images.availability.check`, `images.importFiles`, `images.files.copy`, `images.removeFromIndex`, `images.deleteOriginals`, `images.preview.fetch`, `images.generationMetadata.get`, `directories.scan` |
 | Saved Queries | `savedQueries.list`, `savedQueries.create`, `savedQueries.rename`, `savedQueries.delete` |
 | Thumbnails | `thumbnails.create`, `thumbnails.fetch` |
-| Tags | `tags.search`, `images.tags.get`, `images.tags.batchGet`, `images.tags.manual` |
+| Tags | `tags.search`, `images.tags.get`, `images.tags.batchGet`, `images.tags.manual`, `tags.sidecar.export`, `tags.sidecar.import` |
 | Models & Tagger | `models.list`, `models.install`, `inference.create` |
 | Semantic Search | `embeddings.models.list`, `embeddings.models.install`, `embeddings.index`, `embeddings.missing`, `embeddings.upsert`, `embeddings.search`, `embeddings.clusters`, `embeddings.deleteModel` |
 | Duplicates | `duplicates.detect`, `duplicates.create`, `duplicates.list`, `duplicates.review`, `duplicates.excludePair`, `duplicates.similar` |
@@ -112,7 +112,8 @@ RPC methods `images.deleteOriginals`, `images.removeFromIndex`, `collections.del
   "query": {
     "collectionId": "optional-uuidv7",
     "filename": { "match": "exact|prefix|substring", "value": "fragment", "extensions": ["png"] },
-    "tags": { "all": ["tag-uuidv7"], "any": [], "none": [], "sources": ["model", "imported", "manual"] },
+    "textQuery": "optional-fts-query",
+    "tags": { "all": ["tag-uuidv7"], "any": [], "none": [], "sources": ["model", "imported", "manual"], "minimumConfidence": 0.5 },
     "colors": { "all": [{"bucket": 0}, {"rgb": 3368601, "tolerance": 0.1}], "any": [], "none": [] },
     "minimumWidth": 1,
     "maximumWidth": 10000,
@@ -121,11 +122,17 @@ RPC methods `images.deleteOriginals`, `images.removeFromIndex`, `collections.del
     "orientation": "landscape|portrait|square",
     "hasAlpha": true,
     "animated": false,
+    "favorite": true,
+    "minimumRating": 0,
+    "maximumRating": 5,
+    "hasNote": true,
+    "hasGenerationMetadata": true,
+    "generator": "ComfyUI",
     "modifiedAfter": 1784764799999,
     "modifiedBefore": 1784851200000,
     "availability": ["available"],
     "duplicateStatuses": ["candidate", "confirmed"],
-    "sort": { "field": "importedAt|modifiedAt|filename|width|height|fileSize|tagConfidence|colorWeight|colorSimilarity", "direction": "asc|desc" },
+    "sort": { "field": "importedAt|modifiedAt|filename|width|height|fileSize|tagConfidence|hue|lightness|random|colorWeight|colorSimilarity", "direction": "asc|desc", "tagId": "optional-uuidv7" },
     "limit": 60
   },
   "cursor": "optional-base64url-cursor"
@@ -133,6 +140,6 @@ RPC methods `images.deleteOriginals`, `images.removeFromIndex`, `collections.del
 ```
 
 - `limit` accepts 1–500 (desktop gallery pages at 60).
-- `tags`, when present, includes all four arrays (`all`, `any`, `none`, `sources`).
-- `colors` accepts up to 24 total color predicates across `all`/`any`/`none`, matching against any dominant swatch in OKLab space (`tolerance` in `0..1`).
+- `tags`, when present, requires all four arrays (`all`, `any`, `none`, `sources`) and accepts optional `minimumConfidence`.
+- `colors` accepts up to 24 total color predicates across `all`/`any`/`none`, matching against any dominant swatch in OKLab space (`tolerance` in `0..1`). Scalar color/transparency bounds (`colorBuckets`, `colorSimilarity`, `minimumHue`/`maximumHue`, `minimumSaturation`/`maximumSaturation`, `minimumLightness`/`maximumLightness`, `minimumTransparentRatio`) are also accepted.
 - `embeddings.search` combines semantic scoring (`queryText`, `referenceImagePath`, positive `like` seeds, negative `dislike` seeds, or raw `vector`, with `minimumScore`) with the same deterministic `filter` object to run hard-filtered Top-K semantic retrieval.
