@@ -164,7 +164,7 @@
     <!-- Wordmark + Version -->
     <text x="140" y="64" font-family='"Linux Libertine Display", "Gentium Book Basic", Georgia, serif' font-size="64" font-weight="700" letter-spacing="0.11em" fill="#2c2c2c">ALICE</text>
     <rect x="394" y="28" width="72" height="24" rx="2" fill="#f39c12" fill-opacity="0.20" stroke="#2c2c2c" stroke-width="1.4" stroke-dasharray="4 2"/>
-    <text x="430" y="44" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="12" font-weight="700" fill="#2c2c2c" text-anchor="middle">v0.2.2</text>
+    <text x="430" y="44" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="12" font-weight="700" fill="#2c2c2c" text-anchor="middle">v0.2.3</text>
 
     <!-- Wavy colored-pencil underline -->
     <path d="M142 78 Q 174 73, 206 78 T 270 78 T 334 78 T 398 78" stroke="#3498db" stroke-width="2.6" stroke-linecap="round" fill="none"/>

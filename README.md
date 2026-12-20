@@ -10,7 +10,7 @@
   </p>
   <p>
     <a href="https://holybadge.github.io/ALICE/?lang=zh">产品展示与使用指南</a> |
-    <a href="https://github.com/holybadge/ALICE/releases/latest">下载 v0.2.2</a> |
+    <a href="https://github.com/holybadge/ALICE/releases/latest">下载 v0.2.3</a> |
     <a href="docs/README.md">开发者文档</a> |
     <a href="docs/architecture.md">系统架构</a> |
     <a href="CONTRIBUTING.md">参与贡献</a>
@@ -23,7 +23,7 @@
 
 **自动化整理、查找与分享的智能本地图库。**
 
-以标签、语义与元数据驱动自动化分类整理，参考图秒速找回，精选图集一键分享。ALICE（`v0.2.2`）让所有原图始终留在磁盘原位，不复制、不改原名；安装即可按标签与丰富图像元数据（分辨率、宽高比、主色、体积、容器格式与 AIGC 生成参数等）高速管理海量收藏，按需导入本地 AI 模型后可离线批量自动打标、自然语言搜图与以图找图，并通过开放 CLI 无缝接入本地脚本与 Agent 工作流。
+以标签、语义与元数据驱动自动化分类整理，参考图秒速找回，精选图集一键分享。ALICE（`v0.2.3`）让所有原图始终留在磁盘原位，不复制、不改原名；安装即可按标签与丰富图像元数据（分辨率、宽高比、主色、体积、容器格式与 AIGC 生成参数等）高速管理海量收藏，按需导入本地 AI 模型后可离线批量自动打标、自然语言搜图与以图找图，并通过开放 CLI 无缝接入本地脚本与 Agent 工作流。
 
 ## 功能演示
 

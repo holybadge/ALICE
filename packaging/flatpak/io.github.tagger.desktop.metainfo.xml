@@ -29,6 +29,16 @@
     <binary>alice-desktop</binary>
   </provides>
   <releases>
+    <release version="0.2.3" date="2026-12-20">
+      <description>
+        <p>Load system CJK fonts in the native wgpu viewer, streamline desktop filters and Settings UI, add read-only alice-gallery doctor diagnostics and agent CLI helpers, and improve collection import and metadata-only export handling.</p>
+      </description>
+    </release>
+    <release version="0.2.2" date="2026-12-19">
+      <description>
+        <p>Added privacy-aware .taggerpack v3 sharing, Linux Flatpak packaging, and desktop search and inference refinements.</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-18">
       <description>
         <p>Local-first smart gallery baseline with offline ONNX tagging, semantic search, AIGC metadata parsing, and native wgpu viewer.</p>

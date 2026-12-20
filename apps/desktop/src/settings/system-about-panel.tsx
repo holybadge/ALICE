@@ -44,7 +44,7 @@ export default function SystemAboutPanel({
 }) {
   const t = useUiText();
   const [diagStatus, setDiagStatus] = useState("");
-  const [version, setVersion] = useState("0.2.2");
+  const [version, setVersion] = useState("0.2.3");
   const [checking, setChecking] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);

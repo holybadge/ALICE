@@ -258,8 +258,8 @@
             <span class="lang-zh">点击左侧 <strong>图库</strong>，在“所有图库”页点击 <strong>新建图库</strong>。</span>
           </li>
           <li>
-            <span class="lang-en">Enter a name, choose <strong>Import Images</strong> or <strong>Import Folder</strong> under Initial Content, and click <strong>Create Collection</strong>.</span>
-            <span class="lang-zh">输入图库名称，在“初始内容”中选择 <strong>导入图片</strong> 或 <strong>导入目录</strong>，点击 <strong>创建图库</strong> 并等待底部导入与缩略图任务完成。</span>
+            <span class="lang-en">Enter a name, add images and/or folders under Initial Content (you can mix both in one collection), and click <strong>Create Collection</strong>.</span>
+            <span class="lang-zh">输入图库名称，在“初始内容”中添加图片和/或目录（支持混合选择），点击 <strong>创建图库</strong> 并等待底部导入与缩略图任务完成。</span>
           </li>
         </ol>
         <p>
@@ -316,8 +316,8 @@
             <span class="lang-zh"><strong>标签筛选（支持中文与别名）：</strong>输入中英文关键词检索标签，加入 <strong>全部（AND）</strong>、<strong>任一（OR）</strong> 或 <strong>排除（NOT）</strong>。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>OKLab Dominant Color:</strong> Expand <strong>More Filters</strong> to select up to 6 OKLab dominant colors (multi-color queries match images containing all selected colors) and sort by matched color ratio.</span>
-            <span class="lang-zh"><strong>OKLab 主导色检索：</strong>展开 <strong>更多筛选条件</strong>，支持最多 6 个 OKLab 主导色组合筛选（多选时需同时包含所选颜色），并可按匹配颜色占比排序。</span>
+            <span class="lang-en"><strong>OKLab Dominant Color:</strong> Select up to 6 OKLab dominant colors directly in the filter panel (multi-color queries match images containing all selected colors) and sort by matched color ratio.</span>
+            <span class="lang-zh"><strong>OKLab 主导色检索：</strong>在筛选面板中直接选择最多 6 个 OKLab 主导色组合筛选（多选时需同时包含所选颜色），并可按匹配颜色占比排序。</span>
           </li>
           <li>
             <span class="lang-en"><strong>More Dimensions &amp; Saved Queries:</strong> Filter by width/height range, aspect ratio, alpha channel, animated format, modified date, and duplicate status, then save frequent combinations as <strong>Saved Queries</strong>.</span>
@@ -713,8 +713,8 @@ flatpak run io.github.tagger.desktop</code></pre>
               <tr>
                 <td><span class="lang-en"><strong>Browsing &amp; Tag Display</strong></span><span class="lang-zh"><strong>浏览与标签显示</strong></span></td>
                 <td>
-                  <span class="lang-en">In <strong>Settings &rarr; Browsing &amp; tags</strong>, choose default gallery layout (Masonry / Grid / List), thumbnail cache quality (Low / Balanced / High), tag display mode (Chinese-first / Bilingual / English-only), and custom tag dictionaries.</span>
-                  <span class="lang-zh">在 <strong>设置 &rarr; 浏览与标签</strong> 中设置默认浏览布局（瀑布流 / 网格 / 列表）、缩略图缓存质量（低耗 / 均衡 / 高画质）、标签显示语言（中文优先 / 中英双语 / 仅英文）及自定义标签词典。</span>
+                  <span class="lang-en">In <strong>Settings &rarr; Browsing &amp; tags</strong>, choose default gallery layout (Masonry / Grid / List), thumbnail cache quality (Low / Balanced / High), tag display mode (Chinese-first / Bilingual / English-only), default tag conflict action (None (manual review) / Overwrite / Merge) for collection package imports, and custom tag dictionaries.</span>
+                  <span class="lang-zh">在 <strong>设置 &rarr; 浏览与标签</strong> 中设置默认浏览布局（瀑布流 / 网格 / 列表）、缩略图缓存质量（低耗 / 均衡 / 高画质）、标签显示语言（中文优先 / 中英双语 / 仅英文）、图库包标签导入冲突默认动作（无（手动处理）/ 覆盖 / 合并）及自定义标签词典。</span>
                 </td>
               </tr>
               <tr>
@@ -1138,12 +1138,14 @@ libonnxruntime_providers_cuda.so</code></pre>
             <span>bash — Basic CLI Invocation</span>
             <button type="button" class="copy-btn">Copy</button>
           </div>
-          <pre><code>alice-gallery --help
+          <pre><code>alice-gallery --version
+alice-gallery --help
+alice-gallery [--database /abs/path/to/catalog.sqlite3] doctor [options]
 alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]</code></pre>
         </div>
         <p>
-          <span class="lang-en"><code>--help</code> prints text. Use <code>alice-gallery help</code> for JSON help. Neither opens the catalog.</span>
-          <span class="lang-zh"><code>--help</code> 输出文本帮助，<code>alice-gallery help</code> 输出 JSON 帮助。两者都不会打开图库。</span>
+          <span class="lang-en"><code>--version</code> / <code>-V</code> prints the executable version, <code>--help</code> prints text help, and <code>alice-gallery help</code> prints JSON help—none of them open the catalog. For AI coding agents, the repository also ships a standalone skill at <code>skills/alice-cli/SKILL.md</code>.</span>
+          <span class="lang-zh"><code>--version</code> / <code>-V</code> 输出可执行文件版本号，<code>--help</code> 输出文本帮助，<code>alice-gallery help</code> 输出 JSON 帮助；三者均不会打开图库。仓库另附独立 Agent Skill 文档 <code>skills/alice-cli/SKILL.md</code>，便于本地 AI Agent 直接接入。</span>
         </p>
         <p>
           <span class="lang-en">With Flatpak, use <code>flatpak run --command=alice-gallery io.github.tagger.desktop --help</code>. The database and other file arguments must be visible in the sandbox.</span>
@@ -1164,8 +1166,8 @@ alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]<
             <span class="lang-zh"><strong>JSON Lines：</strong>支持该选项的命令在成功时逐行输出 JSON 数组元素，不含分页信息；错误仍返回 JSON 响应。</span>
           </li>
           <li>
-            <span class="lang-en"><strong>Exit Codes:</strong> <code>0</code> = success, <code>1</code> = resource not found or runtime error, <code>2</code> = invalid arguments, unknown command, or missing destructive confirmation (<code>destructive_confirmation_required</code>).</span>
-            <span class="lang-zh"><strong>退出码：</strong><code>0</code> 成功；<code>1</code> 资源不存在或运行时错误；<code>2</code> 参数错误、未知命令或缺少破坏性确认（<code>destructive_confirmation_required</code>）。</span>
+            <span class="lang-en"><strong>Exit Codes:</strong> <code>0</code> = success, <code>1</code> = resource not found, runtime error, or failed <code>doctor</code> checks (<code>diagnostics_failed</code> with the full diagnostic <code>result</code>), <code>2</code> = invalid arguments, unknown command, or missing destructive confirmation (<code>destructive_confirmation_required</code>).</span>
+            <span class="lang-zh"><strong>退出码：</strong><code>0</code> 成功；<code>1</code> 资源不存在、运行时错误或 <code>doctor</code> 诊断未通过（<code>diagnostics_failed</code>，同时返回完整 <code>result</code> 报告）；<code>2</code> 参数错误、未知命令或缺少破坏性确认（<code>destructive_confirmation_required</code>）。</span>
           </li>
         </ul>
 
@@ -1187,6 +1189,10 @@ alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]<
                 <td><span class="lang-en">List all commands and destructive RPC methods requiring confirmation</span><span class="lang-zh">输出完整命令列表与需确认的破坏性方法清单</span></td>
               </tr>
               <tr>
+                <td><code>doctor [--require-catalog] [--allow-live-wal] [--min-images N] [--require-tag-model ID]... [--require-embedding-model ID]... [--require-text-search] [--min-tag-coverage R] [--min-embedding-coverage R]</code></td>
+                <td><span class="lang-en">Service-account preflight verifying the executable, optional catalog, installed models, and coverage; strictly immutable by default (no file creation, migration, or WAL/SHM writes); <code>--allow-live-wal</code> is SQL-read-only and may interact with SHM sidecars</span><span class="lang-zh">服务账号诊断：检查可执行文件、可选图库、已安装模型与索引覆盖率；默认严格不可变（不建库、不迁移、不写入 WAL/SHM）；<code>--allow-live-wal</code> 仅保证 SQL 只读，可能访问或重建 SHM 边车</span></td>
+              </tr>
+              <tr>
                 <td><code>health</code></td>
                 <td><span class="lang-en">Return app and catalog schema versions, capabilities, and inference backend status</span><span class="lang-zh">返回应用与图库数据库版本、可用能力和推理后端状态</span></td>
               </tr>
@@ -1203,20 +1209,28 @@ alice-gallery --database /abs/path/to/catalog.sqlite3 &lt;command&gt; [options]<
                 <td><span class="lang-en">Search tags by prefix, substring, or alias</span><span class="lang-zh">按前缀、子串与别名搜索标签</span></td>
               </tr>
               <tr>
-                <td><code>images query [--collection ID] [--filename TEXT] [--tag-all ID]... [--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] [--limit N] [--json-lines]</code></td>
-                <td><span class="lang-en">Query images with deterministic filters</span><span class="lang-zh">按确定性条件组合筛选图片</span></td>
+                <td><code>images query [--collection ID] [--filename TEXT] [--text QUERY] [--favorite true|false] [--min-rating N] [--tag-all ID]... [--orientation landscape|portrait|square] [--sort FIELD] [--direction asc|desc] [--limit N] [--compact] [--json-lines]</code></td>
+                <td><span class="lang-en">Query images with deterministic filters (<code>--compact</code> emits token-saving candidate records)</span><span class="lang-zh">按确定性条件组合筛选图片（<code>--compact</code> 输出精简候选记录以节省上下文）</span></td>
               </tr>
               <tr>
                 <td><code>images tags &lt;image-id&gt;</code></td>
                 <td><span class="lang-en">Inspect model and manual tags for a single image</span><span class="lang-zh">获取单张图片的模型标签与手动标签详情</span></td>
               </tr>
               <tr>
+                <td><code>images tags-batch &lt;image-id&gt;...</code></td>
+                <td><span class="lang-en">Fetch effective tags and manual decisions for up to 100 unique images in one call</span><span class="lang-zh">单次批量获取最多 100 张图片的有效标签与人工审核结果</span></td>
+              </tr>
+              <tr>
+                <td><code>images previews &lt;image-id&gt;... [--profile economy|balanced|quality]</code></td>
+                <td><span class="lang-en">Resolve cached local thumbnail paths for up to 24 unique images (returns paths, not Base64)</span><span class="lang-zh">解析最多 24 张图片的本地缩略图缓存路径（返回文件路径而非 Base64）</span></td>
+              </tr>
+              <tr>
                 <td><code>embeddings models [--json-lines]</code></td>
                 <td><span class="lang-en">List semantic models, text-search capability, and indexed coverage</span><span class="lang-zh">列出语义向量模型、文本搜图能力与覆盖数量</span></td>
               </tr>
               <tr>
-                <td><code>embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like IMAGE_ID]... [--dislike IMAGE_ID]... [--collection ID] [--tag-all ID]... [--min-score S] [--limit N] [--json-lines]</code></td>
-                <td><span class="lang-en">Natural-language, external reference, reverse image, and positive/negative seed search combined with deterministic filters</span><span class="lang-zh">自然语言、外部参考图、以图搜图与正负样本组合检索，并支持叠加确定性条件过滤</span></td>
+                <td><code>embeddings search --model ID --revision REV [--text QUERY] [--reference-image PATH] [--like IMAGE_ID]... [--dislike IMAGE_ID]... [--collection ID] [--tag-all ID]... [--min-score S] [--limit N] [--compact] [--json-lines]</code></td>
+                <td><span class="lang-en">Natural-language, external reference, reverse image, and positive/negative seed search combined with deterministic filters</span><span class="lang-zh">自然语言、外部参考图、以图搜图与正负样本组合检索，并支持叠加确定性条件过滤与精简输出</span></td>
               </tr>
               <tr>
                 <td><code>embeddings clusters --model ID --revision REV [--collection ID] [--min-similarity S] [--limit N] [--json-lines]</code></td>

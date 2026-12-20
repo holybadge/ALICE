@@ -4,7 +4,7 @@ if(POLICY CMP0091)
 endif()
 
 project(ALICE
-    VERSION 0.2.2
+    VERSION 0.2.3
     DESCRIPTION "AI-assisted Local Image Collection Explorer"
     LANGUAGES CXX
 )

@@ -1,6 +1,6 @@
 # ALICE Developer Documentation
 
-This directory holds the developer-facing architecture, database, API, inference, UI, build, testing, and compliance references for **ALICE** (`0.2.2`, SQLite schema `v10`).
+This directory holds the developer-facing architecture, database, API, inference, UI, build, testing, and compliance references for **ALICE** (`0.2.3`, SQLite schema `v10`).
 
 For end-user installation, quick start, model import, and everyday usage in English and Simplified Chinese, see the [ALICE User Documentation](https://holybadge.github.io/ALICE/).
 

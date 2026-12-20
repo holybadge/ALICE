@@ -1,6 +1,6 @@
 # Contributing to ALICE
 
-ALICE (`0.2.2`) is a C++20 local image catalog with a React/TypeScript/Tauri 2 desktop client and a Rust + `wgpu` + `egui` native viewer. Review the platform build guide before configuring a checkout:
+ALICE (`0.2.3`) is a C++20 local image catalog with a React/TypeScript/Tauri 2 desktop client and a Rust + `wgpu` + `egui` native viewer. Review the platform build guide before configuring a checkout:
 
 - [Linux Build Guide](docs/build-linux.md)
 - [Windows Build Guide](docs/build-windows.md)

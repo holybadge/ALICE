@@ -10,7 +10,7 @@
   </p>
   <p>
     <a href="https://holybadge.github.io/ALICE/?lang=en">Showcase &amp; User Guide</a> |
-    <a href="https://github.com/holybadge/ALICE/releases/latest">Download v0.2.2</a> |
+    <a href="https://github.com/holybadge/ALICE/releases/latest">Download v0.2.3</a> |
     <a href="docs/README.md">Developer Docs</a> |
     <a href="docs/architecture.md">Architecture</a> |
     <a href="CONTRIBUTING.md">Contributing</a>
@@ -23,7 +23,7 @@
 
 **A smart local image library for automated organizing, search, and sharing.**
 
-Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click. ALICE (`v0.2.2`) keeps every original file untouched in place on disk. Organize massive collections by structured tags and image metadata (resolution, aspect ratio, dominant colors, file size, container format, and AIGC generation parameters), import optional local AI models for batch auto-tagging and natural-language or visual search, and automate workflows through an open local CLI.
+Automate cataloging with tags, offline semantics, and rich metadata so references surface in seconds and curated sets share in one click. ALICE (`v0.2.3`) keeps every original file untouched in place on disk. Organize massive collections by structured tags and image metadata (resolution, aspect ratio, dominant colors, file size, container format, and AIGC generation parameters), import optional local AI models for batch auto-tagging and natural-language or visual search, and automate workflows through an open local CLI.
 
 ## ALICE in Action
 

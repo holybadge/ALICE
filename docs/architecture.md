@@ -2,7 +2,7 @@
 
 > **Document Type**: Living Technical Reference
 
-ALICE (`0.2.2`) uses a local-first, multi-process desktop architecture where storage, image decoding, and AI inference execute directly on the user's machine.
+ALICE (`0.2.3`) uses a local-first, multi-process desktop architecture where storage, image decoding, and AI inference execute directly on the user's machine.
 
 ## Process Topology
 

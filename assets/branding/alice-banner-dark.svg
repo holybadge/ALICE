@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" fill="none" role="img" aria-labelledby="banner-title-dark-en">
-  <title id="banner-title-dark-en">ALICE — Smart Local Library for Organizing, Search & Sharing</title>
+  <title id="banner-title-dark-en">ALICE — Smart Local Library for Organizing, Search &amp; Sharing</title>
   <defs>
     <pattern id="bgrid-dark-en" width="24" height="24" patternUnits="userSpaceOnUse">
       <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#ece5d8" stroke-opacity="0.06" stroke-width="1"/>
@@ -164,7 +164,7 @@
     <!-- Wordmark + Version -->
     <text x="140" y="64" font-family='"Linux Libertine Display", "Gentium Book Basic", Georgia, serif' font-size="64" font-weight="700" letter-spacing="0.11em" fill="#ece5d8">ALICE</text>
     <rect x="394" y="28" width="72" height="24" rx="2" fill="#f39c12" fill-opacity="0.20" stroke="#ece5d8" stroke-width="1.4" stroke-dasharray="4 2"/>
-    <text x="430" y="44" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="12" font-weight="700" fill="#ece5d8" text-anchor="middle">v0.2.2</text>
+    <text x="430" y="44" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="12" font-weight="700" fill="#ece5d8" text-anchor="middle">v0.2.3</text>
 
     <!-- Wavy colored-pencil underline -->
     <path d="M142 78 Q 174 73, 206 78 T 270 78 T 334 78 T 398 78" stroke="#3498db" stroke-width="2.6" stroke-linecap="round" fill="none"/>
@@ -172,12 +172,12 @@
     <text x="142" y="106" font-family='"Sarasa Mono Slab SC", "Maple Mono NF CN", ui-monospace, monospace' font-size="11.5" font-weight="600" letter-spacing="0.14em" fill="#b4ac9e">AI-ASSISTED LOCAL IMAGE COLLECTION EXPLORER</text>
 
     <!-- Approved Slogan & Lead -->
-    <text x="0" y="156" font-family='"Linux Libertine Display", "Gentium Book Basic", Georgia, serif' font-size="23" font-weight="700" fill="#ece5d8">Smart Local Library for Organizing, Search & Sharing</text>
-    <text x="0" y="186" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="14.5" fill="#b4ac9e">Automate cataloging with tags, offline semantics & rich metadata</text>
+    <text x="0" y="156" font-family='"Linux Libertine Display", "Gentium Book Basic", Georgia, serif' font-size="23" font-weight="700" fill="#ece5d8">Smart Local Library for Organizing, Search &amp; Sharing</text>
+    <text x="0" y="186" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="14.5" fill="#b4ac9e">Automate cataloging with tags, offline semantics &amp; rich metadata</text>
 
     <!-- 4 Feature Pills -->
     <g transform="translate(0, 212)">
-      <rect x="0" y="0" width="130" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="16" cy="16" r="4.8" fill="#27ae60"/><text x="29" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Tag-Driven</text><rect x="142" y="0" width="134" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="158" cy="16" r="4.8" fill="#3498db"/><text x="171" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Semantic AI</text><rect x="288" y="0" width="148" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="304" cy="16" r="4.8" fill="#f39c12"/><text x="317" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Rich Metadata</text><rect x="448" y="0" width="132" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="464" cy="16" r="4.8" fill="#e74c3c"/><text x="477" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Share & CLI</text>
+      <rect x="0" y="0" width="130" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="16" cy="16" r="4.8" fill="#27ae60"/><text x="29" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Tag-Driven</text><rect x="142" y="0" width="134" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="158" cy="16" r="4.8" fill="#3498db"/><text x="171" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Semantic AI</text><rect x="288" y="0" width="148" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="304" cy="16" r="4.8" fill="#f39c12"/><text x="317" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Rich Metadata</text><rect x="448" y="0" width="132" height="32" rx="2" fill="rgba(236,229,216,0.06)" stroke="#ece5d8" stroke-width="1.45"/><circle cx="464" cy="16" r="4.8" fill="#e74c3c"/><text x="477" y="20.5" font-family='"Fira Sans", Inter, system-ui, sans-serif' font-size="13" font-weight="700" fill="#ece5d8">Share &amp; CLI</text>
     </g>
   </g>
 
