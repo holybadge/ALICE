@@ -95,6 +95,34 @@ pub(super) fn resize_cursor(direction: ResizeDirection) -> egui::CursorIcon {
     }
 }
 
+pub(super) fn window_title_job(
+    ui: &egui::Ui,
+    title: &str,
+    width: f32,
+    color: egui::Color32,
+) -> egui::text::LayoutJob {
+    const TITLE_FONT_SIZE: f32 = 13.0;
+    // Unlike the multiline widgets, simple_singleline looks up a glyph for LF.
+    let title = if title.contains('\n') {
+        std::borrow::Cow::Owned(title.replace('\n', " "))
+    } else {
+        std::borrow::Cow::Borrowed(title)
+    };
+    let safe_title = super::fonts::sanitize_ui_text(ui, &title, TITLE_FONT_SIZE);
+    let mut job = egui::text::LayoutJob::simple_singleline(
+        safe_title.into_owned(),
+        egui::FontId::proportional(TITLE_FONT_SIZE),
+        color,
+    );
+    job.wrap.max_width = (width - 12.0).max(1.0);
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    if !super::fonts::is_char_safe_in_ui(ui, '…', TITLE_FONT_SIZE) {
+        job.wrap.overflow_character = None;
+    }
+    job
+}
+
 pub(super) fn draw_interface(
     context: &egui::Context,
     image: Option<&ViewerImage>,
@@ -140,18 +168,12 @@ pub(super) fn draw_interface(
             let mut bar = ui.new_child(row(title));
             bar.spacing_mut().item_spacing.x = 0.0;
             let name = image.map_or("ALICE", |image| &image.display_name);
+            let safe_title_hover = super::fonts::sanitize_body_text(&bar, name).into_owned();
             let (rect, response) = bar.allocate_exact_size(
                 egui::vec2((title.width() - 3.0 * 36.0).max(0.), TITLE_BAR_HEIGHT),
                 egui::Sense::click_and_drag(),
             );
-            let mut job = egui::text::LayoutJob::simple_singleline(
-                name.into(),
-                egui::FontId::proportional(13.0),
-                palette.text,
-            );
-            job.wrap.max_width = (rect.width() - 12.0).max(1.0);
-            job.wrap.max_rows = 1;
-            job.wrap.break_anywhere = true;
+            let job = window_title_job(&bar, name, rect.width(), palette.text);
             let text = bar.fonts(|fonts| fonts.layout_job(job));
             let elided = text.elided;
             bar.painter().with_clip_rect(rect).galley(
@@ -162,11 +184,12 @@ pub(super) fn draw_interface(
             actions.drag_window = response.drag_started();
             actions.maximize = response.double_clicked();
             if elided {
-                response.on_hover_text(name);
+                response.on_hover_text(safe_title_hover);
             }
             let title_button = |bar: &mut egui::Ui, icon, tip: &str| {
+                let safe_tip = super::fonts::sanitize_body_text(bar, tip).into_owned();
                 viewer_icon_button(bar, egui::vec2(36.0, 26.0), icon, palette)
-                    .on_hover_text(tip)
+                    .on_hover_text(safe_tip)
                     .clicked()
             };
             actions.minimize =
@@ -183,8 +206,9 @@ pub(super) fn draw_interface(
             actions.close = title_button(&mut bar, ViewerIcon::Close, tr("关闭", "Close"));
 
             let button = |ui: &mut egui::Ui, icon, tip: &str| {
+                let safe_tip = super::fonts::sanitize_body_text(ui, tip).into_owned();
                 viewer_icon_button(ui, egui::vec2(30., 30.), icon, palette)
-                    .on_hover_text(tip)
+                    .on_hover_text(safe_tip)
                     .clicked()
             };
             let inner = toolbar.shrink2(egui::vec2(10., 5.));
@@ -202,8 +226,10 @@ pub(super) fn draw_interface(
                 .inner;
             if total > 0 && inner.width() >= 540. {
                 left.add_space(5.);
+                let page_text = format!("{} / {total}", index + 1);
+                let safe_page = super::fonts::sanitize_ui_text(&left, &page_text, 12.0);
                 left.label(
-                    egui::RichText::new(format!("{} / {total}", index + 1))
+                    egui::RichText::new(safe_page.as_ref())
                         .size(12.)
                         .color(palette.muted_text),
                 );
@@ -221,16 +247,22 @@ pub(super) fn draw_interface(
                     view_flags.animation_frame_index + 1,
                     view_flags.animation_frame_count,
                 );
+                let anim_label = super::fonts::sanitize_ui_text(&left, &label, 11.5).into_owned();
+                let anim_tip = super::fonts::sanitize_body_text(
+                    &left,
+                    tr(
+                        "暂停或继续动画 (Space)，暂停时 [ / ] 逐帧步进",
+                        "Pause/resume animation (Space); use [ / ] to step frames when paused",
+                    ),
+                )
+                .into_owned();
                 if left
                     .add(
-                        egui::Button::new(egui::RichText::new(label).size(11.5))
+                        egui::Button::new(egui::RichText::new(anim_label).size(11.5))
                             .fill(palette.surface_hover)
                             .corner_radius(6),
                     )
-                    .on_hover_text(tr(
-                        "暂停或继续动画 (Space)，暂停时 [ / ] 逐帧步进",
-                        "Pause/resume animation (Space); use [ / ] to step frames when paused",
-                    ))
+                    .on_hover_text(anim_tip)
                     .clicked()
                 {
                     actions.toggle_animation_play = true;
@@ -247,15 +279,26 @@ pub(super) fn draw_interface(
                 && (scale - view_flags.actual_pixel_scale).abs() < 0.015
                 && !fitted;
             center.spacing_mut().combo_width = 96.;
+            let raw_selected_zoom = if fitted {
+                tr("适合窗口", "Fit").to_string()
+            } else if is_actual_pixels {
+                "1:1".to_string()
+            } else {
+                format!("{scale:.2}×")
+            };
+            let safe_selected_zoom =
+                super::fonts::sanitize_body_text(&center, &raw_selected_zoom).into_owned();
+            let safe_zoom_tip = super::fonts::sanitize_body_text(
+                &center,
+                tr(
+                    "相对适合窗口的缩放倍数（按 A 切换 1:1 原始像素）",
+                    "Zoom relative to fit (press A to toggle 1:1 actual pixels)",
+                ),
+            )
+            .into_owned();
             egui::ComboBox::from_id_salt("native-viewer-scale-preset")
                 .width(96.)
-                .selected_text(if fitted {
-                    tr("适合窗口", "Fit").into()
-                } else if is_actual_pixels {
-                    "1:1".into()
-                } else {
-                    format!("{scale:.2}×")
-                })
+                .selected_text(safe_selected_zoom)
                 .show_ui(&mut center, |ui| {
                     for (label, preset) in [
                         ("0.5×", 0.5),
@@ -263,29 +306,26 @@ pub(super) fn draw_interface(
                         ("2×", 2.),
                         ("4×", 4.),
                     ] {
+                        let safe_preset = super::fonts::sanitize_body_text(ui, label).into_owned();
                         if ui
-                            .selectable_label((scale - preset).abs() < 0.001, label)
+                            .selectable_label((scale - preset).abs() < 0.001, safe_preset)
                             .clicked()
                         {
                             actions.set_scale = Some(preset);
                         }
                     }
                     ui.separator();
-                    if ui
-                        .selectable_label(
-                            is_actual_pixels,
-                            tr("原始像素 1:1 (A)", "Actual 1:1 (A)"),
-                        )
-                        .clicked()
-                    {
+                    let safe_actual = super::fonts::sanitize_body_text(
+                        ui,
+                        tr("原始像素 1:1 (A)", "Actual 1:1 (A)"),
+                    )
+                    .into_owned();
+                    if ui.selectable_label(is_actual_pixels, safe_actual).clicked() {
                         actions.zoom_actual_pixels = true;
                     }
                 })
                 .response
-                .on_hover_text(tr(
-                    "相对适合窗口的缩放倍数（按 A 切换 1:1 原始像素）",
-                    "Zoom relative to fit (press A to toggle 1:1 actual pixels)",
-                ));
+                .on_hover_text(safe_zoom_tip);
             actions.zoom_in = button(&mut center, ViewerIcon::ZoomIn, tr("放大", "Zoom in"));
             actions.reset = button(
                 &mut center,
@@ -339,8 +379,10 @@ pub(super) fn draw_interface(
                 ui.set_max_width(SIDEBAR_WIDTH - 22.0);
                 if let Some(image) = image {
                     ui.horizontal(|ui| {
+                        let details_heading =
+                            super::fonts::sanitize_ui_text(ui, tr("图片详情", "Image details"), 14.0);
                         ui.label(
-                            egui::RichText::new(tr("图片详情", "Image details"))
+                            egui::RichText::new(details_heading.as_ref())
                                 .size(14.)
                                 .strong(),
                         );
@@ -354,8 +396,13 @@ pub(super) fn draw_interface(
                                 .inner_margin(egui::Margin::symmetric(8, 3))
                                 .corner_radius(8)
                                 .show(ui, |ui| {
+                                    let avail_label = super::fonts::sanitize_ui_text(
+                                        ui,
+                                        availability_text(&image.availability),
+                                        12.0,
+                                    );
                                     ui.label(
-                                        egui::RichText::new(availability_text(&image.availability))
+                                        egui::RichText::new(avail_label.as_ref())
                                             .size(12.)
                                             .color(palette.text),
                                     );
@@ -372,9 +419,16 @@ pub(super) fn draw_interface(
                     .drag_to_scroll(false)
                     .show(ui, |ui| {
                         if let Some(image) = image {
+                            let safe_display_name = super::fonts::sanitize_ui_text(
+                                ui,
+                                &image.display_name,
+                                14.0,
+                            );
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(&image.display_name).size(14.0).strong(),
+                                    egui::RichText::new(safe_display_name.as_ref())
+                                        .size(14.0)
+                                        .strong(),
                                 )
                                 .selectable(true)
                                 .wrap(),
@@ -388,18 +442,29 @@ pub(super) fn draw_interface(
                                 .show(ui, |ui| {
                                     ui.horizontal(|ui| {
                                         ui.spacing_mut().item_spacing.x = 4.0;
-                                        let fav_btn = egui::Button::new(
-                                            egui::RichText::new(if image.favorite {
+                                        let fav_label = super::fonts::sanitize_ui_text(
+                                            ui,
+                                            if image.favorite {
                                                 tr("♥ 已收藏", "♥ Fav")
                                             } else {
                                                 tr("♡ 收藏", "♡ Fav")
-                                            })
-                                            .size(11.5)
-                                            .color(if image.favorite {
-                                                palette.accent
-                                            } else {
-                                                palette.text
-                                            }),
+                                            },
+                                            11.5,
+                                        )
+                                        .into_owned();
+                                        let fav_tip = super::fonts::sanitize_body_text(
+                                            ui,
+                                            tr("切换收藏状态 (F)", "Toggle favorite (F)"),
+                                        )
+                                        .into_owned();
+                                        let fav_btn = egui::Button::new(
+                                            egui::RichText::new(fav_label)
+                                                .size(11.5)
+                                                .color(if image.favorite {
+                                                    palette.accent
+                                                } else {
+                                                    palette.text
+                                                }),
                                         )
                                         .fill(if image.favorite {
                                             palette.accent_surface
@@ -409,10 +474,7 @@ pub(super) fn draw_interface(
                                         .stroke(egui::Stroke::new(1.0_f32, palette.border));
                                         if ui
                                             .add(fav_btn)
-                                            .on_hover_text(tr(
-                                                "切换收藏状态 (F)",
-                                                "Toggle favorite (F)",
-                                            ))
+                                            .on_hover_text(fav_tip)
                                             .clicked()
                                         {
                                             actions.toggle_favorite = true;
@@ -421,8 +483,19 @@ pub(super) fn draw_interface(
                                         let current_rating = image.rating.unwrap_or(0);
                                         for star in 1..=5_i64 {
                                             let filled = star <= current_rating;
+                                            let star_label = super::fonts::sanitize_ui_text(
+                                                ui,
+                                                if filled { "★" } else { "☆" },
+                                                12.5,
+                                            )
+                                            .into_owned();
+                                            let star_tip = super::fonts::sanitize_body_text(
+                                                ui,
+                                                &format!("{} {star} ({star})", tr("评分", "Rate")),
+                                            )
+                                            .into_owned();
                                             let star_btn = egui::Button::new(
-                                                egui::RichText::new(if filled { "★" } else { "☆" })
+                                                egui::RichText::new(star_label)
                                                     .size(12.5)
                                                     .color(if filled {
                                                         palette.accent
@@ -434,10 +507,7 @@ pub(super) fn draw_interface(
                                             .min_size(egui::vec2(20.0, 22.0));
                                             if ui
                                                 .add(star_btn)
-                                                .on_hover_text(format!(
-                                                    "{} {star} ({star})",
-                                                    tr("评分", "Rate")
-                                                ))
+                                                .on_hover_text(star_tip)
                                                 .clicked()
                                             {
                                                 actions.set_rating = Some(if image.rating == Some(star) {
@@ -452,8 +522,14 @@ pub(super) fn draw_interface(
                                     ui.horizontal(|ui| {
                                         ui.spacing_mut().item_spacing.x = 4.0;
                                         let pill = |ui: &mut egui::Ui, label: &str, active: bool, tip: &str| {
+                                            let safe_label =
+                                                super::fonts::sanitize_ui_text(ui, label, 11.0)
+                                                    .into_owned();
+                                            let safe_tip =
+                                                super::fonts::sanitize_body_text(ui, tip)
+                                                    .into_owned();
                                             let btn = egui::Button::new(
-                                                egui::RichText::new(label).size(11.0).color(
+                                                egui::RichText::new(safe_label).size(11.0).color(
                                                     if active {
                                                         palette.accent
                                                     } else {
@@ -467,7 +543,7 @@ pub(super) fn draw_interface(
                                                 egui::Color32::TRANSPARENT
                                             })
                                             .stroke(egui::Stroke::new(1.0_f32, palette.border));
-                                            ui.add(btn).on_hover_text(tip).clicked()
+                                            ui.add(btn).on_hover_text(safe_tip).clicked()
                                         };
                                         if pill(
                                             ui,
@@ -540,8 +616,13 @@ pub(super) fn draw_interface(
                                     });
                                     if !image.dominant_colors.is_empty() {
                                         ui.add_space(8.0);
+                                        let dominant_heading = super::fonts::sanitize_ui_text(
+                                            ui,
+                                            tr("主导色", "Dominant colors"),
+                                            11.0,
+                                        );
                                         ui.label(
-                                            egui::RichText::new(tr("主导色", "Dominant colors"))
+                                            egui::RichText::new(dominant_heading.as_ref())
                                                 .size(11.0)
                                                 .color(palette.muted_text),
                                         );
@@ -574,24 +655,35 @@ pub(super) fn draw_interface(
                                                         (color.rgb & 0xff) as u8,
                                                     ),
                                                 );
-                                                response.on_hover_text(format!(
-                                                    "{} ({:.0}%)",
-                                                    hex,
-                                                    color.weight * 100.0
-                                                ));
+                                                let swatch_tip = super::fonts::sanitize_body_text(
+                                                    ui,
+                                                    &format!(
+                                                        "{} ({:.0}%)",
+                                                        hex,
+                                                        color.weight * 100.0
+                                                    ),
+                                                )
+                                                .into_owned();
+                                                response.on_hover_text(swatch_tip);
                                             }
                                         });
                                         ui.horizontal_wrapped(|ui| {
                                             for color in image.dominant_colors.iter().take(6) {
                                                 let hex = format!("#{:06X}", color.rgb & 0xFFFFFF);
+                                                let raw_swatch = format!(
+                                                    "{} {:.0}%",
+                                                    hex,
+                                                    color.weight * 100.0
+                                                );
+                                                let safe_swatch = super::fonts::sanitize_ui_text(
+                                                    ui,
+                                                    &raw_swatch,
+                                                    11.0,
+                                                );
                                                 ui.label(
-                                                    egui::RichText::new(format!(
-                                                        "{} {:.0}%",
-                                                        hex,
-                                                        color.weight * 100.0
-                                                    ))
-                                                    .size(11.0)
-                                                    .color(palette.muted_text),
+                                                    egui::RichText::new(safe_swatch.as_ref())
+                                                        .size(11.0)
+                                                        .color(palette.muted_text),
                                                 );
                                             }
                                         });
@@ -652,14 +744,14 @@ pub(super) fn draw_interface(
                                         });
                                 });
                             ui.add_space(10.0);
+                            let raw_tags_heading =
+                                format!("{}  {}", tr("标签", "Tags"), image.tags.len());
+                            let tags_heading =
+                                super::fonts::sanitize_ui_text(ui, &raw_tags_heading, 13.0);
                             ui.label(
-                                egui::RichText::new(format!(
-                                    "{}  {}",
-                                    tr("标签", "Tags"),
-                                    image.tags.len()
-                                ))
-                                .size(13.0)
-                                .strong(),
+                                egui::RichText::new(tags_heading.as_ref())
+                                    .size(13.0)
+                                    .strong(),
                             );
                             ui.add_space(5.0);
                             ui.spacing_mut().item_spacing = egui::vec2(5.0, 5.0);
@@ -686,7 +778,10 @@ pub(super) fn draw_interface(
                     .corner_radius(8)
                     .inner_margin(12)
                     .show(ui, |ui| {
-                        ui.label(egui::RichText::new(error).color(palette.error_text));
+                        let safe_error = super::fonts::sanitize_body_text(ui, error);
+                        ui.label(
+                            egui::RichText::new(safe_error.as_ref()).color(palette.error_text),
+                        );
                     });
             });
     }
@@ -739,10 +834,12 @@ pub(super) fn draw_interface(
                                 image.and_then(|value| value.path.as_ref()).is_some(),
                             ),
                         ] {
+                            let safe_label =
+                                super::fonts::sanitize_body_text(ui, label).into_owned();
                             if ui
                                 .add_enabled(
                                     enabled,
-                                    egui::Button::new(label).min_size(egui::vec2(210.0, 32.0)),
+                                    egui::Button::new(safe_label).min_size(egui::vec2(210.0, 32.0)),
                                 )
                                 .clicked()
                             {
@@ -788,10 +885,12 @@ pub(super) fn draw_interface(
                                 true,
                             ),
                         ] {
+                            let safe_label =
+                                super::fonts::sanitize_body_text(ui, label).into_owned();
                             if ui
                                 .add_enabled(
                                     enabled,
-                                    egui::Button::new(label).min_size(egui::vec2(210.0, 32.0)),
+                                    egui::Button::new(safe_label).min_size(egui::vec2(210.0, 32.0)),
                                 )
                                 .clicked()
                             {
@@ -811,9 +910,11 @@ pub(super) fn draw_interface(
                                             collection.name
                                         )
                                     };
+                                    let safe_label =
+                                        super::fonts::sanitize_body_text(ui, &label).into_owned();
                                     if ui
                                         .add(
-                                            egui::Button::new(label)
+                                            egui::Button::new(safe_label)
                                                 .min_size(egui::vec2(210.0, 32.0)),
                                         )
                                         .clicked()
@@ -825,10 +926,12 @@ pub(super) fn draw_interface(
                                 }
                             }
                             _ => {
+                                let safe_none =
+                                    super::fonts::sanitize_body_text(ui, tr("无", "None"))
+                                        .into_owned();
                                 ui.add_enabled(
                                     false,
-                                    egui::Button::new(tr("无", "None"))
-                                        .min_size(egui::vec2(210.0, 32.0)),
+                                    egui::Button::new(safe_none).min_size(egui::vec2(210.0, 32.0)),
                                 );
                             }
                         }

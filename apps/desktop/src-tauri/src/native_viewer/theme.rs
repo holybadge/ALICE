@@ -1,5 +1,4 @@
 use super::{ViewerAccentPalette, ViewerTheme};
-use std::path::PathBuf;
 
 #[derive(Clone, Copy)]
 pub(super) struct ViewerPalette {
@@ -246,37 +245,13 @@ pub(super) fn apply_theme(
 }
 
 pub(super) fn configure_egui(context: &egui::Context) {
-    let mut font_candidates = Vec::<PathBuf>::new();
-    #[cfg(target_os = "windows")]
-    if let Some(windows_directory) = std::env::var_os("WINDIR") {
-        let fonts = PathBuf::from(windows_directory).join("Fonts");
-        font_candidates.push(fonts.join("msyh.ttc"));
-        font_candidates.push(fonts.join("simhei.ttf"));
-    }
-    font_candidates.extend([
-        PathBuf::from("/usr/share/fonts/中文/思源黑体宋体/SourceHanSansCN-Regular.otf"),
-        PathBuf::from("/usr/share/fonts/中文/Noto/NotoSansCJKsc-VF.ttf"),
-        PathBuf::from("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
-        PathBuf::from("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"),
-    ]);
-    let mut fonts = egui::FontDefinitions::default();
-    if let Some(bytes) = font_candidates
-        .iter()
-        .find_map(|path| std::fs::read(path).ok())
-    {
-        fonts.font_data.insert(
-            "tagger-cjk".into(),
-            egui::FontData::from_owned(bytes).into(),
-        );
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-            fonts
-                .families
-                .entry(family)
-                .or_default()
-                .insert(0, "tagger-cjk".into());
-        }
-    }
-    context.set_fonts(fonts);
+    context.options_mut(|options| {
+        // The native viewer owns Ctrl+/- / Ctrl+0 for image zoom; keep egui UI
+        // zoom disabled and avoid eager glyph preloading before live-scale checks.
+        options.zoom_with_keyboard = false;
+        options.preload_font_glyphs = false;
+    });
+    super::fonts::configure_context_fonts(context);
 
     apply_theme(context, ViewerTheme::Dark, ViewerAccentPalette::Gold);
 }

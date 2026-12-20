@@ -256,26 +256,30 @@ pub(super) fn viewer_icon_button(
 
 pub(super) fn detail_metric(ui: &mut egui::Ui, palette: ViewerPalette, label: &str, value: String) {
     ui.set_min_height(41.0);
+    let safe_label = super::fonts::sanitize_ui_text(ui, label, 11.5);
+    let safe_value = super::fonts::sanitize_ui_text(ui, &value, 12.5);
     ui.label(
-        egui::RichText::new(label)
+        egui::RichText::new(safe_label.as_ref())
             .size(11.5)
             .color(palette.muted_text),
     );
     ui.add(
-        egui::Label::new(egui::RichText::new(value).size(12.5).strong())
+        egui::Label::new(egui::RichText::new(safe_value.as_ref()).size(12.5).strong())
             .selectable(true)
             .truncate(),
     );
 }
 
 pub(super) fn detail_row(ui: &mut egui::Ui, palette: ViewerPalette, label: &str, value: String) {
+    let safe_label = super::fonts::sanitize_ui_text(ui, label, 11.5);
+    let safe_value = super::fonts::sanitize_ui_text(ui, &value, 12.0);
     ui.label(
-        egui::RichText::new(label)
+        egui::RichText::new(safe_label.as_ref())
             .size(11.5)
             .color(palette.muted_text),
     );
     ui.add(
-        egui::Label::new(egui::RichText::new(value).size(12.0))
+        egui::Label::new(egui::RichText::new(safe_value.as_ref()).size(12.0))
             .selectable(true)
             .wrap(),
     );
@@ -294,9 +298,10 @@ pub(super) fn detail_tag(
         _ => (palette.regular_tag, text("常规", "General")),
     };
     let visible_name = tag.display_name.as_deref().unwrap_or(&tag.name);
+    let safe_visible_name = super::fonts::sanitize_ui_text(ui, visible_name, 12.0);
     let galley = ui.fonts(|fonts| {
         fonts.layout(
-            visible_name.to_string(),
+            safe_visible_name.into_owned(),
             egui::FontId::proportional(12.0),
             palette.text,
             (available - 14.0).max(1.0),
@@ -308,6 +313,17 @@ pub(super) fn detail_tag(
         Some(display) if display != tag.name => format!("{display}\n{}", tag.name),
         _ => tag.name.clone(),
     };
+    let raw_hover = format!(
+        "{}\n{}（category {}） | {}{}",
+        hover_title,
+        category_name,
+        tag.category,
+        tag.source,
+        tag.confidence
+            .map(|value| format!(" | {value:.3}"))
+            .unwrap_or_default()
+    );
+    let safe_hover = super::fonts::sanitize_body_text(ui, &raw_hover).into_owned();
     ui.allocate_ui_with_layout(
         galley.size() + egui::vec2(14.0, 8.0),
         egui::Layout::top_down(egui::Align::Min),
@@ -325,14 +341,5 @@ pub(super) fn detail_tag(
         },
     )
     .inner
-    .on_hover_text(format!(
-        "{}\n{}（category {}） | {}{}",
-        hover_title,
-        category_name,
-        tag.category,
-        tag.source,
-        tag.confidence
-            .map(|value| format!(" | {value:.3}"))
-            .unwrap_or_default()
-    ))
+    .on_hover_text(safe_hover)
 }

@@ -904,6 +904,7 @@ impl ApplicationHandler<ViewerEvent> for ViewerApp {
                         .map_or(1.0, |gpu| actual_pixel_scale(gpu.uniform)),
                 };
                 let mut actions = InterfaceActions::default();
+                super::fonts::ensure_fonts_safe_for_frame(&self.egui_context, &raw_input);
                 let output = self.egui_context.run(raw_input, |context| {
                     actions = draw_interface(
                         context,

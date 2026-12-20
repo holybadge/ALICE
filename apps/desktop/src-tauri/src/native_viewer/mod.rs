@@ -1,6 +1,7 @@
 mod app;
 mod color_profile;
 mod decode;
+mod fonts;
 mod geometry;
 mod gpu;
 mod mipmap;
