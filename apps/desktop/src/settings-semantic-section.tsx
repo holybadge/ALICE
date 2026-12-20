@@ -184,9 +184,6 @@ export default function SettingsSemanticSection({
               <ModelSources kind="semantic" />
             </SettingsHelp>
           </div>
-          <div className="setting-description">
-            {t("通过本地向量模型支持自然语言描述搜图与以图搜图。")}
-          </div>
         </div>
         <div className="setting-control">
           <div className="semantic-install-controls">

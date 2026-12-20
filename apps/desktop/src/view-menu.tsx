@@ -49,7 +49,7 @@ export default function ViewMenu({ galleryMode, galleryScale, gridColumns, sortF
   return <ToolbarMenu label={t("视图")} icon={SlidersHorizontal} fixedWidth contentRole="dialog" popoverWidth={344} popoverClassName="view-menu-popover">
     {(close) => <div className="view-menu-content">
       <header className="view-menu-heading">
-        <strong>{t("视图")}</strong><span>{t("更改即时生效")}</span>
+        <strong>{t("视图")}</strong>
       </header>
       <section className="view-layout-section" aria-label={t("布局与大小")}>
         <span className="view-section-label">{t("浏览布局")}</span>

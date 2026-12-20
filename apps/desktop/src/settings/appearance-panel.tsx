@@ -44,7 +44,6 @@ export default function AppearancePanel({
             <SettingsRow
               icon={<Palette size={18} />}
               title={t("明暗模式")}
-              description={t("切换主界面与独立原图查看器的浅色或深色外观。")}
               control={
                 <div className="segmented theme-segment" role="group" aria-label={t("明暗模式")}>
                   <button
@@ -78,7 +77,6 @@ export default function AppearancePanel({
               iconDataPalette={accentPalette}
               title={t("主题色")}
               badges={<span className="setting-badge">{t(activePaletteLabel)}</span>}
-              description={t("主题色会同步应用于主界面与原图查看器。")}
               control={
                 <div className="palette-options" role="group" aria-label={t("主题色")}>
                   {ACCENT_PALETTES.map(({ value, label }) => {
@@ -112,7 +110,6 @@ export default function AppearancePanel({
             <SettingsRow
               icon={<Languages size={18} />}
               title={t("界面语言")}
-              description={t("仅影响界面文案，不会更改标签翻译显示方式。")}
               control={
                 <div className="segmented ui-language" role="group" aria-label={t("界面语言")}>
                   {(["zh-CN", "en"] as const).map((language) => (
@@ -136,7 +133,6 @@ export default function AppearancePanel({
             <SettingsRow
               icon={<Gauge size={18} />}
               title={t("减少界面动画")}
-              description={t("禁用页面切换与控件过渡动效，降低视觉干扰。")}
               control={
                 <SettingsSwitch
                   ariaLabel={t("减少界面动画")}

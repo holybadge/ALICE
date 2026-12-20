@@ -362,10 +362,7 @@ export default function DuplicateReview({
     <div className="modal-backdrop duplicate-review-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
       <section className="duplicate-review" role="dialog" aria-modal="true" aria-label={t("重复与相似整理")}>
         <header className="duplicate-review-header">
-          <div>
-            <h2>{t("重复与相似整理")}</h2>
-            {section === "duplicates" && <p>{t("仅标记保留图，不删除文件。")}</p>}
-          </div>
+          <h2>{t("重复与相似整理")}</h2>
           <div className="duplicate-review-header-actions">
             {semanticAvailable && (
               <div className="search-modes" role="tablist" aria-label={t("整理视图")}>
@@ -428,9 +425,9 @@ export default function DuplicateReview({
             </div>
             <footer className="duplicate-review-actions">
               <button type="button" className="secondary icon-text" disabled={busy || !activeGroup || status !== "candidate" || excludedPair.size !== 2} onClick={() => void excludeSelectedPair()}><ShieldX size={16} />{t("记录所选两张标记为独立图片")}</button>
-              <span />
+              <span className="duplicate-confirmation-note" id="duplicate-confirmation-note">{t("不会删除原图文件")}</span>
               <button type="button" className="secondary" disabled={busy || !activeGroup || status !== "candidate"} onClick={() => void updateGroup("ignored")}>{t("忽略此组")}</button>
-              <button type="button" disabled={busy || !activeGroup || status !== "candidate" || !canonicalImageId} onClick={() => void updateGroup("confirmed")}>{t("确认并保留所选图")}</button>
+              <button type="button" aria-describedby="duplicate-confirmation-note" disabled={busy || !activeGroup || status !== "candidate" || !canonicalImageId} onClick={() => void updateGroup("confirmed")}>{t("确认并保留所选图")}</button>
             </footer>
           </>
         ) : (
@@ -493,7 +490,7 @@ export default function DuplicateReview({
               ) : activeModel?.imageCount === 0 ? (
                 <div className="semantic-empty-state">
                   <strong>{t("当前语义模型尚未建立索引")}</strong>
-                  <p>{t("请在语义搜图中建立索引，完成后再查看语义相似组。")}</p>
+                  <p>{t("请先在「{0} → {1}」构建语义索引。", t("设置"), t("AI 加速与模型"))}</p>
                 </div>
               ) : clusterScopeTooLarge ? (
                 <div className="semantic-empty-state">

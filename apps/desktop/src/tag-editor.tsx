@@ -607,7 +607,7 @@ export default function TagEditor({
       </details>
 
       {image.dominantColors.length > 0 ? <details className="dominant-color-panel detail-bottom-panel" aria-label={t("主导色")} open={preferences.colorPanelExpanded} onToggle={(event) => setDesktopPreferences({ colorPanelExpanded: event.currentTarget.open })}>
-        <summary>{t("主导色")} <span>{t("按像素占比")}</span></summary>
+        <summary>{t("主导色")}</summary>
         <div className="dominant-color-strip" aria-hidden="true">{image.dominantColors.slice(0, 6).map((color) => <i key={color.rank} style={{ backgroundColor: `#${color.rgb.toString(16).padStart(6, "0")}`, flexGrow: color.weight }} />)}</div>
         <div className="dominant-color-list">{image.dominantColors.slice(0, 6).map((color) => {
           const hex = `#${color.rgb.toString(16).padStart(6, "0")}`;

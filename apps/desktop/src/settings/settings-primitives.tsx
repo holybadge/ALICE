@@ -42,7 +42,7 @@ export function SettingsRow({
   title,
   badges,
   help,
-  description,
+  detail,
   control,
   extra,
   className,
@@ -54,7 +54,7 @@ export function SettingsRow({
   title: ReactNode;
   badges?: ReactNode;
   help?: ReactNode;
-  description?: ReactNode;
+  detail?: ReactNode;
   control?: ReactNode;
   extra?: ReactNode;
   className?: string;
@@ -77,7 +77,7 @@ export function SettingsRow({
           {badges}
           {help}
         </div>
-        {description ? <div className="setting-description">{description}</div> : null}
+        {detail ? <div className="setting-detail">{detail}</div> : null}
       </div>
       {control ? <div className="setting-control">{control}</div> : null}
       {extra}
@@ -113,7 +113,6 @@ export function SettingsSwitch({
 export function SettingsCollapsible({
   icon,
   title,
-  summary,
   badge,
   help,
   expanded,
@@ -122,7 +121,6 @@ export function SettingsCollapsible({
 }: {
   icon: ReactNode;
   title: string;
-  summary?: string;
   badge?: ReactNode;
   help?: ReactNode;
   expanded: boolean;
@@ -144,7 +142,6 @@ export function SettingsCollapsible({
               <strong>{title}</strong>
               {badge}
             </span>
-            {summary ? <span className="setting-description">{summary}</span> : null}
           </span>
           <ChevronDown size={16} className="settings-collapsible-chevron" aria-hidden="true" />
         </button>

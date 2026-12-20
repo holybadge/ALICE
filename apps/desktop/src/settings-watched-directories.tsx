@@ -131,9 +131,6 @@ export default function SettingsWatchedDirectories({ collections, onCountChange 
               {loading ? t("检查中…") : t("{0} 个目录", entries.length)}
             </span>
           </div>
-          <div className="setting-description">
-            {t("监控目录中的图片新增、重命名或删除会自动增量同步到索引。")}
-          </div>
           {error ? (
             <span className="watched-dir-error" role="alert">
               <TriangleAlert size={13} aria-hidden="true" />
@@ -232,7 +229,6 @@ export default function SettingsWatchedDirectories({ collections, onCountChange 
         <div className="watched-dir-empty-state">
           <FolderSync size={20} aria-hidden="true" />
           <p>{t("当前尚未监控任何本地目录。")}</p>
-          <span>{t("点击上方「添加监控目录」，或在导入图库时开启自动监控。")}</span>
         </div>
       ) : null}
     </div>

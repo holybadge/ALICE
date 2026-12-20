@@ -206,9 +206,7 @@
 }
 
 .settings-pane-heading {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .settings-pane-heading h2 {
@@ -220,7 +218,7 @@
 }
 
 .settings-pane-heading p {
-  margin: 0;
+  margin: 4px 0 0;
   font-size: 0.78rem;
   color: var(--ui-text-muted);
   line-height: 1.45;
@@ -276,10 +274,6 @@
   color: var(--ui-text);
 }
 
-.settings-search-empty span {
-  font-size: 0.78rem;
-}
-
 /* ---------- Settings Card & Row Primitives ---------- */
 
 .settings-group {
@@ -323,12 +317,12 @@
 
 .settings-group .setting-row {
   display: grid;
-  min-height: 64px;
+  min-height: 50px;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 14px;
+  gap: 8px 12px;
   min-width: 0;
-  padding: 13px 16px;
+  padding: 8px 14px;
 }
 
 .settings-card-body > .setting-row + .setting-row,
@@ -377,7 +371,7 @@
   color: var(--ui-text);
 }
 
-.setting-description {
+.setting-detail {
   display: grid;
   gap: 4px;
   font-size: 0.75rem;
@@ -513,9 +507,9 @@
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 14px;
+  gap: 8px 12px;
   width: 100%;
-  padding: 13px 16px;
+  padding: 8px 14px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -800,10 +794,10 @@
   color: var(--ui-text);
 }
 
-.ai-control-hint {
-  font-size: 0.73rem;
+.windows-ml-download-notice {
+  grid-column: 1 / -1;
   color: var(--ui-text-muted);
-  line-height: 1.45;
+  font-size: 0.75rem;
 }
 
 .ai-runtime-actions {
@@ -1229,10 +1223,6 @@
   color: var(--ui-text);
 }
 
-.watched-dir-empty-state span {
-  font-size: 0.74rem;
-}
-
 .watched-dir-error {
   display: inline-flex;
   align-items: center;
@@ -1399,11 +1389,6 @@
   word-break: break-all;
 }
 
-.storage-portable-tip {
-  font-size: 0.73rem;
-  color: var(--ui-text-muted);
-}
-
 /* ---------- About Card ---------- */
 
 .about-hero {
@@ -1432,13 +1417,6 @@
   font-size: 0.94rem;
   font-weight: 700;
   color: var(--ui-text);
-}
-
-.about-tagline {
-  margin: 0;
-  font-size: 0.76rem;
-  color: var(--ui-text-muted);
-  line-height: 1.45;
 }
 
 .about-footer-links {

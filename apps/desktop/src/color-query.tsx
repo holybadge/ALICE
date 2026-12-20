@@ -68,6 +68,7 @@ export default function ColorQuery({ value, onChange }: { value: ColorFilter; on
     add({ rgb: Number.parseInt(hex.trim().replace(/^#/, ""), 16), tolerance: percent / 100 });
   };
   return <>
+    <strong className="color-filter-heading">{t("主导色")}</strong>
     <div className="color-filter-swatches">{colorBuckets.map(([label, color], bucket) => {
       const selected = value.all.some((term) => "bucket" in term && term.bucket === bucket);
       return <button type="button" key={bucket} className={selected ? "active" : ""} aria-pressed={selected} title={t(label)} aria-label={t(label)} onClick={() => selected ? remove({ bucket }) : add({ bucket })}><i style={{ backgroundColor: color }} /></button>;

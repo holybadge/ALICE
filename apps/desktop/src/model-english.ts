@@ -21,7 +21,6 @@ export const modelEnglish = {
   "安装任务已取消；若文件发布已开始，模型包可能仍已完成安装，重启后可确认。": "Installation cancelled. If files were already being published, the model may be installed. Restart to check.",
   "若无法访问 Hugging Face，可从 ModelScope 下载。请从同一仓库的同一版本获取所需文件。": "If Hugging Face is unavailable, try ModelScope. Download all required files from the same revision of one repository.",
   "保留仓库目录名和 onnx/ 子目录，导入时选择仓库根目录。下载 vision_model.onnx 和 text_model.onnx，So400m 请改用 text_model_int8.onnx。tokenizer.json 放在根目录。原版 SigLIP 与 SigLIP 2 不可混用，不能直接导入 .safetensors。": "Keep the repository folder name and select that folder when importing. Place vision_model.onnx and text_model.onnx in onnx/ (use text_model_int8.onnx for So400m). Put tokenizer.json at the root. Keep SigLIP and SigLIP 2 files separate. ALICE cannot import .safetensors directly.",
-  "正在后台获取组件，可能需要几分钟。可以继续浏览图库。": "Getting components in the background. This may take a few minutes. You can keep browsing.",
   "语义搜图": "Semantic search",
   "检查中…": "Checking…",
   "语义模型目录要求": "Semantic model folder requirements",
@@ -69,7 +68,7 @@ export const modelEnglish = {
   "已下载并导入 {0}。": "Downloaded and imported {0}.",
   "已取消模型下载。": "Model download canceled.",
   "正在校验 ({0}/{1}) {2}…": "Verifying ({0}/{1}) {2}…",
-  "正在下载 ({0}/{1}) {2} · {3}": "Downloading ({0}/{1}) {2} · {3}",
+  "正在下载 ({0}/{1}) {2}（{3}）": "Downloading ({0}/{1}) {2} ({3})",
   "正在连接镜像源并准备下载…": "Connecting to mirror and preparing download…",
   "已下载并导入 {0}，{1}。请在下方构建索引。": "Downloaded and imported {0} ({1}). Build the index below.",
 };

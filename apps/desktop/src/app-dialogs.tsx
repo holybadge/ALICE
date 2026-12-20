@@ -128,7 +128,6 @@ export function CollectionDialog({
 
         <fieldset className="collection-sources">
           <legend className="collection-field-label">{isCreate ? t("初始内容") : t("追加内容")}</legend>
-          <p className="collection-sources-hint">{t("可同时添加图片和目录，也可分多次选择。")}</p>
           {(["files", "directories"] as const).map((source) => {
             const files = source === "files";
             const paths = importSources[source];
@@ -435,10 +434,9 @@ export function DuplicateDetectionDialog({
   return (
     <Dialog className="duplicate-standard-modal" ariaLabel={t("选择重复检测标准")} busy={busy} onClose={onClose}>
       <h2>{t("选择重复检测标准")}</h2>
-      <p>{t("仅生成待审核列表，不会删除图片。")}</p>
       <fieldset className="duplicate-standard-options">
-        <label className={standard === "strict" ? "active" : ""}><input type="radio" name="duplicate-standard" checked={standard === "strict"} onChange={() => onStandardChange("strict")} /><span><strong>{t("严格重复")}</strong><small>{t("内容相同，分辨率、编码或水印不同。")}</small></span></label>
-        <label className={standard === "variants" ? "active" : ""}><input type="radio" name="duplicate-standard" checked={standard === "variants"} onChange={() => onStandardChange("variants")} /><span><strong>{t("相似变体")}</strong><small>{t("主体相同，表情、服装或局部细节不同。")}</small></span></label>
+        <label className={standard === "strict" ? "active" : ""}><input type="radio" name="duplicate-standard" checked={standard === "strict"} onChange={() => onStandardChange("strict")} /><strong>{t("严格重复")}</strong></label>
+        <label className={standard === "variants" ? "active" : ""}><input type="radio" name="duplicate-standard" checked={standard === "variants"} onChange={() => onStandardChange("variants")} /><strong>{t("相似变体")}</strong></label>
       </fieldset>
       <dl className="confirmation-details"><div><dt>{t("候选图片")}</dt><dd>{t("{0} 张", selectedCount)}</dd></div><div><dt>{t("结果")}</dt><dd>{t("需要人工审核")}</dd></div></dl>
       <div className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("取消")}</button><button type="button" disabled={busy || selectedCount < 2 || selectedCount > 10000} onClick={onSubmit}>{t("开始检测")}</button></div>
@@ -501,11 +499,11 @@ export function ShareExportDialog({
       <fieldset className="duplicate-standard-options">
         <label className={includeOriginals ? "active" : ""}>
           <input type="radio" name="share-pack-mode" checked={includeOriginals} onChange={() => setIncludeOriginals(true)} />
-          <span><strong>{t("含原图分享包")}</strong><small>{t("包含图片文件和标签。")}</small></span>
+          <strong>{t("含原图分享包")}</strong>
         </label>
         <label className={!includeOriginals ? "active" : ""}>
           <input type="radio" name="share-pack-mode" checked={!includeOriginals} onChange={() => setIncludeOriginals(false)} />
-          <span><strong>{t("仅元数据分享包")}</strong><small>{t("仅含内容哈希、图库名和标签。")}</small></span>
+          <strong>{t("仅元数据分享包")}</strong>
         </label>
       </fieldset>
       <div className="share-privacy-controls">

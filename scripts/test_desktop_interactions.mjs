@@ -323,7 +323,7 @@ try {
     await waitUntil("Boolean(document.querySelector('.search-mode-menu'))", `search mode menu did not open for ${label}`);
     await evaluate(`(() => {
       const option = [...document.querySelectorAll('.search-mode-menu [role="menuitemradio"]')]
-        .find((item) => item.querySelector('strong')?.textContent?.trim() === ${JSON.stringify(label)});
+        .find((item) => item.textContent.trim() === ${JSON.stringify(label)});
       if (!option) throw new Error('search mode option was not found: ' + ${JSON.stringify(label)});
       option.click();
     })()`);
@@ -680,10 +680,18 @@ try {
       await clickText('.semantic-model-actions button', '增量更新索引');
       await waitUntil(`window.__taggerHarness.requests.some(r => r.method === 'embeddings.index' &&
         !('requestedBackend' in r.params))`, 'semantic index still pinned a backend after Windows CUDA migration');
-      await waitUntil("Boolean(document.querySelector('[aria-label=\"Windows ML 加速组件\"] button'))", 'Windows ML install button did not appear');
+      const windowsMlNotice = (text) => `(() => {
+        const button = document.querySelector('.ai-runtime-actions button[aria-describedby="windows-ml-download-notice"]');
+        const notice = button?.parentElement.nextElementSibling;
+        return notice?.id === 'windows-ml-download-notice' && notice.textContent.trim() === ${JSON.stringify(text)} &&
+          notice.getBoundingClientRect().height > 0;
+      })()`;
+      const windowsMlNoticeZh = '可能联网下载厂商组件，请先查看对应许可条款。';
+      await waitUntil(windowsMlNotice(windowsMlNoticeZh), 'Windows ML install button lacked the pre-click download and license notice');
       await selectSettingsTab('appearance');
       await click('.ui-language [lang="en"]');
       await selectSettingsTab('ai');
+      await waitUntil(windowsMlNotice('May download vendor components online; review vendor licenses first.'), 'Windows ML notice was not translated');
       await waitUntil(`Boolean(document.querySelector('[aria-label="Semantic model folder requirements"]'))`, 'semantic model help was not translated');
       await click('[aria-label="Semantic model folder requirements"]');
       assert(await evaluate(`document.querySelector('.model-sources')?.textContent.includes('If Hugging Face is unavailable') && document.querySelectorAll('.model-sources a[href^="https://modelscope.cn/"]').length === 4`), 'English model help was incomplete');
@@ -701,6 +709,7 @@ try {
       await waitUntil(`Boolean(document.querySelector('[aria-label="Windows ML 加速组件"] button[aria-busy=true]:disabled'))`, 'installation state was lost on navigation');
       await evaluate("window.__taggerHarness.release(window.__taggerHarness.pending.find(r => r.method === 'inference.windowsMl.installProviders').id)");
       await waitUntil("document.querySelector('[aria-label=\"Windows ML 加速组件\"] button')?.textContent.includes('检查加速组件')", 'Windows ML install state did not update to ready');
+      assert(await evaluate(windowsMlNotice(windowsMlNoticeZh)), 'Windows ML check button lacked the download and license notice');
     } else {
       assert(await evaluate("localStorage.getItem('tagger-inference-backend') === 'onnxCuda'"), 'Linux CUDA preference was unexpectedly reset');
       await key('Escape');
@@ -772,21 +781,31 @@ try {
   const queryPanel = await evaluate(`(() => ({
     visible: getComputedStyle(document.querySelector('.filters')).display !== 'none',
     title: document.querySelector('.query-panel-header')?.textContent,
-    advanced: Boolean(document.querySelector('.advanced-filters')),
+    criteria: (() => {
+      const panel = document.querySelector('.filters');
+      const grid = panel.querySelector('.filter-criteria-grid');
+      return {
+        direct: grid.parentElement === panel,
+        columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        fieldVisible: grid.querySelector('input').getBoundingClientRect().height > 0,
+        fits: panel.scrollHeight <= panel.clientHeight + 1 && panel.scrollWidth <= panel.clientWidth + 1,
+      };
+    })(),
     centerDelta: (() => {
       const panel = document.querySelector('.filters').getBoundingClientRect();
       const main = document.querySelector('.browser-main').getBoundingClientRect();
       return Math.abs((panel.left + panel.width / 2) - (main.left + main.width / 2));
     })(),
   }))()`);
-  assert(queryPanel.visible && !queryPanel.title?.includes("查询图片") && queryPanel.advanced && queryPanel.centerDelta <= 1.5,
+  assert(queryPanel.visible && !queryPanel.title?.includes("查询图片") && queryPanel.criteria.direct && queryPanel.criteria.fieldVisible && queryPanel.centerDelta <= 1.5,
     `query console was incomplete: ${JSON.stringify(queryPanel)}`);
+  assert(queryPanel.criteria.columns === 4 && queryPanel.criteria.fits,
+    `desktop criteria did not fit in the open popover: ${JSON.stringify(queryPanel.criteria)}`);
   await evaluate(`(() => {
     const input = document.querySelector('[name="filter-filename"]');
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     setter.call(input, 'image');
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('.advanced-filters > summary').click();
     document.querySelector('.filter-checks input[type="checkbox"]').click();
   })()`);
   await delay(50);
@@ -1070,7 +1089,6 @@ try {
 
   await loadApp("nested-date-keyboard");
   await click(".query-console-trigger");
-  await click(".advanced-filters > summary");
   await pointerClick('[aria-label="修改日期起点"]');
   await waitUntil("Boolean(document.querySelector('.date-filter-popover'))", "date picker did not open");
   await pointerClick('.date-filter-popover [aria-label="年份"]');
@@ -1364,7 +1382,6 @@ try {
   await click(".note-panel > summary");
   await captureScreenshot("sidebar-bottom-cards");
   await click(".query-console-trigger");
-  await evaluate("document.querySelector('.advanced-filters').open = true");
   await click('.color-filter-swatches [aria-label="红"]');
   await click('.color-filter-swatches [aria-label="蓝"]');
   await setValue('input[aria-label="自定义颜色十六进制值"]', '#');
@@ -1391,8 +1408,8 @@ try {
 
   await loadApp("filter-header-stacking");
   await click(".query-console-trigger");
-  await evaluate("document.querySelector('.advanced-filters').open = true");
-  // Hit-test real overlapping content, including the inline validation error.
+  // A short viewport forces content under the sticky header even with compact filters.
+  await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 460, deviceScaleFactor: 1, mobile: false });
   const assertHeaderAbove = async (selector) => {
     const result = await evaluate(`(async () => {
       const panel = document.querySelector('.filters');
@@ -1411,8 +1428,8 @@ try {
     })()`);
     assert(result.overlaps && result.headerOnTop && !result.background.startsWith('rgba'), `filter title was covered by ${selector}: ${JSON.stringify(result)}`);
   };
-  await evaluate("document.querySelector('.advanced-filters').open = true");
   await assertHeaderAbove('.filters .filter-criteria-grid');
+  await cdp.call('Emulation.clearDeviceMetricsOverride');
   await evaluate("document.querySelector('.filters').scrollTop = 0");
   await selectSearchMode("标签");
   await setValue('input[aria-label="筛选标签搜索"]', 'cat');
@@ -1427,7 +1444,6 @@ try {
 
   await loadApp("view-menu-controls");
   await click('.query-console-trigger');
-  await evaluate("document.querySelector('.advanced-filters').open = true");
   await click('.color-filter-swatches [aria-label="红"]');
   await click('.query-panel-header button');
   await clickText('.toolbar-menu-trigger', '视图');
@@ -1481,7 +1497,7 @@ try {
   assert(await evaluate("document.activeElement.textContent.includes('视图')"), 'view Escape did not restore toolbar focus');
   await evaluate("document.documentElement.dataset.theme = 'light'");
   await click('.query-console-trigger');
-  await evaluate("document.querySelector('.advanced-filters').open = true; document.querySelector('.filters').scrollTop = document.querySelector('.filters').scrollHeight");
+  await evaluate("document.querySelector('.filters').scrollTop = document.querySelector('.filters').scrollHeight");
   await delay(180);
   const compactColor = await evaluate(`(() => {
     const section = document.querySelector('.color-filter-field');
@@ -1489,6 +1505,22 @@ try {
   })()`);
   assert(compactColor.height <= 270 && !compactColor.overflow, `dominant color layout was not compact: ${JSON.stringify(compactColor)}`);
   await captureScreenshot('compact-colors-1040');
+  // Exercise the filter layout below the native window minimum without changing the desktop shell.
+  await evaluate("document.body.style.minWidth = '0'");
+  for (const [width, expectedColumns] of [[850, 3], [720, 2], [540, 1]]) {
+    await cdp.call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await waitUntil(`innerWidth === ${width}`, `viewport did not resize to ${width}px`);
+    const criteria = await evaluate(`(() => {
+      const panel = document.querySelector('.filters');
+      const grid = panel.querySelector('.filter-criteria-grid');
+      return { columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        width: panel.clientWidth, overflow: panel.scrollWidth > panel.clientWidth + 1 };
+    })()`);
+    assert(criteria.columns === expectedColumns && !criteria.overflow,
+      `criteria did not adapt at ${width}px: ${JSON.stringify(criteria)}`);
+  }
+  await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1040, height: 900, deviceScaleFactor: 1, mobile: false });
+  await evaluate("document.body.style.removeProperty('min-width')");
 
   const copyTags = '.tag-section-header button[aria-label="复制全部标签"]';
   await loadApp('rejected-only');
@@ -1982,7 +2014,32 @@ try {
     await openSimilarity(0);
     await waitUntil(`document.querySelector('.gallery-empty')?.textContent.includes('${prompt}') && Boolean(document.querySelector('.semantic-index-btn'))`, 'missing index guidance: ' + scenario);
     assert(await evaluate("!document.querySelector('.bottom-message.error') && !/service_error|seed_not_indexed/.test(document.body.innerText)"), 'index guidance leaked RPC error');
-    if (scenario === 'no-index') assert(await evaluate("!window.__taggerHarness.requests.some(r => r.method === 'embeddings.search')"), 'queried empty index');
+    if (scenario === 'no-index') {
+      assert(await evaluate("!window.__taggerHarness.requests.some(r => r.method === 'embeddings.search')"), 'queried empty index');
+      for (const [language, settings, profile, schema, review, noDeletion, groups, recovery] of [
+        ['en', '设置', 'Profile', 'Schema v8', 'Duplicates & similar review', 'No files are deleted', 'Semantic groups', 'Build the semantic index in Settings → AI & models first.'],
+        ['zh-CN', 'Settings', '用户', '图库结构 v8', '重复与相似审核', '不会删除原图文件', '语义相似组', '请先在「设置 → AI 加速与模型」构建语义索引。'],
+      ]) {
+        await clickText('.sidebar button', settings);
+        await selectSettingsTab('appearance');
+        await click(`.ui-language [lang="${language}"]`);
+        await clickText('.sidebar button', profile);
+        await waitUntil(`document.querySelector('.account-identity > div > span')?.textContent === ${JSON.stringify(schema)}`, `${language}: profile schema version was not localized`);
+        await clickText('.workbench-actions button', review);
+        await waitUntil(`(() => {
+          const footer = document.querySelector('.duplicate-review-actions');
+          const note = footer?.querySelector('#duplicate-confirmation-note');
+          return footer?.querySelector('button[aria-describedby="duplicate-confirmation-note"]') &&
+            note?.textContent === ${JSON.stringify(noDeletion)} && note.getBoundingClientRect().height > 0 &&
+            !document.querySelector('.duplicate-review-header p');
+        })()`, `${language}: duplicate confirmation note was missing from the action row`);
+        await clickText('.duplicate-review [role="tab"]', groups);
+        await waitUntil(`document.querySelector('.semantic-empty-state p')?.textContent === ${JSON.stringify(recovery)} &&
+          document.querySelector('.semantic-controls-bar > button')?.disabled`, `${language}: disabled group refresh lacked index recovery instructions`);
+        await key('Escape');
+        await waitUntil("!document.querySelector('.duplicate-review')", 'duplicate review did not close');
+      }
+    }
   }
   await loadApp("fingerprints-only");
   await openSimilarity(0);

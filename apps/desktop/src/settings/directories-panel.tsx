@@ -25,7 +25,6 @@ export default function DirectoriesPanel({
           <SettingsRow
             icon={<FolderSearch size={18} />}
             title={t("新导入目录自动监控")}
-            description={t("导入本地目录时自动加入实时监控，新增或删除图片后自动同步索引。")}
             control={
               <SettingsSwitch
                 ariaLabel={t("新导入目录自动监控")}

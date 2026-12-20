@@ -119,7 +119,6 @@ export default function BrowsingPanel({
             <SettingsRow
               icon={<Columns3 size={18} />}
               title={t("默认浏览布局")}
-              description={t("打开总览或图库时默认使用的视图模式。")}
               control={
                 <div className="segmented" role="group" aria-label={t("默认浏览布局")}>
                   {layoutOptions.map(({ value, label, Icon }) => (
@@ -143,7 +142,6 @@ export default function BrowsingPanel({
             <SettingsRow
               icon={<ImageIcon size={18} />}
               title={t("缩略图质量")}
-              description={t("低耗更省内存与缓存空间，高画质在高分屏与瀑布流下更清晰。")}
               control={
                 <div
                   className="segmented thumbnail-profile-segment"
@@ -187,7 +185,6 @@ export default function BrowsingPanel({
             <SettingsRow
               icon={<Languages size={18} />}
               title={t("标签显示语言")}
-              description={t("控制详情侧栏、筛选条与搜索候选中标签的展示语言。")}
               control={
                 <div className="segmented" role="group" aria-label={t("标签显示语言")}>
                   {tagLanguageOptions.map(([value, label]) => (
@@ -210,7 +207,11 @@ export default function BrowsingPanel({
             <SettingsRow
               icon={<Import size={18} />}
               title={t("标签导入冲突默认动作")}
-              description={t("仅用于图库包。手动处理会先显示审核；覆盖以包内标签为准；合并保留本地独有标签，同名标签使用包内状态。")}
+              help={
+                <SettingsHelp label={t("标签导入冲突默认动作")}>
+                  {t("仅用于图库包。手动处理会先显示审核；覆盖以包内标签为准；合并保留本地独有标签，同名标签使用包内状态。")}
+                </SettingsHelp>
+              }
               control={
                 <div className="segmented" role="group" aria-label={t("标签导入冲突默认动作")}>
                   {conflictActions.map(([value, label]) => (
@@ -254,7 +255,6 @@ export default function BrowsingPanel({
                     {t("导入 CSV、TSV 或 JSON 词典可覆盖内置翻译。恢复默认会移除自定义翻译。")}
                   </SettingsHelp>
                 }
-                description={t("支持导入自定义词典覆盖或扩充内置标签中文翻译。")}
                 control={
                   <div className="setting-inline-actions" aria-label={t("标签翻译词典操作")}>
                     <button

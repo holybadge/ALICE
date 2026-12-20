@@ -325,15 +325,6 @@
   line-height: 1;
 }
 
-.sidebar-brand-copy small {
-  overflow: hidden;
-  color: var(--ui-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.5rem;
-  font-weight: 700;
-}
-
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,

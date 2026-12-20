@@ -39,7 +39,6 @@ const english = new Map<string, string>(Object.entries({
   深色: "Dark",
   主题色: "Accent color",
   主题色说明: "About accent colors",
-  "主题色会同步应用于主界面与原图查看器。": "The main window and image viewer share the same accent color.",
   金色: "Gold", 红色: "Red", 粉色: "Pink", 蓝色: "Blue", 白色: "White", 绿色: "Green",
   缩略图质量: "Thumbnail quality",
   缩略图质量说明: "About thumbnail quality",

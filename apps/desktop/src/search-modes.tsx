@@ -5,9 +5,9 @@ import { useUiText } from "./ui-text";
 export type SearchMode = "filename" | "tags" | "semantic";
 
 const modes = [
-  { id: "filename", label: "文件名", hint: "按文件名、路径或备注筛选", Icon: FileSearch },
-  { id: "tags", label: "标签", hint: "按中英文标签即时筛选", Icon: Tags },
-  { id: "semantic", label: "语义", hint: "自然语言或以图搜图", Icon: Sparkles },
+  { id: "filename", label: "文件名", Icon: FileSearch },
+  { id: "tags", label: "标签", Icon: Tags },
+  { id: "semantic", label: "语义", Icon: Sparkles },
 ] as const;
 
 export default function SearchModes({
@@ -119,7 +119,7 @@ export default function SearchModes({
             }
           }}
         >
-          {visibleModes.map(({ id, label, hint, Icon }) => {
+          {visibleModes.map(({ id, label, Icon }) => {
             const selected = mode === id;
             return (
               <button
@@ -131,10 +131,7 @@ export default function SearchModes({
                 onClick={() => selectMode(id)}
               >
                 <Icon size={14} className="search-mode-option-icon" aria-hidden="true" />
-                <span className="search-mode-option-copy">
-                  <strong>{t(label)}</strong>
-                  <small>{t(hint)}</small>
-                </span>
+                <span>{t(label)}</span>
                 <span className="search-mode-option-check" aria-hidden="true">
                   {selected ? <Check size={13} /> : null}
                 </span>

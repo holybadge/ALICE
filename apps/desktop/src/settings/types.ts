@@ -65,39 +65,32 @@ export interface SettingsPageProps {
 export interface SettingsSectionDefinition {
   id: SettingsTabId;
   label: string;
-  description: string;
 }
 
 export const SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionDefinition> = [
   {
     id: "appearance",
     label: "外观与体验",
-    description: "调整界面主题、配色方案、显示语言与动画效果。",
   },
   {
     id: "browsing",
     label: "浏览与标签",
-    description: "定制图库默认视图、缩略图清晰度与标签翻译词典。",
   },
   {
     id: "directories",
     label: "目录与监控",
-    description: "管理本地文件夹自动监控策略与实时同步状态。",
   },
   {
     id: "ai",
     label: "AI 加速与模型",
-    description: "配置本地推理加速后端，管理自动打标与语义检索模型。",
   },
   {
     id: "data",
     label: "数据与迁移",
-    description: "创建整库一致性快照、批量迁移根目录路径或查看数据目录。",
   },
   {
     id: "system",
     label: "系统与关于",
-    description: "查看本地后端运行状态、复制诊断摘要与检查版本更新。",
   },
 ];
 

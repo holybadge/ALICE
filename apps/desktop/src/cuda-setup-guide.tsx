@@ -43,7 +43,7 @@ export default function CudaSetupGuide({
     return (
       <SettingsHelp className="cuda-setup-guide" label={t("了解 Windows ML 硬件加速")} showLabel>
         <p>
-          {t("Windows 版 ALICE 内置 Windows ML 与 DirectML，无需手动下载或拼接 CUDA / cuDNN 动态库，开箱支持 NVIDIA、AMD、Intel 与 Qualcomm 显卡/NPU。")}
+          {t("检查或安装时，Windows ML 可能联网下载厂商组件。请先阅读下方「支持的执行提供程序（EP）」中的各厂商许可。")}
         </p>
         <ol>
           <li>
@@ -82,7 +82,6 @@ export default function CudaSetupGuide({
 
   return (
     <SettingsHelp className="cuda-setup-guide" label={t("如何启用 GPU 加速")} showLabel>
-      <p>{t("适用于 NVIDIA 显卡。导入匹配的 C/C++ GPU 运行库后，本地服务会自动热重载生效，无需重启主窗口。")}</p>
       {supported ? (
         <>
           <ol>

@@ -115,7 +115,7 @@ export default function AiModelsPanel({
     if (hardwareAccelerationAvailable) return t("可用后端：{0}", activeHardwareNames.join(t("、")));
     if (isWindowsMlMode) return t("Windows ML 未检测到可用加速设备");
     if (backendReport === undefined) return t("等待后端报告");
-    return t("当前使用 CPU 执行本地推理，可按需启用 GPU 加速。");
+    return null;
   })();
 
   const runtimeSourceHint = (() => {
@@ -179,9 +179,9 @@ export default function AiModelsPanel({
                       <span
                         key={provider.name}
                         className={`probe-chip ${ready ? "is-ok" : "is-muted"}`}
-                        title={`${provider.name} · ${provider.readyState}`}
+                        title={`${provider.name} (${provider.readyState})`}
                       >
-                        {provider.name} · {stateLabel}
+                        {provider.name} ({stateLabel})
                       </span>
                     );
                   })
@@ -269,42 +269,41 @@ export default function AiModelsPanel({
                       <span className="setting-badge">
                         {windowsMlStatus?.supported ? windowsMlStatus.summary : t("已启用 Windows ML")}
                       </span>
-                      {installingWindowsMl ? (
-                        <span role="status">{t("正在后台获取组件，可能需要几分钟。可以继续浏览图库。")}</span>
-                      ) : downloadableWinMlProviders.length > 0 ? (
+                      {!installingWindowsMl && downloadableWinMlProviders.length > 0 ? (
                         <span className="setting-badge">
                           {t("可安装 {0} 个组件", downloadableWinMlProviders.length)}
                         </span>
                       ) : null}
                     </div>
-                    {windowsMlStatus?.supported && onInstallWindowsMlProviders ? (
-                      <span className="ai-control-hint">
-                        {t("检查或安装时，Windows ML 可能联网下载厂商组件。请先阅读下方「支持的执行提供程序（EP）」中的各厂商许可。")}
-                      </span>
-                    ) : null}
                   </div>
                   {windowsMlStatus?.supported && onInstallWindowsMlProviders ? (
-                    <div className="ai-runtime-actions" role="group" aria-label={t("Windows ML 加速组件")}>
-                      <button
-                        type="button"
-                        className={
-                          downloadableWinMlProviders.length > 0
-                            ? "ai-primary-action icon-text"
-                            : "secondary icon-text"
-                        }
-                        aria-busy={installingWindowsMl || undefined}
-                        disabled={Boolean(installingWindowsMl) || busy}
-                        onClick={() => void onInstallWindowsMlProviders()}
-                      >
-                        {installingWindowsMl ? (
-                          <><RefreshCw className="is-spinning" size={14} />{t("正在安装组件…")}</>
-                        ) : downloadableWinMlProviders.length > 0 ? (
-                          <><Sparkles size={14} />{t("安装厂商加速组件")}</>
-                        ) : (
-                          <><RefreshCw size={14} />{t("检查加速组件")}</>
-                        )}
-                      </button>
-                    </div>
+                    <>
+                      <div className="ai-runtime-actions" role="group" aria-label={t("Windows ML 加速组件")}>
+                        <button
+                          type="button"
+                          className={
+                            downloadableWinMlProviders.length > 0
+                              ? "ai-primary-action icon-text"
+                              : "secondary icon-text"
+                          }
+                          aria-busy={installingWindowsMl || undefined}
+                          aria-describedby="windows-ml-download-notice"
+                          disabled={Boolean(installingWindowsMl) || busy}
+                          onClick={() => void onInstallWindowsMlProviders()}
+                        >
+                          {installingWindowsMl ? (
+                            <><RefreshCw className="is-spinning" size={14} />{t("正在安装组件…")}</>
+                          ) : downloadableWinMlProviders.length > 0 ? (
+                            <><Sparkles size={14} />{t("安装厂商加速组件")}</>
+                          ) : (
+                            <><RefreshCw size={14} />{t("检查加速组件")}</>
+                          )}
+                        </button>
+                      </div>
+                      <span className="windows-ml-download-notice" id="windows-ml-download-notice">
+                        {t("可能联网下载厂商组件，请先查看对应许可条款。")}
+                      </span>
+                    </>
                   ) : null}
                 </div>
               ) : inferenceRuntime?.supported ? (
@@ -409,7 +408,6 @@ export default function AiModelsPanel({
                     <ModelSources kind="tagger" />
                   </SettingsHelp>
                 }
-                description={t("使用本地 ONNX 模型为图片自动识别角色、风格与画面元素标签。")}
                 control={
                   <div className="setting-inline-actions">
                     <button
@@ -452,7 +450,7 @@ export default function AiModelsPanel({
                 </div>
               ) : (
                 <SettingsBanner tone="info">
-                  {t("尚未安装自动打标模型，可通过上方「在线下载」或「导入打标模型」添加。")}
+                  {t("尚未安装自动打标模型")}
                 </SettingsBanner>
               )}
 

@@ -228,7 +228,6 @@ export default function SettingsPage(props: SettingsPageProps) {
                 <div className="settings-search-empty">
                   <Search size={22} aria-hidden="true" />
                   <strong>{t("没有找到匹配的设置")}</strong>
-                  <span>{t("试试输入其他关键词，例如“主题”“CUDA”“模型”“备份”或“词典”。")}</span>
                   <button
                     type="button"
                     className="secondary compact"
@@ -249,7 +248,6 @@ export default function SettingsPage(props: SettingsPageProps) {
             >
               <div className="settings-pane-heading">
                 <h2>{t(activeSection.label)}</h2>
-                <p>{t(activeSection.description)}</p>
               </div>
               {renderPanel(activeSection.id)}
             </div>

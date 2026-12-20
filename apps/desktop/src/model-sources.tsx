@@ -158,9 +158,11 @@ export default function ModelSources({
         </div>
       ) : null}
 
-      <p className="model-sources-note">
-        {t("若无法访问 Hugging Face，可从 ModelScope 下载。请从同一仓库的同一版本获取所需文件。")}
-      </p>
+      {!interactive ? (
+        <p className="model-sources-note">
+          {t("若无法访问 Hugging Face，可从 ModelScope 下载。请从同一仓库的同一版本获取所需文件。")}
+        </p>
+      ) : null}
       {kind === "semantic" && !interactive ? (
         <p className="model-sources-note">
           {t("保留仓库目录名和 onnx/ 子目录，导入时选择仓库根目录。下载 vision_model.onnx 和 text_model.onnx，So400m 请改用 text_model_int8.onnx。tokenizer.json 放在根目录。原版 SigLIP 与 SigLIP 2 不可混用，不能直接导入 .safetensors。")}
@@ -186,7 +188,7 @@ export default function ModelSources({
                 <div className="model-source-ext-links">
                   <a
                     href={`https://huggingface.co/${entry.hf}`}
-                    aria-label={`${entry.name} · Hugging Face`}
+                    aria-label={`${entry.name} (Hugging Face)`}
                     onClick={(event) => {
                       event.preventDefault();
                       openRepo(`https://huggingface.co/${entry.hf}`);
@@ -196,7 +198,7 @@ export default function ModelSources({
                   </a>
                   <a
                     href={`https://modelscope.cn/models/${entry.ms}`}
-                    aria-label={`${entry.name} · ModelScope`}
+                    aria-label={`${entry.name} (ModelScope)`}
                     onClick={(event) => {
                       event.preventDefault();
                       openRepo(`https://modelscope.cn/models/${entry.ms}`);
@@ -238,7 +240,7 @@ export default function ModelSources({
                         ? progress.phase === "verifying"
                           ? t("正在校验 ({0}/{1}) {2}…", progress.fileIndex, progress.fileCount, progress.currentFile)
                           : t(
-                              "正在下载 ({0}/{1}) {2} · {3}",
+                              "正在下载 ({0}/{1}) {2}（{3}）",
                               progress.fileIndex,
                               progress.fileCount,
                               progress.currentFile,

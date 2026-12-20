@@ -103,13 +103,7 @@ export default function SystemAboutPanel({
                   </>
                 ) : null
               }
-              description={
-                !health && connectionError ? (
-                  <span className="detail-error" role="alert">{connectionError}</span>
-                ) : (
-                  t("所有图片索引、标签检索与 AI 推理均在本机离线服务中完成。")
-                )
-              }
+              detail={!health && connectionError && <span className="detail-error" role="alert">{connectionError}</span>}
               control={
                 <span
                   role="status"
@@ -136,13 +130,7 @@ export default function SystemAboutPanel({
             <SettingsRow
               icon={<Copy size={18} />}
               title={t("本地诊断摘要")}
-              description={
-                diagStatus ? (
-                  <span role="status">{diagStatus}</span>
-                ) : (
-                  t("生成脱敏的运行环境与后端健康摘要（不含文件路径或图片内容），便于提交问题反馈。")
-                )
-              }
+              detail={diagStatus && <span role="status">{diagStatus}</span>}
               control={
                 <div className="setting-inline-actions">
                   <SettingsHelp
@@ -183,9 +171,6 @@ export default function SystemAboutPanel({
                 <span className="setting-badge">v{version}</span>
                 <span className="setting-badge">GPL-3.0-only</span>
               </div>
-              <p className="about-tagline">
-                {t("本地优先的高性能图像管理与智能标注工作台，无云账号、无遥测。")}
-              </p>
             </div>
             <div className="setting-inline-actions">
               <button

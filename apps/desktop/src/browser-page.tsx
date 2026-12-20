@@ -401,13 +401,11 @@ export default function BrowserPage(props: BrowserPageProps) {
       if (!unifiedSearch.loadingModels && unifiedSearch.models.length === 0) {
         return {
           title: t("尚未导入语义模型"),
-          description: t("点击上方「导入语义模型」或在「设置 → 本地模型」中导入 SigLIP / CLIP 模型后建立索引。"),
         };
       }
       if (unifiedSearch.activeModel && unifiedSearch.activeModel.imageCount === 0) {
         return {
           title: t("当前语义模型尚未建立索引"),
-          description: t("请点击上方「建立索引」，完成后即可按自然语言或参考图搜图。"),
         };
       }
       if (unifiedSearch.semanticError === "seed_not_indexed") {
@@ -423,7 +421,6 @@ export default function BrowserPage(props: BrowserPageProps) {
       }
       return {
         title: t("没有匹配的图片"),
-        description: t("尝试调整描述词、降低最低相似度阈值，或取消勾选「叠加筛选」扩大范围。"),
       };
     }
     if (unifiedSearch.resultView === "fingerprint") {
@@ -441,13 +438,11 @@ export default function BrowserPage(props: BrowserPageProps) {
       }
       return {
         title: t("暂无可比较的相似图片"),
-        description: t("勾选待比较图片并运行指纹检测，或点击上方「语义相似」切换至语义检索。"),
       };
     }
     if (appliedFilterCount > 0) {
       return {
         title: t("当前筛选结果为空"),
-        description: t("可以尝试放宽或清除筛选条件以查看更多图片。"),
         action: (
           <button type="button" className="secondary" onClick={onResetFilters}>
             {t("清除全部筛选")}
@@ -457,7 +452,6 @@ export default function BrowserPage(props: BrowserPageProps) {
     }
     return {
       title: activeCollection ? t("当前图库还没有图片") : t("还没有导入任何图片"),
-      description: t("ALICE 原地索引本地目录，不会复制或移动你的原文件。先添加一个目录开始浏览，AI 模型可按需在设置中导入。"),
       action: (
         <>
           <button
@@ -852,193 +846,189 @@ export default function BrowserPage(props: BrowserPageProps) {
             </div>
           </section>
         ) : null}
-        <details className="advanced-filters">
-          <summary><SlidersHorizontal size={15} aria-hidden="true" /><span>{t("更多筛选条件")}</span></summary>
-          <div className="filter-criteria-grid">
-            <label className="filter-field">
-              <span>{t("宽度范围")}</span>
-              <div className="range-inputs">
-                <input
-                  inputMode="numeric"
-                  aria-label={t("最小宽度（像素）")} name="minimumWidth" value={filterDraft.minimumWidth}
-                  onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumWidth: event.target.value }))}
-                  placeholder={t("最小")}
-                />
-                <span>–</span>
-                <input
-                  inputMode="numeric"
-                  aria-label={t("最大宽度（像素）")} name="maximumWidth" value={filterDraft.maximumWidth}
-                  onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumWidth: event.target.value }))}
-                  placeholder={t("最大")}
-                />
-              </div>
-            </label>
-            <label className="filter-field">
-              <span>{t("高度范围")}</span>
-              <div className="range-inputs">
-                <input
-                  inputMode="numeric"
-                  aria-label={t("最小高度（像素）")} name="minimumHeight" value={filterDraft.minimumHeight}
-                  onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumHeight: event.target.value }))}
-                  placeholder={t("最小")}
-                />
-                <span>–</span>
-                <input
-                  inputMode="numeric"
-                  aria-label={t("最大高度（像素）")} name="maximumHeight" value={filterDraft.maximumHeight}
-                  onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumHeight: event.target.value }))}
-                  placeholder={t("最大")}
-                />
-              </div>
-            </label>
-            <div className="filter-field">
-              <span>{t("画面比例")}</span>
-              <ChoiceMenu
-                ariaLabel={t("画面比例")}
-                value={filterDraft.orientation}
-                options={[{ value: "", label: t("不限") }, { value: "landscape", label: t("横向画面") }, { value: "portrait", label: t("纵向画面") }, { value: "square", label: t("方形画面") }] as const}
-                onChange={(orientation) => onFilterDraftChange((current) => ({ ...current, orientation }))}
+        <div className="filter-criteria-grid">
+          <label className="filter-field">
+            <span>{t("宽度范围")}</span>
+            <div className="range-inputs">
+              <input
+                inputMode="numeric"
+                aria-label={t("最小宽度（像素）")} name="minimumWidth" value={filterDraft.minimumWidth}
+                onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumWidth: event.target.value }))}
+                placeholder={t("最小")}
+              />
+              <span>–</span>
+              <input
+                inputMode="numeric"
+                aria-label={t("最大宽度（像素）")} name="maximumWidth" value={filterDraft.maximumWidth}
+                onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumWidth: event.target.value }))}
+                placeholder={t("最大")}
               />
             </div>
-            <div className="filter-field">
-              <span>{t("透明通道")}</span>
-              <ChoiceMenu
-                ariaLabel={t("透明通道")}
-                value={filterDraft.hasAlpha}
-                options={[{ value: "", label: t("不限") }, { value: "true", label: t("包含透明区域") }, { value: "false", label: t("透明区域：无") }] as const}
-                onChange={(hasAlpha) => onFilterDraftChange((current) => ({ ...current, hasAlpha }))}
+          </label>
+          <label className="filter-field">
+            <span>{t("高度范围")}</span>
+            <div className="range-inputs">
+              <input
+                inputMode="numeric"
+                aria-label={t("最小高度（像素）")} name="minimumHeight" value={filterDraft.minimumHeight}
+                onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumHeight: event.target.value }))}
+                placeholder={t("最小")}
+              />
+              <span>–</span>
+              <input
+                inputMode="numeric"
+                aria-label={t("最大高度（像素）")} name="maximumHeight" value={filterDraft.maximumHeight}
+                onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumHeight: event.target.value }))}
+                placeholder={t("最大")}
               />
             </div>
-            <div className="filter-field">
-              <span>{t("动态图")}</span>
-              <ChoiceMenu
-                ariaLabel={t("动态图")}
-                value={filterDraft.animated}
-                options={[{ value: "", label: t("不限") }, { value: "true", label: t("动态图片") }, { value: "false", label: t("静态图片") }] as const}
-                onChange={(animated) => onFilterDraftChange((current) => ({ ...current, animated }))}
-              />
-            </div>
-            <div className="filter-field">
-              <span>{t("收藏状态")}</span>
-              <ChoiceMenu
-                ariaLabel={t("收藏状态")}
-                value={filterDraft.favorite}
-                options={[{ value: "", label: t("不限") }, { value: "true", label: t("仅已收藏") }, { value: "false", label: t("未收藏") }] as const}
-                onChange={(favorite) => onFilterDraftChange((current) => ({ ...current, favorite }))}
-              />
-            </div>
-            <div className="filter-field">
-              <span>{t("最低评分")}</span>
-              <ChoiceMenu
-                ariaLabel={t("最低评分")}
-                value={filterDraft.minimumRating}
-                options={[
-                  { value: "", label: t("不限") },
-                  { value: "1", label: t("1★ 及以上") },
-                  { value: "2", label: t("2★ 及以上") },
-                  { value: "3", label: t("3★ 及以上") },
-                  { value: "4", label: t("4★ 及以上") },
-                  { value: "5", label: t("仅 5★") },
-                ] as const}
-                onChange={(minimumRating) => onFilterDraftChange((current) => ({ ...current, minimumRating }))}
-              />
-            </div>
-            <div className="filter-field">
-              <span>{t("备注")}</span>
-              <ChoiceMenu
-                ariaLabel={t("备注")}
-                value={filterDraft.hasNote}
-                options={[{ value: "", label: t("不限") }, { value: "true", label: t("含备注") }, { value: "false", label: t("无备注") }] as const}
-                onChange={(hasNote) => onFilterDraftChange((current) => ({ ...current, hasNote }))}
-              />
-            </div>
-            <div className="filter-field">
-              <span>{t("生成参数")}</span>
-              <ChoiceMenu
-                ariaLabel={t("生成参数")}
-                value={filterDraft.hasGenerationMetadata}
-                options={[{ value: "", label: t("不限") }, { value: "true", label: t("含生成参数") }, { value: "false", label: t("无生成参数") }] as const}
-                onChange={(hasGenerationMetadata) => onFilterDraftChange((current) => ({ ...current, hasGenerationMetadata }))}
-              />
-            </div>
-            <div className="filter-field">
-              <span>{t("生成器")}</span>
-              <ChoiceMenu
-                ariaLabel={t("生成器")}
-                value={filterDraft.generator}
-                options={[
-                  { value: "", label: t("不限") },
-                  { value: "a1111", label: "A1111 / Forge" },
-                  { value: "comfyui", label: "ComfyUI" },
-                  { value: "novelai", label: "NovelAI" },
-                  { value: "other", label: t("其他") },
-                ] as const}
-                onChange={(generator) => onFilterDraftChange((current) => ({ ...current, generator }))}
-              />
-            </div>
-            <label className="filter-field">
-              <span>{t("修改日期起点")}</span>
-              <DateFilter ariaLabel={t("修改日期起点")} value={filterDraft.modifiedFrom} onChange={(value) => onFilterDraftChange((current) => ({ ...current, modifiedFrom: value }))} />
-            </label>
-            <label className="filter-field">
-              <span>{t("修改日期终点（含当天）")}</span>
-              <DateFilter ariaLabel={t("修改日期终点")} value={filterDraft.modifiedThrough} onChange={(value) => onFilterDraftChange((current) => ({ ...current, modifiedThrough: value }))} />
-            </label>
-            <fieldset className="filter-checks">
-              <legend>{t("重复组状态")}</legend>
-              {([
-                ["candidate", t("待审核")],
-                ["confirmed", t("已确认")],
-                ["ignored", t("已忽略")],
-              ] as const).map(([value, label]) => (
-                <label key={value}>
-                  <input
-                    type="checkbox"
-                    checked={filterDraft.duplicateStatuses.includes(value)}
-                    onChange={() => onToggleSetFilter("duplicateStatuses", value)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-            <section className="color-filter-field" aria-label={t("颜色筛选")}>
-              <div className="color-filter-heading"><strong>{t("主导色")}</strong><span>{t("多选全部包含，按匹配占比排序")}</span></div>
-              <ColorQuery value={draftColors(filterDraft)} onChange={(colors) => onFilterDraftChange((current) => ({ ...current, colors, colorBuckets: [], customColor: "", colorTolerance: "10", sortField: hasPositiveColors(colors) && !isColorSort(current.sortField) ? "colorWeight" : isColorSort(current.sortField) && !hasPositiveColors(colors) ? "importedAt" : current.sortField }))} />
-              <div className="color-filter-presets">
-                <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumLightness: "", maximumLightness: "35" }))}>{t("暗色")}</button>
-                <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumLightness: "75", maximumLightness: "" }))}>{t("亮色")}</button>
-                <button type="button" className="secondary compact" disabled={colorGroups.reduce((n, [group]) => n + (filterDraft.colors?.[group].length ?? 0), 0) >= 24} onClick={() => onFilterDraftChange((current) => {
-                  let baseColors = current.colors ?? { all: [], any: [], none: [] };
-                  try {
-                    baseColors = draftColors(current);
-                  } catch {
-                    baseColors = { all: [...(current.colors?.all ?? [])], any: [], none: [] };
-                  }
-                  const nextColors = {
-                    ...baseColors,
-                    all: [...baseColors.all.filter((term) => !("bucket" in term && term.bucket === 12)), { bucket: 12 }],
-                    any: [],
-                    none: [],
-                  };
-                  return {
-                    ...current,
-                    minimumSaturation: "",
-                    maximumSaturation: "12",
-                    colors: nextColors,
-                    colorBuckets: [],
-                    customColor: "",
-                    sortField: hasPositiveColors(nextColors) && !isColorSort(current.sortField) ? "colorWeight" : current.sortField,
-                  };
-                })}>{t("黑白")}</button>
-                <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumTransparentRatio: "1" }))}>{t("透明背景")}</button>
-              </div>
-              <div className="color-filter-ranges">
-                <label><span>{t("明度 %")}</span><input inputMode="decimal" aria-label={t("最低明度（百分比）")} name="minimumLightness" value={filterDraft.minimumLightness} placeholder={t("最低")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumLightness: event.target.value }))} /><input inputMode="decimal" aria-label={t("最高明度（百分比）")} name="maximumLightness" value={filterDraft.maximumLightness} placeholder={t("最高")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumLightness: event.target.value }))} /></label>
-                <label><span>{t("饱和 %")}</span><input inputMode="decimal" aria-label={t("最低饱和度（百分比）")} name="minimumSaturation" value={filterDraft.minimumSaturation} placeholder={t("最低")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumSaturation: event.target.value }))} /><input inputMode="decimal" aria-label={t("最高饱和度（百分比）")} name="maximumSaturation" value={filterDraft.maximumSaturation} placeholder={t("最高")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumSaturation: event.target.value }))} /></label>
-              </div>
-            </section>
+          </label>
+          <div className="filter-field">
+            <span>{t("画面比例")}</span>
+            <ChoiceMenu
+              ariaLabel={t("画面比例")}
+              value={filterDraft.orientation}
+              options={[{ value: "", label: t("不限") }, { value: "landscape", label: t("横向画面") }, { value: "portrait", label: t("纵向画面") }, { value: "square", label: t("方形画面") }] as const}
+              onChange={(orientation) => onFilterDraftChange((current) => ({ ...current, orientation }))}
+            />
           </div>
-        </details>
+          <div className="filter-field">
+            <span>{t("透明通道")}</span>
+            <ChoiceMenu
+              ariaLabel={t("透明通道")}
+              value={filterDraft.hasAlpha}
+              options={[{ value: "", label: t("不限") }, { value: "true", label: t("包含透明区域") }, { value: "false", label: t("透明区域：无") }] as const}
+              onChange={(hasAlpha) => onFilterDraftChange((current) => ({ ...current, hasAlpha }))}
+            />
+          </div>
+          <div className="filter-field">
+            <span>{t("动态图")}</span>
+            <ChoiceMenu
+              ariaLabel={t("动态图")}
+              value={filterDraft.animated}
+              options={[{ value: "", label: t("不限") }, { value: "true", label: t("动态图片") }, { value: "false", label: t("静态图片") }] as const}
+              onChange={(animated) => onFilterDraftChange((current) => ({ ...current, animated }))}
+            />
+          </div>
+          <div className="filter-field">
+            <span>{t("收藏状态")}</span>
+            <ChoiceMenu
+              ariaLabel={t("收藏状态")}
+              value={filterDraft.favorite}
+              options={[{ value: "", label: t("不限") }, { value: "true", label: t("仅已收藏") }, { value: "false", label: t("未收藏") }] as const}
+              onChange={(favorite) => onFilterDraftChange((current) => ({ ...current, favorite }))}
+            />
+          </div>
+          <div className="filter-field">
+            <span>{t("最低评分")}</span>
+            <ChoiceMenu
+              ariaLabel={t("最低评分")}
+              value={filterDraft.minimumRating}
+              options={[
+                { value: "", label: t("不限") },
+                { value: "1", label: t("1★ 及以上") },
+                { value: "2", label: t("2★ 及以上") },
+                { value: "3", label: t("3★ 及以上") },
+                { value: "4", label: t("4★ 及以上") },
+                { value: "5", label: t("仅 5★") },
+              ] as const}
+              onChange={(minimumRating) => onFilterDraftChange((current) => ({ ...current, minimumRating }))}
+            />
+          </div>
+          <div className="filter-field">
+            <span>{t("备注")}</span>
+            <ChoiceMenu
+              ariaLabel={t("备注")}
+              value={filterDraft.hasNote}
+              options={[{ value: "", label: t("不限") }, { value: "true", label: t("含备注") }, { value: "false", label: t("无备注") }] as const}
+              onChange={(hasNote) => onFilterDraftChange((current) => ({ ...current, hasNote }))}
+            />
+          </div>
+          <div className="filter-field">
+            <span>{t("生成参数")}</span>
+            <ChoiceMenu
+              ariaLabel={t("生成参数")}
+              value={filterDraft.hasGenerationMetadata}
+              options={[{ value: "", label: t("不限") }, { value: "true", label: t("含生成参数") }, { value: "false", label: t("无生成参数") }] as const}
+              onChange={(hasGenerationMetadata) => onFilterDraftChange((current) => ({ ...current, hasGenerationMetadata }))}
+            />
+          </div>
+          <div className="filter-field">
+            <span>{t("生成器")}</span>
+            <ChoiceMenu
+              ariaLabel={t("生成器")}
+              value={filterDraft.generator}
+              options={[
+                { value: "", label: t("不限") },
+                { value: "a1111", label: "A1111 / Forge" },
+                { value: "comfyui", label: "ComfyUI" },
+                { value: "novelai", label: "NovelAI" },
+                { value: "other", label: t("其他") },
+              ] as const}
+              onChange={(generator) => onFilterDraftChange((current) => ({ ...current, generator }))}
+            />
+          </div>
+          <label className="filter-field">
+            <span>{t("修改日期起点")}</span>
+            <DateFilter ariaLabel={t("修改日期起点")} value={filterDraft.modifiedFrom} onChange={(value) => onFilterDraftChange((current) => ({ ...current, modifiedFrom: value }))} />
+          </label>
+          <label className="filter-field">
+            <span>{t("修改日期终点（含当天）")}</span>
+            <DateFilter ariaLabel={t("修改日期终点")} value={filterDraft.modifiedThrough} onChange={(value) => onFilterDraftChange((current) => ({ ...current, modifiedThrough: value }))} />
+          </label>
+          <fieldset className="filter-checks">
+            <legend>{t("重复组状态")}</legend>
+            {([
+              ["candidate", t("待审核")],
+              ["confirmed", t("已确认")],
+              ["ignored", t("已忽略")],
+            ] as const).map(([value, label]) => (
+              <label key={value}>
+                <input
+                  type="checkbox"
+                  checked={filterDraft.duplicateStatuses.includes(value)}
+                  onChange={() => onToggleSetFilter("duplicateStatuses", value)}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <section className="color-filter-field" aria-label={t("颜色筛选")}>
+            <ColorQuery value={draftColors(filterDraft)} onChange={(colors) => onFilterDraftChange((current) => ({ ...current, colors, colorBuckets: [], customColor: "", colorTolerance: "10", sortField: hasPositiveColors(colors) && !isColorSort(current.sortField) ? "colorWeight" : isColorSort(current.sortField) && !hasPositiveColors(colors) ? "importedAt" : current.sortField }))} />
+            <div className="color-filter-presets">
+              <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumLightness: "", maximumLightness: "35" }))}>{t("暗色")}</button>
+              <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumLightness: "75", maximumLightness: "" }))}>{t("亮色")}</button>
+              <button type="button" className="secondary compact" disabled={colorGroups.reduce((n, [group]) => n + (filterDraft.colors?.[group].length ?? 0), 0) >= 24} onClick={() => onFilterDraftChange((current) => {
+                let baseColors = current.colors ?? { all: [], any: [], none: [] };
+                try {
+                  baseColors = draftColors(current);
+                } catch {
+                  baseColors = { all: [...(current.colors?.all ?? [])], any: [], none: [] };
+                }
+                const nextColors = {
+                  ...baseColors,
+                  all: [...baseColors.all.filter((term) => !("bucket" in term && term.bucket === 12)), { bucket: 12 }],
+                  any: [],
+                  none: [],
+                };
+                return {
+                  ...current,
+                  minimumSaturation: "",
+                  maximumSaturation: "12",
+                  colors: nextColors,
+                  colorBuckets: [],
+                  customColor: "",
+                  sortField: hasPositiveColors(nextColors) && !isColorSort(current.sortField) ? "colorWeight" : current.sortField,
+                };
+              })}>{t("黑白")}</button>
+              <button type="button" className="secondary compact" onClick={() => onFilterDraftChange((current) => ({ ...current, minimumTransparentRatio: "1" }))}>{t("透明背景")}</button>
+            </div>
+            <div className="color-filter-ranges">
+              <label><span>{t("明度 %")}</span><input inputMode="decimal" aria-label={t("最低明度（百分比）")} name="minimumLightness" value={filterDraft.minimumLightness} placeholder={t("最低")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumLightness: event.target.value }))} /><input inputMode="decimal" aria-label={t("最高明度（百分比）")} name="maximumLightness" value={filterDraft.maximumLightness} placeholder={t("最高")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumLightness: event.target.value }))} /></label>
+              <label><span>{t("饱和 %")}</span><input inputMode="decimal" aria-label={t("最低饱和度（百分比）")} name="minimumSaturation" value={filterDraft.minimumSaturation} placeholder={t("最低")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, minimumSaturation: event.target.value }))} /><input inputMode="decimal" aria-label={t("最高饱和度（百分比）")} name="maximumSaturation" value={filterDraft.maximumSaturation} placeholder={t("最高")} onChange={(event) => onFilterDraftChange((current) => ({ ...current, maximumSaturation: event.target.value }))} /></label>
+            </div>
+          </section>
+        </div>
         <details className="saved-query-panel">
           <summary><Library size={15} aria-hidden="true" /><span>{t("保存的查询")}</span>{savedQueries.length > 0 ? <em className="summary-count">{savedQueries.length}</em> : null}</summary>
           <div className="saved-query-controls">
@@ -1143,7 +1133,7 @@ export default function BrowserPage(props: BrowserPageProps) {
             />
           ) : selectedImageIds.size > 0 ? (
             <SelectionInspector images={selectedImages} formatBytes={formatBytes} />
-          ) : activeCollection ? <section className="selection-inspector collection-inspector" aria-label={t("当前图库信息")}><p className="eyebrow">{t("当前图库")}</p><h2 title={activeCollection.name}>{activeCollection.name}</h2><p className="collection-inspector-hint">{t("单击图片查看详情；使用复选框或框选建立多选队列。")}</p><dl><div><dt>{t("图片总数")}</dt><dd>{activeCollection.imageCount}</dd></div>{appliedFilterCount > 0 && totalCount !== null ? <div><dt>{t("符合筛选")}</dt><dd>{totalCount}</dd></div> : null}<div><dt>{t("当前已加载")}</dt><dd>{images.length}</dd></div><div><dt>{t("创建时间")}</dt><dd>{new Date(activeCollection.createdAt).toLocaleString()}</dd></div><div><dt>{t("更新时间")}</dt><dd>{new Date(activeCollection.updatedAt).toLocaleString()}</dd></div></dl></section> : <section className="selection-inspector inspector-empty"><ImageIcon size={28} aria-hidden="true" /><strong>{t("选择一张图片")}</strong><p>{t("单击查看详情；勾选或框选图片，开始批量整理。")}</p></section>)}
+          ) : activeCollection ? <section className="selection-inspector collection-inspector" aria-label={t("当前图库信息")}><p className="eyebrow">{t("当前图库")}</p><h2 title={activeCollection.name}>{activeCollection.name}</h2><dl><div><dt>{t("图片总数")}</dt><dd>{activeCollection.imageCount}</dd></div>{appliedFilterCount > 0 && totalCount !== null ? <div><dt>{t("符合筛选")}</dt><dd>{totalCount}</dd></div> : null}<div><dt>{t("当前已加载")}</dt><dd>{images.length}</dd></div><div><dt>{t("创建时间")}</dt><dd>{new Date(activeCollection.createdAt).toLocaleString()}</dd></div><div><dt>{t("更新时间")}</dt><dd>{new Date(activeCollection.updatedAt).toLocaleString()}</dd></div></dl></section> : <section className="selection-inspector inspector-empty"><ImageIcon size={28} aria-hidden="true" /><strong>{t("选择一张图片")}</strong></section>)}
         </div>
       </div>
       <div className="floating-actions">

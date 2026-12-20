@@ -112,9 +112,7 @@ export default function UserPage({
         <span className="account-avatar"><UserRound size={26} /></span>
         <div>
           <strong>{t("本地图库工作台")}</strong>
-          <span>
-            {t("纯离线工作区 · 无需云账号 · Schema v{0}", health?.catalogSchemaVersion ?? 10)}
-          </span>
+          <span>{t("图库结构 v{0}", health?.catalogSchemaVersion ?? 10)}</span>
         </div>
         <span className={`service-state ${backendWarning ? "warning" : ""}`}>
           {backendWarning ? <TriangleAlert size={15} /> : <CircleCheck size={15} />}

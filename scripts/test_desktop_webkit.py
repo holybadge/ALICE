@@ -126,6 +126,10 @@ class WebKitAudit:
             ".find(element => element.textContent.trim() === " + json.dumps(text) + ")"
         )
 
+    def select_search_mode(self, label):
+        self.click_selector(".omni-search .search-mode-trigger")
+        self.click_text(".search-mode-menu [role=menuitemradio]", label)
+
     def snapshot(self, name):
         self.wait("document.getAnimations().every(animation => animation.playState !== 'running' || "
                   "animation.effect?.getTiming().iterations === Infinity)", "surface animations")
@@ -235,7 +239,7 @@ class WebKitAudit:
 
         self.click_selector(".query-console-trigger")
         self.wait("Boolean(document.querySelector('.filters.expanded'))", "query panel")
-        self.click_text(".omni-search .search-modes button", "标签")
+        self.select_search_mode("标签")
         self.wait("document.activeElement.name === 'tag-query'", "tag mode")
         self.evaluate("""(() => {
           const input = document.activeElement;
@@ -256,7 +260,7 @@ class WebKitAudit:
         })()""")
         self.snapshot(f"webkit-{width}-tag-overlay")
         self.click_selector(".inline-tag-results-portal .search-results-dismiss")
-        self.click_text(".omni-search .search-modes button", "语义")
+        self.select_search_mode("语义")
         self.wait("document.activeElement.matches('.semantic-text-input')", "semantic search focus")
         self.evaluate("""(() => {
           const input = document.querySelector('.omni-search .semantic-text-input');
@@ -270,14 +274,12 @@ class WebKitAudit:
         self.snapshot(f"webkit-{width}-semantic-results")
         self.click_text(".search-result-banner button", "返回图库")
         self.wait("!document.querySelector('.search-result-banner')", "exit semantic result view")
-        self.click_text(".omni-search .search-modes button", "文件名")
+        self.select_search_mode("文件名")
         self.wait("document.activeElement.name === 'filter-filename'", "return to filename mode")
         self.click_selector(".query-console-trigger")
         self.wait("Boolean(document.querySelector('.filters.expanded'))", "reopen filters after semantic search")
-        if not self.evaluate("document.querySelector('.advanced-filters').open"):
-            self.click_selector(".advanced-filters > summary")
-        self.wait("Boolean(document.querySelector('.advanced-filters[open] .filter-criteria-grid'))",
-                  "advanced filters")
+        self.wait("document.querySelector('.filters.expanded > .filter-criteria-grid input')?.offsetHeight > 0",
+                  "directly visible filter criteria")
         self.check(f"{width}-filters-actions", """(() => {
           const panel = document.querySelector('.filters.expanded');
           const footer = panel.querySelector('.filter-footer');
@@ -294,7 +296,7 @@ class WebKitAudit:
             scrollHeight: panel.scrollHeight, clientHeight: panel.clientHeight,
             actions: actions.map(element => ({text: element.textContent, visible: visible(element)}))};
         })()""")
-        self.snapshot(f"webkit-{width}-advanced-filters")
+        self.snapshot(f"webkit-{width}-filter-criteria")
 
         if not self.evaluate("document.querySelector('.saved-query-panel').open"):
             self.click_selector(".saved-query-panel > summary")

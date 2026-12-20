@@ -224,7 +224,6 @@ export default function DataMigrationPanel({
                 {t("快照，完整保留全部图库、标签、人工审核、收藏备注与重复判定；适合本机灾备与换机迁移。")}
               </SettingsHelp>
             }
-            description={t("打包完整图库索引、标签、审核与备注为单文件快照，支持完整性校验与无损恢复。")}
             control={
               <div className="setting-inline-actions" aria-label={t("整库备份操作")}>
                 <button
@@ -303,7 +302,6 @@ export default function DataMigrationPanel({
           <SettingsCollapsible
             icon={<FolderSync size={18} />}
             title={t("目录迁移与路径重链接")}
-            summary={t("换盘符、改挂载点或搬迁原图目录后，批量重定向索引路径并保留全部标注数据。")}
             help={
               <SettingsHelp label={t("路径重链接说明")}>
                 {t("当原图所在磁盘换盘符、改挂载点或整个目录搬迁后，可批量将数据库中的旧路径前缀重定向至新目录，无损保留全部标签、向量、收藏、评分与备注。")}
@@ -449,15 +447,15 @@ export default function DataMigrationPanel({
                 {storageInfo.portable ? t("便携模式") : t("标准模式")}
               </span>
             }
-            description={
-              <>
-                <code className="storage-path-pill" title={storageInfo.dataDir}>
-                  {storageInfo.dataDir}
-                </code>
-                <span className="storage-portable-tip">
-                  {t("在程序同级目录创建 portable.flag 文件（或设置 ALICE_PORTABLE_DIR 环境变量）并重启即可启用免安装便携模式。")}
-                </span>
-              </>
+            help={
+              <SettingsHelp label={t("数据目录与便携模式")}>
+                {t("在程序同级目录创建 portable.flag 文件（或设置 ALICE_PORTABLE_DIR 环境变量）并重启即可启用免安装便携模式。")}
+              </SettingsHelp>
+            }
+            detail={
+              <code className="storage-path-pill" title={storageInfo.dataDir}>
+                {storageInfo.dataDir}
+              </code>
             }
             control={
               <div className="setting-inline-actions">

@@ -92,7 +92,7 @@ export default function Sidebar({
     >
       <div className="sidebar-brand" aria-label="ALICE，AI-assisted Local Image Collection Explorer">
         <img className="sidebar-brand-mark" src={productLogo} width={38} height={38} alt="" draggable={false} />
-        <span className="sidebar-brand-copy"><strong translate="no">ALICE</strong><small>LOCAL IMAGE EXPLORER</small></span>
+        <span className="sidebar-brand-copy"><strong translate="no">ALICE</strong></span>
       </div>
       <div className="sidebar-primary">
         {entries.map(({ view: target, label, icon: Icon }) => (
